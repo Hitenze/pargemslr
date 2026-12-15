@@ -36,3 +36,4 @@
  0.0          36. diag_shift              = ADVANCED: Complex Version Only. Enable complex shift in the complex ILUT? (1: yes, 0: no).
  LU           37. global_solve            = ADVANCED: the global solve option for GeMSLR (LU, U).
  1            38. print_level             = GENERAL: the print option. 0: basic info only; 1: more info; 2: even more info with gnuplot graphics.
+ DEFAULT -1 -1 39. ilu_supernodal          = ADVANCED: supernodal ILU for ILUT (DEFAULT, AUTO, NEVER, ALWAYS), switch droptol, fill ratio (give all three; negative: library default).

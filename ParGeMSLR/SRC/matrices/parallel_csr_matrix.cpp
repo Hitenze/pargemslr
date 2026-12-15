@@ -1450,9 +1450,20 @@ namespace pargemslr
 
       PARGEMSLR_MPI_CALL( PargemslrMpiAllgather( &this->_nrow_start, 1, vtxdist.GetData(), comm) );
       
-      /* diagonal removed */
+      /* diagonal removed; a row may store no diagonal, so count what is kept */
+      long int nkeep = this->_offd_mat.GetNumNonzeros();
+      for (i = 0; i < this->_nrow_local; i++)
+      {
+         for(j = diag_i[i] ; j < diag_i[i+1] ; j ++)
+         {
+            if(diag_j[j] != i)
+            {
+               nkeep++;
+            }
+         }
+      }
       xadj.Setup(this->_nrow_local+1);
-      adjncy.Setup(this->_diag_mat.GetNumNonzeros()+this->_offd_mat.GetNumNonzeros()-this->_nrow_local);
+      adjncy.Setup(nkeep);
       
       xadj[0] = 0;
       for (i = 0; i < this->_nrow_local; i++)

@@ -78,6 +78,14 @@ namespace pargemslr
       params[PARGEMSLR_IO_ILU_PERM_OPTION_LOCAL] = 2;
       params[PARGEMSLR_IO_ILU_OMP_OPTION_GLOBAL] = 0;
       params[PARGEMSLR_IO_ILU_OMP_OPTION_LOCAL] = 0;
+      params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_GLOBAL] = -1;
+      params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_LOCAL] = -1;
+      params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_GLOBAL] = -1;
+      params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_LOCAL] = -1;
+      params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_GLOBAL] = -1;
+      params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_LOCAL] = -1;
+      params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_GLOBAL] = -1;
+      params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_LOCAL] = -1;
       
       params[PARGEMSLR_IO_LR_ARNOLDI_OPTION1_GLOBAL] = 1;
       params[PARGEMSLR_IO_LR_ARNOLDI_OPTION2_GLOBAL] = 1;
@@ -134,87 +142,6 @@ namespace pargemslr
    template bool operator<(const CompareStruct<int> &a, const CompareStruct<int> &b);
    template bool operator<(const CompareStruct<long int> &a, const CompareStruct<long int> &b);
    
-   template <typename T>
-   T PargemslrMax(T a, T b)
-   {
-      return a >= b ? a : b;
-   }
-   template int PargemslrMax(int a, int b);
-   template long int PargemslrMax(long int a, long int b);
-   template float PargemslrMax(float a, float b);
-   template double PargemslrMax(double a, double b);
-   
-   template <typename T>
-   T PargemslrMin(T a, T b)
-   {
-      return a <= b ? a : b;
-   }
-   template int PargemslrMin(int a, int b);
-   template long int PargemslrMin(long int a, long int b);
-   template float PargemslrMin(float a, float b);
-   template double PargemslrMin(double a, double b);
-   
-   template <typename T>
-   typename std::enable_if<!PargemslrIsComplex<T>::value, T>::type
-   PargemslrAbs( const T &a)
-   {
-      return std::abs(a);
-   }
-   template int PargemslrAbs( const int &a);
-   template long int PargemslrAbs( const long int &a);
-   template float PargemslrAbs( const float &a);
-   template double PargemslrAbs( const double &a);
-   
-   float PargemslrAbs( const complexs &a)
-   {
-      return a.Abs();
-   }
-   
-   double PargemslrAbs( const complexd &a)
-   {
-      return a.Abs();
-   }
-   
-   template <typename T>
-   typename std::enable_if<!PargemslrIsComplex<T>::value, T>::type
-   PargemslrReal( const T &a)
-   {
-      return a;
-   }
-   template int PargemslrReal( const int &a);
-   template long int PargemslrReal( const long int &a);
-   template float PargemslrReal( const float &a);
-   template double PargemslrReal( const double &a);
-   
-   float PargemslrReal( const complexs &a)
-   {
-      return a.Real();
-   }
-   
-   double PargemslrReal( const complexd &a)
-   {
-      return a.Real();
-   }
-   
-   template <typename T>
-   typename std::enable_if<!PargemslrIsComplex<T>::value, T>::type
-   PargemslrConj( const T &a)
-   {
-      return a;
-   }
-   template int PargemslrConj( const int &a);
-   template long int PargemslrConj( const long int &a);
-   template float PargemslrConj( const float &a);
-   template double PargemslrConj( const double &a);
-   
-   template <typename T>
-   typename std::enable_if<PargemslrIsComplex<T>::value, T>::type
-   PargemslrConj( const T &a)
-   {
-      return a.Conj();
-   }
-   template complexs PargemslrConj( const complexs &a);
-   template complexd PargemslrConj( const complexd &a);
    
    template <typename T>
    typename std::enable_if<PargemslrIsInteger<T>::value, int>::type

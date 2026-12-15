@@ -951,9 +951,10 @@ namespace pargemslr
       int i, v_size;
       
       this->_lrc                             = 0;
+      /* one B solver (and B preconditioner) per local component */
       if(this->_B_solver)
       {
-         for(i = 0 ; i < 1 ; i ++)
+         for(i = 0 ; i < this->_ncomps ; i ++)
          {
             this->_B_solver[i]->Clear();
             PARGEMSLR_FREE(this->_B_solver[i], kMemoryHost);
@@ -962,7 +963,7 @@ namespace pargemslr
       }
       if(this->_B_precond)
       {
-         for(i = 0 ; i < 1 ; i ++)
+         for(i = 0 ; i < this->_ncomps ; i ++)
          {
             this->_B_precond[i]->Clear();
             PARGEMSLR_FREE(this->_B_precond[i], kMemoryHost);
@@ -4155,6 +4156,24 @@ perm_gemslr_global:
          
          /* set option */
          ilup->SetOption(kIluOptionILUT);
+         /* supernodal ILU for small droptol, negative values keep the library defaults */
+         if(this->_gemslr_setups._level_setups._ilu_supernodal_option_setup >= 0)
+         {
+            ilup->SetSupernodalOption(this->_gemslr_setups._level_setups._ilu_supernodal_option_setup);
+         }
+         if(this->_gemslr_setups._level_setups._ilu_supernodal_droptol_setup >= 0)
+         {
+            ilup->SetSupernodalDroptol(this->_gemslr_setups._level_setups._ilu_supernodal_droptol_setup);
+         }
+         if(this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_setup >= 0)
+         {
+            ilup->SetSupernodalFillRatio(this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_setup);
+         }
+         if(this->_gemslr_setups._level_setups._ilu_supernodal_fallback_setup >= 0)
+         {
+            ilup->SetSupernodalFallback(this->_gemslr_setups._level_setups._ilu_supernodal_fallback_setup != 0);
+         }
+         
          
          /* diagonal complex shift */
          ilup->SetIluComplexShift(this->_gemslr_setups._level_setups._ilu_complex_shift);

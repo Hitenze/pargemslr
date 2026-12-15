@@ -816,6 +816,46 @@ namespace pargemslr
                                  float>::type _ilu_complex_shift;
       
       /** 
+       * @brief   Supernodal option of the B part ILUT (see IluSupernodalOptionEnum), negative keeps the library default.
+       * @details Supernodal option of the B part ILUT (see IluSupernodalOptionEnum), negative keeps the library default.
+       */
+      int                                    _ilu_supernodal_option_setup;
+      
+      /** 
+       * @brief   Supernodal switch droptol of the B part ILUT, negative keeps the library default.
+       * @details Supernodal switch droptol of the B part ILUT, negative keeps the library default.
+       */
+      double                                 _ilu_supernodal_droptol_setup;
+      
+      /** 
+       * @brief   Supernodal fill ratio of the B part ILUT, negative keeps the library default.
+       * @details Supernodal fill ratio of the B part ILUT, negative keeps the library default.
+       */
+      double                                 _ilu_supernodal_fill_ratio_setup;
+      /* allow the ILUT fallback after the ordering in supernodal auto mode: 1 on, 0 off, negative keeps the library default */
+      int                                    _ilu_supernodal_fallback_setup;
+      
+      /** 
+       * @brief   Supernodal option of the B part ILUT of the recursive GeMSLR B solve, negative keeps the library default.
+       * @details Supernodal option of the B part ILUT of the recursive GeMSLR B solve, negative keeps the library default.
+       */
+      int                                    _ilu_supernodal_option_B_setup;
+      
+      /** 
+       * @brief   Supernodal switch droptol of the recursive GeMSLR B solve, negative keeps the library default.
+       * @details Supernodal switch droptol of the recursive GeMSLR B solve, negative keeps the library default.
+       */
+      double                                 _ilu_supernodal_droptol_B_setup;
+      
+      /** 
+       * @brief   Supernodal fill ratio of the recursive GeMSLR B solve, negative keeps the library default.
+       * @details Supernodal fill ratio of the recursive GeMSLR B solve, negative keeps the library default.
+       */
+      double                                 _ilu_supernodal_fill_ratio_B_setup;
+      /* allow the ILUT fallback after the ordering in supernodal auto mode: 1 on, 0 off, negative keeps the library default */
+      int                                    _ilu_supernodal_fallback_B_setup;
+      
+      /** 
        * @brief   The global droptol for ILUT.
        * @details The global droptol for ILUT.
        */
@@ -2049,6 +2089,10 @@ namespace pargemslr
          /* set ilu options */
          gemslr.SetIluResidualIters(this->_gemslr_setups._level_setups._ilu_residual_iters);
          gemslr.SetIluComplexShift(this->_gemslr_setups._level_setups._ilu_complex_shift);
+         gemslr.SetIluSupernodalOption(this->_gemslr_setups._level_setups._ilu_supernodal_option_B_setup);
+         gemslr.SetIluSupernodalDroptol(this->_gemslr_setups._level_setups._ilu_supernodal_droptol_B_setup);
+         gemslr.SetIluSupernodalFillRatio(this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_B_setup);
+         gemslr.SetIluSupernodalFallback(this->_gemslr_setups._level_setups._ilu_supernodal_fallback_B_setup);
          gemslr.SetIluDropTolB(this->_gemslr_setups._level_setups._B_ilu_tol_B_setup);
          gemslr.SetIluDropTolC(this->_gemslr_setups._level_setups._C_ilu_tol_B_setup);
          gemslr.SetIluMaxRowNnzB(this->_gemslr_setups._level_setups._B_ilu_max_row_nnz_B_setup);
@@ -2132,6 +2176,14 @@ namespace pargemslr
          
          this->_gemslr_setups._level_setups._ilu_complex_shift               = params[PARGEMSLR_IO_ADVANCED_USE_COMPLEX_SHIFT];
          this->_gemslr_setups._level_setups._ilu_residual_iters              = params[PARGEMSLR_IO_ADVANCED_RESIDUAL_ITERS];
+         this->_gemslr_setups._level_setups._ilu_supernodal_option_setup     = params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_GLOBAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_droptol_setup    = params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_GLOBAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_setup = params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_GLOBAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_fallback_setup = params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_GLOBAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_option_B_setup     = params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_LOCAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_droptol_B_setup    = params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_LOCAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_B_setup = params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_LOCAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_fallback_B_setup = params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_LOCAL];
          
          pargemslr_global::_gram_schmidt                                     = params[PARGEMSLR_IO_ADVANCED_GRAM_SCHMIDT];
          
@@ -3149,6 +3201,110 @@ namespace pargemslr
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
          this->_gemslr_setups._level_setups._ilu_complex_shift = complex_shift;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Set the supernodal option of the B part ILUT, see IluSupernodalOptionEnum. Negative keeps the library default.
+       * @details Set the supernodal option of the B part ILUT, see IluSupernodalOptionEnum. Negative keeps the library default.
+       * @param   [in]   option The new option.
+       * @return     Return error message.
+       */
+      int         SetIluSupernodalOption(int option)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_option_setup = option;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Set the supernodal switch droptol of the B part ILUT, see IluClass::SetSupernodalDroptol. Negative keeps the library default.
+       * @details Set the supernodal switch droptol of the B part ILUT, see IluClass::SetSupernodalDroptol. Negative keeps the library default.
+       * @param   [in]   droptol The new switch droptol.
+       * @return     Return error message.
+       */
+      int         SetIluSupernodalDroptol(double droptol)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_droptol_setup = droptol;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Set the supernodal fill ratio of the B part ILUT, see IluClass::SetSupernodalFillRatio. Negative keeps the library default.
+       * @details Set the supernodal fill ratio of the B part ILUT, see IluClass::SetSupernodalFillRatio. Negative keeps the library default.
+       * @param   [in]   ratio The new fill ratio.
+       * @return     Return error message.
+       */
+      int         SetIluSupernodalFillRatio(double ratio)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_setup = ratio;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Allow or forbid the ILUT fallback after the ordering for the B part ILUT, see IluClass::SetSupernodalFallback.
+       * @details Allow or forbid the ILUT fallback after the ordering for the B part ILUT, see IluClass::SetSupernodalFallback. 1 on, 0 off, negative keeps the library default.
+       * @param   [in]   fallback The new switch.
+       * @return     Return error message.
+       */
+      int         SetIluSupernodalFallback(int fallback)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_fallback_setup = fallback;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Set the supernodal option of the recursive GeMSLR B solve.
+       * @details Set the supernodal option of the recursive GeMSLR B solve.
+       * @param   [in]   option The new option.
+       * @return     Return error message.
+       */
+      int         SetBIluSupernodalOption(int option)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_option_B_setup = option;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Set the supernodal switch droptol of the recursive GeMSLR B solve.
+       * @details Set the supernodal switch droptol of the recursive GeMSLR B solve.
+       * @param   [in]   droptol The new switch droptol.
+       * @return     Return error message.
+       */
+      int         SetBIluSupernodalDroptol(double droptol)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_droptol_B_setup = droptol;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Set the supernodal fill ratio of the recursive GeMSLR B solve.
+       * @details Set the supernodal fill ratio of the recursive GeMSLR B solve.
+       * @param   [in]   ratio The new fill ratio.
+       * @return     Return error message.
+       */
+      int         SetBIluSupernodalFillRatio(double ratio)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_B_setup = ratio;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Allow or forbid the ILUT fallback after the ordering for the recursive GeMSLR B solve, see IluClass::SetSupernodalFallback.
+       * @details Allow or forbid the ILUT fallback after the ordering for the recursive GeMSLR B solve, see IluClass::SetSupernodalFallback. 1 on, 0 off, negative keeps the library default.
+       * @param   [in]   fallback The new switch.
+       * @return     Return error message.
+       */
+      int         SetBIluSupernodalFallback(int fallback)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_fallback_B_setup = fallback;
          return PARGEMSLR_SUCCESS;
       }
       

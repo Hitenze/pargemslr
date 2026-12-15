@@ -1484,7 +1484,7 @@ namespace pargemslr
 
       /* xadj and adjncy */
       xadj.Setup(n_local+1);
-      adjncy.Setup(nnz_local-n_local);
+      adjncy.Setup(nnz_local); /* a row may store no diagonal */
 
       /* Costruct a CSR-like representation of A as required by METIS. Extract and keep the diagonal entries separately */
 
@@ -2123,7 +2123,7 @@ namespace pargemslr
 
          /* xadj and adjncy */
          xadj.Setup(n_local+1);
-         adjncy.Setup(nnz_local-n_local);
+         adjncy.Setup(nnz_local); /* a row may store no diagonal */
 
          /* Costruct a CSR-like representation of A as required by METIS. Extract and keep the diagonal entries separately */
 

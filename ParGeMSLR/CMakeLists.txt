@@ -159,6 +159,7 @@ set(PARGEMSLR_SOURCES
   SRC/matrices/csr_matrix_permutation.cpp
   SRC/matrices/parallel_csr_matrix_permutation.cpp
   SRC/preconditioners/ilu.cpp
+  SRC/preconditioners/ilu_supernodal.cpp
   SRC/preconditioners/gemslr.cpp
   SRC/preconditioners/block_jacobi.cpp
   SRC/preconditioners/parallel_gemslr.cpp)

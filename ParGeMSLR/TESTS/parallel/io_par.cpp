@@ -356,6 +356,49 @@ int read_matfile(const char *filename, int &nmats, char ***matfile, char ***vecf
    return 0;
 }
 
+/* parse the optional supernodal ILU line: "<AUTO|NEVER|ALWAYS|DEFAULT> [switch_droptol] [fill_ratio]",
+ * negative numbers keep the library defaults */
+static int read_supernodal_option_line(const char *line, double *params)
+{
+   char word[64];
+   double tol = -1.0, ratio = -1.0, fallback = -1.0;
+   int nread = sscanf(line, "%63s %lf %lf %lf", word, &tol, &ratio, &fallback);
+   if(nread < 1)
+   {
+      return PARGEMSLR_SUCCESS;
+   }
+   int option;
+   if(!strcmp(word, "AUTO"))
+   {
+      option = kIluSupernodalAuto;
+   }
+   else if(!strcmp(word, "NEVER"))
+   {
+      option = kIluSupernodalNever;
+   }
+   else if(!strcmp(word, "ALWAYS"))
+   {
+      option = kIluSupernodalAlways;
+   }
+   else if(!strcmp(word, "DEFAULT"))
+   {
+      option = -1;
+   }
+   else
+   {
+      return PARGEMSLR_ERROR_IO_ERROR;
+   }
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_GLOBAL] = option;
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_LOCAL] = option;
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_GLOBAL] = nread >= 2 ? tol : -1.0;
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_LOCAL] = nread >= 2 ? tol : -1.0;
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_GLOBAL] = nread >= 3 ? ratio : -1.0;
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_LOCAL] = nread >= 3 ? ratio : -1.0;
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_GLOBAL] = nread >= 4 ? fallback : -1.0;
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_LOCAL] = nread >= 4 ? fallback : -1.0;
+   return PARGEMSLR_SUCCESS;
+}
+
 int read_inputs_from_file(const char *filename, double *params)
 {
    int linenum;
@@ -810,6 +853,17 @@ int read_inputs_from_file(const char *filename, double *params)
             sscanf(line, "%lf", &params[PARGEMSLR_IO_GENERAL_PRINT_LEVEL]);
             break;
          }
+         case 36:
+         {
+            /* optional, older inputs files stop before this line */
+            if(read_supernodal_option_line(line, params) != PARGEMSLR_SUCCESS)
+            {
+               PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum);
+               fclose(f);
+               return PARGEMSLR_ERROR_IO_ERROR;
+            }
+            break;
+         }
       }
    }
    
@@ -838,6 +892,48 @@ int read_inputs(double *input, int argc, char **argv)
    if( PargemslrReadInputArg("maxits", 1, &iint, argc, argv) )
    {
       input[PARGEMSLR_IO_SOLVER_MAXITS] = iint;
+   }
+
+   /* supernodal ILU options, see IluSupernodalOptionEnum */
+   char sword[256];
+   if( PargemslrReadInputArg("ilu_supernodal", sword, argc, argv) )
+   {
+      if(!strcmp(sword, "auto") || !strcmp(sword, "AUTO"))
+      {
+         input[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_GLOBAL] = kIluSupernodalAuto;
+      }
+      else if(!strcmp(sword, "never") || !strcmp(sword, "NEVER"))
+      {
+         input[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_GLOBAL] = kIluSupernodalNever;
+      }
+      else if(!strcmp(sword, "always") || !strcmp(sword, "ALWAYS"))
+      {
+         input[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_GLOBAL] = kIluSupernodalAlways;
+      }
+      else
+      {
+         PARGEMSLR_PRINT("Unknown -ilu_supernodal value %s, use auto, never or always.\n", sword);
+      }
+      input[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_LOCAL] = input[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_GLOBAL];
+   }
+   
+   if( PargemslrReadInputArg("ilu_supernodal_tol", 1, &idouble, argc, argv) )
+   {
+      input[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_GLOBAL] = idouble;
+      input[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_LOCAL] = idouble;
+   }
+   
+   if( PargemslrReadInputArg("ilu_supernodal_ratio", 1, &idouble, argc, argv) )
+   {
+      input[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_GLOBAL] = idouble;
+      input[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_LOCAL] = idouble;
+   }
+   
+   if( PargemslrReadInputArg("ilu_supernodal_fallback", 1, &idouble, argc, argv) )
+   {
+      /* 1: in auto mode, fall back to ILUT when the ND fill exceeds the lfil budget, 0: never fall back after ND */
+      input[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_GLOBAL] = idouble;
+      input[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_LOCAL] = idouble;
    }
    return 0;
 }

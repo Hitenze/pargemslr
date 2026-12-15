@@ -33,3 +33,4 @@
  1     1     2             33. npx, npy, npz           = PARALLEL: nproc decomposition on each direction (for laplacian only, default is 1 np 1).
  4     4     4             34. ndx, ndy, ndz           = PARALLEL: domain decomposition on each direction (for laplacian only).
  1                         35. print_level             = GENERAL: the print option. 0: basic info only; 1: more info; 2: even more info with gnuplot graphics.
+ DEFAULT -1 -1             36. ilu_supernodal          = ADVANCED: supernodal ILU for ILUT (DEFAULT, AUTO, NEVER, ALWAYS), switch droptol, fill ratio (give all three; negative: library default).

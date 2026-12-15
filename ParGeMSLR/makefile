@@ -32,6 +32,7 @@ EXTRASRC = ./SRC/utils/utils.o\
 	./SRC/matrices/csr_matrix_permutation.o\
 	./SRC/matrices/parallel_csr_matrix_permutation.o\
 	./SRC/preconditioners/ilu.o\
+	./SRC/preconditioners/ilu_supernodal.o\
 	./SRC/preconditioners/gemslr.o\
 	./SRC/preconditioners/block_jacobi.o\
 	./SRC/preconditioners/parallel_gemslr.o

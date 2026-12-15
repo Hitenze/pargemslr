@@ -276,6 +276,7 @@ namespace pargemslr
          int            n_local, i, j, k;
          T              one, zero, mone;
          RealDataType   normb, EPSILON, normr, tolr, t, gam;
+         bool           breakdown;
          T              inormr, hii, hii1;
 
 #ifdef PARGEMSLR_TIMING
@@ -376,6 +377,7 @@ namespace pargemslr
          }
          
          /* Outer loop */
+         breakdown = false;
          while (this->_iter < this->_maxits) 
          {
             /* Scale the starting vector */
@@ -439,7 +441,12 @@ namespace pargemslr
                gam = sqrt(PargemslrAbs(hii)*PargemslrAbs(hii) + PargemslrAbs(hii1)*PargemslrAbs(hii1));
                if (PargemslrAbs(gam) < EPSILON) 
                {
-                  goto label;
+                  /* breakdown (tol below what the precision can reach): drop this step, keep the
+                   * earlier updates of this cycle and stop */
+                  i--;
+                  this->_iter--;
+                  breakdown = true;
+                  break;
                }
                c[i-1] = hii / gam;
                s[i-1] = hii1 / gam;
@@ -469,14 +476,17 @@ namespace pargemslr
             }
             
             /* Solve the upper triangular system */
-            rs[i-1] /= H(i-1,i-1);
-            for ( k = i-2; k >= 0; k--) 
+            if(i > 0)
             {
-               for ( j = k+1; j < i; j++) 
+               rs[i-1] /= H(i-1,i-1);
+               for ( k = i-2; k >= 0; k--) 
                {
-                  rs[k] -= H(k,j)*rs[j];
+                  for ( j = k+1; j < i; j++) 
+                  {
+                     rs[k] -= H(k,j)*rs[j];
+                  }
+                  rs[k] /= H(k,k);
                }
-               rs[k] /= H(k,k);
             }
 
             /* Get current approximate solution */
@@ -487,6 +497,19 @@ namespace pargemslr
                   z.UpdatePtr( &Z(0, j), Z.GetDataLocation() );
                }
                x.Axpy( rs[j], z);
+            }
+            
+            if(breakdown)
+            {
+               /* report the true residual of the solution we return */
+               if(n_local > 0)
+               {
+                  v.UpdatePtr( &V(0, 0), V.GetDataLocation() );
+               }
+               PARGEMSLR_MEMCPY(v.GetData(), rhs.GetData(), n_local, v.GetDataLocation(), rhs.GetDataLocation(), T);
+               this->_matrix->MatVec( 'N', mone, x, one, v);
+               v.Norm2(normr);
+               break;
             }
             
             /* Test convergence */
@@ -537,7 +560,6 @@ namespace pargemslr
             
          } // End of outer loop
 
-   label:
          //this->_rel_res = normr / this->_rel_res_vector[0];
          this->_rel_res = normr / normb;
          

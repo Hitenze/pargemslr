@@ -206,6 +206,22 @@
 #define PARGEMSLR_IO_ILU_OMP_OPTION_GLOBAL            60
 /* openmp option for the local GeMSLR */
 #define PARGEMSLR_IO_ILU_OMP_OPTION_LOCAL             61
+/* supernodal ILU option (-1 library default, 0 auto, 1 never, 2 always) for the global GeMSLR B ILUT */
+#define PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_GLOBAL     62
+/* supernodal ILU option for the local GeMSLR and the ILU preconditioner */
+#define PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_LOCAL      63
+/* auto mode uses the supernodal ILU when droptol is below this (negative: library default) for the global GeMSLR */
+#define PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_GLOBAL    64
+/* same for the local GeMSLR and the ILU preconditioner */
+#define PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_LOCAL     65
+/* auto mode uses ILUT when 2*lfil+1 < ratio * fill of the complete factors (0 ignores lfil, negative: library default) for the global GeMSLR */
+#define PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_GLOBAL 66
+/* same for the local GeMSLR and the ILU preconditioner */
+#define PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_LOCAL  67
+/* auto mode may fall back to ILUT after the ordering and symbolic analysis: 1 on, 0 off (negative: library default) for the global GeMSLR */
+#define PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_GLOBAL   68
+/* same for the local GeMSLR and the ILU preconditioner */
+#define PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_LOCAL    69
 
 /*----------- low-rank parameters */
 
@@ -538,7 +554,10 @@ namespace pargemslr
     * @return       Return the larger value.
     */
    template <typename T>
-   T PargemslrMax(T a, T b);
+   inline T PargemslrMax(T a, T b)
+   {
+      return a >= b ? a : b;
+   }
    
    /**
     * @brief   Get the smaller one out of two numbers.
@@ -548,7 +567,10 @@ namespace pargemslr
     * @return       Return the smaller value.
     */
    template <typename T>
-   T PargemslrMin(T a, T b);
+   inline T PargemslrMin(T a, T b)
+   {
+      return a <= b ? a : b;
+   }
    
    /**
     * @brief   Get the absolute value of a numbers.
@@ -557,8 +579,11 @@ namespace pargemslr
     * @return       Return the absolute value.
     */
    template <typename T>
-   typename std::enable_if<!PargemslrIsComplex<T>::value, T>::type
-   PargemslrAbs( const T &a);
+   inline typename std::enable_if<!PargemslrIsComplex<T>::value, T>::type
+   PargemslrAbs( const T &a)
+   {
+      return std::abs(a);
+   }
    
    /**
     * @brief   Get the absolute value of a numbers.
@@ -566,7 +591,10 @@ namespace pargemslr
     * @param [in]   a The value.
     * @return       Return the absolute value.
     */
-   float PargemslrAbs( const complexs &a);
+   inline float PargemslrAbs( const complexs &a)
+   {
+      return a.Abs();
+   }
    
    /**
     * @brief   Get the absolute value of a numbers.
@@ -574,7 +602,10 @@ namespace pargemslr
     * @param [in]   a The value.
     * @return       Return the absolute value.
     */
-   double PargemslrAbs( const complexd &a);
+   inline double PargemslrAbs( const complexd &a)
+   {
+      return a.Abs();
+   }
    
    /**
     * @brief   Get the real part of a numbers.
@@ -583,8 +614,11 @@ namespace pargemslr
     * @return       Return the real part value.
     */
    template <typename T>
-   typename std::enable_if<!PargemslrIsComplex<T>::value, T>::type
-   PargemslrReal( const T &a);
+   inline typename std::enable_if<!PargemslrIsComplex<T>::value, T>::type
+   PargemslrReal( const T &a)
+   {
+      return a;
+   }
    
    /**
     * @brief   Get the real part of a numbers.
@@ -592,7 +626,10 @@ namespace pargemslr
     * @param [in]   a The value.
     * @return       Return the real part value.
     */
-   float PargemslrReal( const complexs &a);
+   inline float PargemslrReal( const complexs &a)
+   {
+      return a.Real();
+   }
    
    /**
     * @brief   Get the real part of a numbers.
@@ -600,7 +637,10 @@ namespace pargemslr
     * @param [in]   a The value.
     * @return       Return the real part value.
     */
-   double PargemslrReal( const complexd &a);
+   inline double PargemslrReal( const complexd &a)
+   {
+      return a.Real();
+   }
    
    /**
     * @brief   Get the conjugate of a numbers, for real value we do nothing.
@@ -609,8 +649,11 @@ namespace pargemslr
     * @return       Return the conjugate.
     */
    template <typename T>
-   typename std::enable_if<!PargemslrIsComplex<T>::value, T>::type
-   PargemslrConj( const T &a);
+   inline typename std::enable_if<!PargemslrIsComplex<T>::value, T>::type
+   PargemslrConj( const T &a)
+   {
+      return a;
+   }
    
    /**
     * @brief   Get the conjugate of a numbers, for real value we do nothing.
@@ -619,8 +662,11 @@ namespace pargemslr
     * @return       Return the conjugate.
     */
    template <typename T>
-   typename std::enable_if<PargemslrIsComplex<T>::value, T>::type
-   PargemslrConj( const T &a);
+   inline typename std::enable_if<PargemslrIsComplex<T>::value, T>::type
+   PargemslrConj( const T &a)
+   {
+      return a.Conj();
+   }
    
    /**
     * @brief   Generate random integer number at host memory.

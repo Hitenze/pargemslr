@@ -97,6 +97,17 @@ For questions/feedback send e-mail to Yousef Saad [saad@umn.edu] or Tianshi Xu [
 
 AI tools may be used to assist with code modernization, review, testing, and documentation. Project contributors are responsible for reviewing, validating, and maintaining all accepted changes.
 
+**ILU OPTIONS (SUPERNODAL ILU)**
+
+ * ILUT (for the B blocks and the ILU preconditioner) has two implementations: the row-based ILUT and a supernodal ILU (nested dissection, dense BLAS kernels on supernodes). The supernodal one is much faster at small droptol but does not respect lfil.
+ * `IluSupernodalOptionEnum`: `kIluSupernodalAuto` (default), `kIluSupernodalNever`, `kIluSupernodalAlways`.
+ * Auto uses the supernodal ILU when droptol < `1e-4`, unless a cheap fill estimate in the given order shows lfil is far too small. An optional second check after the ordering (fallback, off by default) switches to ILUT when `2*lfil+1 < ratio*q`, with q the nonzeros per row of the complete factors (ratio `0.6`, 0 ignores lfil). Modified ILU and an input permutation always use ILUT.
+ * C++: `IluClass::SetSupernodalOption/Droptol/FillRatio/Fallback`, `GetSupernodalUsed`; GeMSLR: `SetIluSupernodal...` and `SetBIluSupernodal...`.
+ * Parameter array: `PARGEMSLR_IO_ILU_SUPERNODAL_{OPTION,DROPTOL,FILL_RATIO,FALLBACK}_{GLOBAL,LOCAL}`; negative keeps the library default.
+ * Input files: optional last line `<DEFAULT|AUTO|NEVER|ALWAYS> <droptol> <ratio> [fallback]`. Command line: `-ilu_supernodal auto|never|always`, `-ilu_supernodal_tol`, `-ilu_supernodal_ratio`, `-ilu_supernodal_fallback 1|0`.
+ * Environment: `PARGEMSLR_ILU_SUPERNODAL`, `PARGEMSLR_ILU_SUPERNODAL_TOL`, `PARGEMSLR_ILU_SUPERNODAL_FILL_RATIO`, `PARGEMSLR_ILU_SUPERNODAL_FALLBACK`.
+ * Written from the literature: Liu 1986 and 1992; Gilbert, Ng and Peyton 1994; Ashcraft and Grimes 1989; Duff and Reid 1983; Li and Shao 2011. No SuperLU code is used.
+
 **SAMPLE RUNS**
 
  * Sequential version (Our current sequential version requires mpirun)

@@ -447,6 +447,14 @@ namespace pargemslr
       this->_B_poly_order_B                  = 2;
       
       this->_ilu_complex_shift               = false;
+      this->_ilu_supernodal_option_setup        = -1;
+      this->_ilu_supernodal_droptol_setup       = -1.0;
+      this->_ilu_supernodal_fill_ratio_setup    = -1.0;
+      this->_ilu_supernodal_fallback_setup    = -1;
+      this->_ilu_supernodal_option_B_setup      = -1;
+      this->_ilu_supernodal_droptol_B_setup     = -1.0;
+      this->_ilu_supernodal_fill_ratio_B_setup  = -1.0;
+      this->_ilu_supernodal_fallback_B_setup  = -1;
       this->_ilu_residual_iters              = 1;
       
    }
@@ -514,6 +522,14 @@ namespace pargemslr
       this->_B_poly_order_B                  = str._B_poly_order_B;
       
       this->_ilu_complex_shift               = str._ilu_complex_shift;
+      this->_ilu_supernodal_option_setup        = str._ilu_supernodal_option_setup;
+      this->_ilu_supernodal_droptol_setup       = str._ilu_supernodal_droptol_setup;
+      this->_ilu_supernodal_fill_ratio_setup    = str._ilu_supernodal_fill_ratio_setup;
+      this->_ilu_supernodal_fallback_setup    = str._ilu_supernodal_fallback_setup;
+      this->_ilu_supernodal_option_B_setup      = str._ilu_supernodal_option_B_setup;
+      this->_ilu_supernodal_droptol_B_setup     = str._ilu_supernodal_droptol_B_setup;
+      this->_ilu_supernodal_fill_ratio_B_setup  = str._ilu_supernodal_fill_ratio_B_setup;
+      this->_ilu_supernodal_fallback_B_setup  = str._ilu_supernodal_fallback_B_setup;
       this->_ilu_residual_iters              = str._ilu_residual_iters;
       
    }
@@ -581,6 +597,14 @@ namespace pargemslr
       this->_B_poly_order_B                  = str._B_poly_order_B;
       
       this->_ilu_complex_shift               = str._ilu_complex_shift;
+      this->_ilu_supernodal_option_setup        = str._ilu_supernodal_option_setup;
+      this->_ilu_supernodal_droptol_setup       = str._ilu_supernodal_droptol_setup;
+      this->_ilu_supernodal_fill_ratio_setup    = str._ilu_supernodal_fill_ratio_setup;
+      this->_ilu_supernodal_fallback_setup    = str._ilu_supernodal_fallback_setup;
+      this->_ilu_supernodal_option_B_setup      = str._ilu_supernodal_option_B_setup;
+      this->_ilu_supernodal_droptol_B_setup     = str._ilu_supernodal_droptol_B_setup;
+      this->_ilu_supernodal_fill_ratio_B_setup  = str._ilu_supernodal_fill_ratio_B_setup;
+      this->_ilu_supernodal_fallback_B_setup  = str._ilu_supernodal_fallback_B_setup;
       this->_ilu_residual_iters              = str._ilu_residual_iters;
       
       str.SetDefault();
@@ -649,6 +673,14 @@ namespace pargemslr
       this->_B_poly_order_B                  = str._B_poly_order_B;
       
       this->_ilu_complex_shift               = str._ilu_complex_shift;
+      this->_ilu_supernodal_option_setup        = str._ilu_supernodal_option_setup;
+      this->_ilu_supernodal_droptol_setup       = str._ilu_supernodal_droptol_setup;
+      this->_ilu_supernodal_fill_ratio_setup    = str._ilu_supernodal_fill_ratio_setup;
+      this->_ilu_supernodal_fallback_setup    = str._ilu_supernodal_fallback_setup;
+      this->_ilu_supernodal_option_B_setup      = str._ilu_supernodal_option_B_setup;
+      this->_ilu_supernodal_droptol_B_setup     = str._ilu_supernodal_droptol_B_setup;
+      this->_ilu_supernodal_fill_ratio_B_setup  = str._ilu_supernodal_fill_ratio_B_setup;
+      this->_ilu_supernodal_fallback_B_setup  = str._ilu_supernodal_fallback_B_setup;
       this->_ilu_residual_iters              = str._ilu_residual_iters;
       
       return *this;
@@ -717,6 +749,14 @@ namespace pargemslr
       this->_B_poly_order_B                  = str._B_poly_order_B;
       
       this->_ilu_complex_shift               = str._ilu_complex_shift;
+      this->_ilu_supernodal_option_setup        = str._ilu_supernodal_option_setup;
+      this->_ilu_supernodal_droptol_setup       = str._ilu_supernodal_droptol_setup;
+      this->_ilu_supernodal_fill_ratio_setup    = str._ilu_supernodal_fill_ratio_setup;
+      this->_ilu_supernodal_fallback_setup    = str._ilu_supernodal_fallback_setup;
+      this->_ilu_supernodal_option_B_setup      = str._ilu_supernodal_option_B_setup;
+      this->_ilu_supernodal_droptol_B_setup     = str._ilu_supernodal_droptol_B_setup;
+      this->_ilu_supernodal_fill_ratio_B_setup  = str._ilu_supernodal_fill_ratio_B_setup;
+      this->_ilu_supernodal_fallback_B_setup  = str._ilu_supernodal_fallback_B_setup;
       this->_ilu_residual_iters              = str._ilu_residual_iters;
       
       str.SetDefault();
@@ -2357,6 +2397,24 @@ namespace pargemslr
          
          /* set solve option */
          ilup->SetOption(kIluOptionILUT);
+         /* supernodal ILU for small droptol, negative values keep the library defaults */
+         if(this->_gemslr_setups._level_setups._ilu_supernodal_option_setup >= 0)
+         {
+            ilup->SetSupernodalOption(this->_gemslr_setups._level_setups._ilu_supernodal_option_setup);
+         }
+         if(this->_gemslr_setups._level_setups._ilu_supernodal_droptol_setup >= 0)
+         {
+            ilup->SetSupernodalDroptol(this->_gemslr_setups._level_setups._ilu_supernodal_droptol_setup);
+         }
+         if(this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_setup >= 0)
+         {
+            ilup->SetSupernodalFillRatio(this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_setup);
+         }
+         if(this->_gemslr_setups._level_setups._ilu_supernodal_fallback_setup >= 0)
+         {
+            ilup->SetSupernodalFallback(this->_gemslr_setups._level_setups._ilu_supernodal_fallback_setup != 0);
+         }
+         
          
          /* diagonal complex shift */
          ilup->SetIluComplexShift(this->_gemslr_setups._level_setups._ilu_complex_shift);

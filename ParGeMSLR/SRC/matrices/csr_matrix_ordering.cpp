@@ -366,17 +366,26 @@ namespace pargemslr
       CsrMatrixAddHost(A, AT, A2);
 
       AT.Clear();
-      if(A2.GetNumNonzeros() < nA)
+
+      int   *A2_i = A2.GetI();
+      int   *A2_j = A2.GetJ();
+
+      /* count the off-diagonal entries, a row may store no diagonal */
+      int   nnz_G = 0;
+      for(i = 0 ; i < nA ; i ++)
       {
-         PARGEMSLR_ERROR("Zero diagonal in RCM ordering.");
-         return PARGEMSLR_ERROR_INVALED_PARAM;
+         for(j = A2_i[i] ; j < A2_i[i+1] ; j ++)
+         {
+            if(A2_j[j] != i)
+            {
+               nnz_G++;
+            }
+         }
       }
-      G.Setup(nA, nA, A2.GetNumNonzeros()-nA, false, false);
+      G.Setup(nA, nA, nnz_G, false, false);
 
       int   *G_i = G.GetI();
       int   *G_j = G.GetJ();
-      int   *A2_i = A2.GetI();
-      int   *A2_j = A2.GetJ();
 
       G_i[0] = 0;
       for(i = 0 ; i < nA ; i ++)
