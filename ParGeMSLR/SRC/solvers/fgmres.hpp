@@ -512,16 +512,9 @@ namespace pargemslr
                break;
             }
             
-            /* Test convergence */
-            if (normr <= tolr) 
-            {
-               this->_rel_res = normr;
-               break;
-            }
-
             PARGEMSLR_CHKERR(i==0 && this->_iter != this->_maxits);
 
-            /* Restart */
+            /* Restart from the true residual and test convergence on it, the estimate can drift */
             
             if(n_local)
             {
@@ -535,6 +528,11 @@ namespace pargemslr
 #endif            
 
             v.Axpy(mone, w);
+            v.Norm2(normr);
+            if (normr <= tolr)
+            {
+               break;
+            }
             
             /*
             for ( j = i; j > 0; j--) 
