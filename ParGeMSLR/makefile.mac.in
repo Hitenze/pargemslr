@@ -3,6 +3,8 @@ USING_BLAS = 0
 USING_OPENBLAS = 0
 USING_CUDA = 0
 USING_MKL = 0
+# 1: link METIS/ParMETIS instead of the built-in partitioner (comparison only)
+USING_PARMETIS = 0
 DEBUG_MODE = 1
 TIMING_MODE = 1
 
@@ -10,6 +12,11 @@ TIMING_MODE = 1
 # TESTS/hypre uses the bundled CUDA hypre build by default when USING_CUDA=1.
 HYPRE_PATH ?= external/hypre-build/cpu/src
 METIS_PATH = ./parmetis/build/Darwin-x86_64
+ifneq ($(USING_PARMETIS),0)
+METIS_LIBS = -lparmetis -lmetis
+else
+METIS_LIBS =
+endif
 # also change LIBLAPACK when changing the LAPACK
 ifeq ($(USING_OPENBLAS),0)
 LAPACK_PATH = .
@@ -50,6 +57,9 @@ RANLIB = ranlib
 
 # basic flag
 FLAGS := -DUNIX -O3 -g -std=c++11
+ifneq ($(USING_PARMETIS),0)
+FLAGS += -DPARGEMSLR_USE_PARMETIS
+endif
 
 # extra flags
 

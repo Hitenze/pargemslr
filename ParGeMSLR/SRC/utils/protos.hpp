@@ -282,12 +282,14 @@ namespace pargemslr
       void PARGEMSLR_BLASLAPACK_ZTREXC(char *compq, int *n, ccomplexd *t, int *ldt, ccomplexd *q, int *ldq, int *ifst, int *ilst, int *info);
 #endif
       
+#ifdef PARGEMSLR_USE_PARMETIS
       int METIS_PartGraphRecursive(long int *nvtxs, long int *ncon, long int *xadj, long int *adjncy, long int *vwgt, long int *vsize, long int *adjwgt, long int *nparts, double *tpwgts, double *ubvec, long int *options, long int *edgecut, long int *part);
       int METIS_PartGraphKway(long int *nvtxs, long int *ncon, long int *xadj, long int *adjncy, long int *vwgt, long int *vsize, long int *adjwgt, long int *nparts, double *tpwgts, double *ubvec, long int *options, long int *edgecut, long int *part);
       int METIS_NodeND(long int *nvtxs, long int *xadj, long int *adjncy, long int *vwgt, long int *options, long int *perm, long int *iperm);
       int ParMETIS_V3_PartKway(long int*, long int*, long int*, long int*, long int*, long int*, long int*, long int*, long int*, double*, double*, long int*, long int*, long int*, MPI_Comm* );
 		int ParMETIS_V3_RefineKway(long int*, long int*, long int*, long int*, long int*, long int*, long int*, long int*, long int*, double*, double*, long int*, long int*, long int*, MPI_Comm*);
       int ParMETIS_V3_NodeND(long int*, long int*, long int*, long int*, long int*, long int*,long int*, MPI_Comm*);
+#endif
       
       /* AMD order for experiments only */
       //int amd_order(int, const int*, const int*, int*, double*, double*);

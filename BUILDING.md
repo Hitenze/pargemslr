@@ -8,17 +8,17 @@ directory.
 
 - CMake 3.18 or newer; bundled hypre requires CMake 3.21 or newer.
 - A C++11 compiler and MPI C++ implementation.
-- BLAS, LAPACK, and a 64-bit-index ParMETIS build.
+- BLAS and LAPACK.
 - CUDA Toolkit when `PARGEMSLR_ENABLE_CUDA=ON`.
-
-If ParMETIS is not under `ParGeMSLR/parmetis`, pass its prefix with
-`-DParMETIS_ROOT=/path/to/parmetis`.
+- ParMETIS is not required. ParGeMSLR has a built-in graph partitioner. Only
+  `PARGEMSLR_ENABLE_PARMETIS=ON` (for comparison runs) needs a 64-bit-index
+  ParMETIS build; if it is not under `ParGeMSLR/parmetis`, pass its prefix with
+  `-DParMETIS_ROOT=/path/to/parmetis`.
 
 ## CPU Build
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-  -DParMETIS_ROOT=/path/to/parmetis
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 cd build && ctest --output-on-failure
 ```
@@ -85,6 +85,7 @@ adapter.
 
 | Option | Default | Purpose |
 | --- | --- | --- |
+| `PARGEMSLR_ENABLE_PARMETIS` | `OFF` | Use METIS/ParMETIS instead of the built-in graph partitioner, for comparison. Needs `ParMETIS_ROOT`. |
 | `PARGEMSLR_ENABLE_TIMING` | `ON` | Collect detailed runtime timing. |
 | `PARGEMSLR_ENABLE_DEBUG_CHECKS` | `OFF` | Enable internal debug assertions, including in optimized builds. |
 | `PARGEMSLR_ENABLE_DEBUG_MEMORY` | `OFF` | Track allocations; requires debug checks. |

@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <vector>
 
 #include <iostream>
 #include <unordered_map>
@@ -1989,7 +1991,7 @@ label_esmslr_local:
        */
       vector_int  map_v, mapptr_v;
       
-      int np, myid;
+      int np, myid, perr = PARGEMSLR_SUCCESS;
       MPI_Comm comm;
       this->_matrix->GetMpiInfo(np, myid, comm);
       
@@ -2128,7 +2130,7 @@ label_esmslr_local:
                      {
                         /* Recursive KWay, use all levels */
                         PARGEMSLR_FIRM_TIME_CALL( comm, PARGEMSLR_BUILDTIME_PARTITION, 
-                              this->SetupPermutationRKway( AAT, this->_gemslr_setups._nlev_setup-1, this->_nlev_max, this->_nlev_used, map_v, mapptr_v));
+                              perr = this->SetupPermutationRKway( AAT, this->_gemslr_setups._nlev_setup-1, this->_nlev_max, this->_nlev_used, map_v, mapptr_v)); PARGEMSLR_RETURN_ON_ERROR(perr);
                         
                         break;
                      }
@@ -2136,7 +2138,7 @@ label_esmslr_local:
                      {
                         /* ND ordering, use all levels, not yet supported */
                         PARGEMSLR_FIRM_TIME_CALL( comm, PARGEMSLR_BUILDTIME_PARTITION, 
-                              this->SetupPermutationND( AAT, this->_gemslr_setups._nlev_setup-1, this->_nlev_max, this->_nlev_used, map_v, mapptr_v));
+                              perr = this->SetupPermutationND( AAT, this->_gemslr_setups._nlev_setup-1, this->_nlev_max, this->_nlev_used, map_v, mapptr_v)); PARGEMSLR_RETURN_ON_ERROR(perr);
                         
                         break;
                      }
@@ -2218,14 +2220,14 @@ label_esmslr_local:
                      {
                         /* Recursive KWay, use all levels */
                         PARGEMSLR_FIRM_TIME_CALL( comm, PARGEMSLR_BUILDTIME_PARTITION, 
-                              this->SetupPermutationRKway( AAT, this->_gemslr_setups._nlev_setup-1, this->_nlev_max, this->_nlev_used, map2_v, mapptr2_v));
+                              perr = this->SetupPermutationRKway( AAT, this->_gemslr_setups._nlev_setup-1, this->_nlev_max, this->_nlev_used, map2_v, mapptr2_v)); PARGEMSLR_RETURN_ON_ERROR(perr);
                         break;
                      }
                      case kGemslrPartitionND:
                      {
                         /* ND ordering, use all levels, not yet supported */
                         PARGEMSLR_FIRM_TIME_CALL( comm, PARGEMSLR_BUILDTIME_PARTITION, 
-                              this->SetupPermutationND( AAT, this->_gemslr_setups._nlev_setup-1, this->_nlev_max, this->_nlev_used, map2_v, mapptr2_v));
+                              perr = this->SetupPermutationND( AAT, this->_gemslr_setups._nlev_setup-1, this->_nlev_max, this->_nlev_used, map2_v, mapptr2_v)); PARGEMSLR_RETURN_ON_ERROR(perr);
                         break;
                      }
                      default:
@@ -2294,14 +2296,14 @@ perm_gemslr_global:
                   {
                      /* Recursive KWay, use all levels */
                      PARGEMSLR_FIRM_TIME_CALL( comm, PARGEMSLR_BUILDTIME_PARTITION, 
-                           this->SetupPermutationRKway( AAT, this->_gemslr_setups._nlev_setup, this->_nlev_max, this->_nlev_used, map_v, mapptr_v));
+                           perr = this->SetupPermutationRKway( AAT, this->_gemslr_setups._nlev_setup, this->_nlev_max, this->_nlev_used, map_v, mapptr_v)); PARGEMSLR_RETURN_ON_ERROR(perr);
                      break;
                   }
                   case kGemslrPartitionND:
                   {
                      /* ND ordering, use all levels, not yet supported */
                      PARGEMSLR_FIRM_TIME_CALL( comm, PARGEMSLR_BUILDTIME_PARTITION, 
-                           this->SetupPermutationND( AAT, this->_gemslr_setups._nlev_setup, this->_nlev_max, this->_nlev_used, map_v, mapptr_v));
+                           perr = this->SetupPermutationND( AAT, this->_gemslr_setups._nlev_setup, this->_nlev_max, this->_nlev_used, map_v, mapptr_v)); PARGEMSLR_RETURN_ON_ERROR(perr);
                      break;
                   }
                   default:
@@ -2507,6 +2509,20 @@ perm_gemslr_global:
       /* ND partition */
       int         err = 0, tlvl;
       long int    n, minsep;
+
+      int         np, myid;
+      MPI_Comm    comm;
+
+      /* parallel ND needs a power-of-two number of ranks; np is the same on all ranks */
+      A.GetMpiInfo(np, myid, comm);
+      if(np > 1 && (np & (np - 1)) != 0)
+      {
+         if(myid == 0)
+         {
+            PARGEMSLR_WARNING("ND partition needs a power-of-two number of MPI ranks, using RKway.");
+         }
+         return this->SetupPermutationRKway(A, nlev_setup, nlev_max, nlev_used, map_v, mapptr_v);
+      }
 
       /* prepare the level structure */
       
@@ -3223,6 +3239,23 @@ perm_gemslr_global:
             {
                PARGEMSLR_ERROR("Unknown local reordering option.");
                return PARGEMSLR_ERROR_INVALED_OPTION;
+            }
+         }
+         /* AMD and ND order the whole block-diagonal matrix at once; keep each subdomain contiguous and in place */
+         if(this->_gemslr_setups._perm_option_setup == kIluReorderingAmd || this->_gemslr_setups._perm_option_setup == kIluReorderingNd)
+         {
+            /* rows of one subdomain are contiguous here, key each row by the first row of its subdomain */
+            std::vector<int> dstart(n_local);
+            for(i = 0 ; i < n_local ; i ++)
+            {
+               dom = dom2_v[perm_vec_idx[i][0]][perm_vec_idx[i][1]];
+               dstart[i] = (i > 0 && dom == dom2_v[perm_vec_idx[i-1][0]][perm_vec_idx[i-1][1]]) ? dstart[i-1] : i;
+            }
+            std::vector<int> ord(rcm_order.GetData(), rcm_order.GetData() + n_local);
+            std::stable_sort(ord.begin(), ord.end(), [&](int a, int b){ return dstart[a] < dstart[b]; });
+            for(i = 0 ; i < n_local ; i ++)
+            {
+               rcm_order[i] = ord[i];
             }
          }
          

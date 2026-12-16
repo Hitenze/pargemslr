@@ -13,6 +13,8 @@ EXTRASRC = ./SRC/utils/utils.o\
 	./SRC/utils/parallel.o\
 	./SRC/utils/memory.o\
 	./SRC/utils/mmio.o\
+	./SRC/utils/graph_partition.o\
+	./SRC/utils/fill_ordering.o\
 	./SRC/vectors/vector.o\
 	./SRC/vectors/sequential_vector.o\
 	./SRC/vectors/int_vector.o\
@@ -52,7 +54,7 @@ endif
 
 LIBPARGEMSLR = libpargemslr.a
 
-LIB := -L$(METIS_PATH)/libmetis -lmetis -L$(METIS_PATH)/libparmetis -lparmetis -L$(LAPACK_PATH) $(LIBLAPACK) $(LIBOPENMP) $(LIBMKL) -lgfortran $(LIBCUDA)
+LIB := -L$(METIS_PATH)/libmetis -L$(METIS_PATH)/libparmetis $(METIS_LIBS) -L$(LAPACK_PATH) $(LIBLAPACK) $(LIBOPENMP) $(LIBMKL) -lgfortran $(LIBCUDA)
 
 #LIB += -L$(CSPARSE_PATH)/Lib -lcsparse
 LIB += -L$(AMD_PATH)/Lib -lamd

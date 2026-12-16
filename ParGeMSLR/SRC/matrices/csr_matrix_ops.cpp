@@ -1279,7 +1279,16 @@ namespace pargemslr
       nnzB = B.GetNumNonzeros();
 
       /* reserve the max size */
-      C.Setup( nrows, ncols, PargemslrMin( PargemslrMax(nrows * ncols, INT_MAX), nnzA + nnzB));
+      /* at most nnzA + nnzB entries; do not cap by nrows * ncols, duplicates in A are copied as they are */
+      {
+         long int max_size = (long int)nnzA + (long int)nnzB;
+         if(max_size > (long int)INT_MAX)
+         {
+            PARGEMSLR_ERROR("CSR add: result may exceed the int index range.");
+            return PARGEMSLR_ERROR_INVALED_PARAM;
+         }
+         C.Setup( nrows, ncols, (int)max_size);
+      }
 
       A_i = A.GetI();
       A_j = A.GetJ();

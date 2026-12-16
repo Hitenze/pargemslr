@@ -2158,7 +2158,7 @@ namespace pargemslr
          }
 
          /* call metis ND */
-         ParmetisNodeND(vtxdist, xadj, adjncy, ndom, map_long, A);
+         err = ParmetisNodeND(vtxdist, xadj, adjncy, ndom, map_long, A); PARGEMSLR_RETURN_ON_ERROR(err);
 
          nlev = 0;
          ndom_temp = ndom + 1;

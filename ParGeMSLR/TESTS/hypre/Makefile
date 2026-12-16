@@ -36,7 +36,7 @@ endif
 
 LINK_CXX +=  -std=c++11
 CFLAGS += -I../../INC
-LIBPARGEMSLR = -L../../ -lpargemslr -L../../$(LAPACK_PATH) $(LIBLAPACK) -L../../$(METIS_PATH)/libparmetis -lparmetis -L../../$(METIS_PATH)/libmetis -lmetis
+LIBPARGEMSLR = -L../../ -lpargemslr -L../../$(LAPACK_PATH) $(LIBLAPACK) -L../../$(METIS_PATH)/libparmetis -L../../$(METIS_PATH)/libmetis $(METIS_LIBS)
 
 CINCLUDES = ${INCLUDES} ${MPIINCLUDE}
 

@@ -13,6 +13,7 @@
 #include "../utils/parallel.hpp"
 #include "../utils/protos.hpp"
 #include "ilu_supernodal.hpp"
+#include "../utils/fill_ordering.hpp"
 
 namespace pargemslr
 {
@@ -370,6 +371,16 @@ namespace pargemslr
          {
             return false;
          }
+#ifndef PARGEMSLR_USE_PARMETIS
+         /* METIS is not linked without ParMETIS: use the built-in AMD */
+         {
+            std::vector<int> ixadj( n + 1), iadj( adjncy.size());
+            for( int i = 0; i <= n; i++ ) ixadj[i] = (int)xadj[i];
+            for( size_t k = 0; k < adjncy.size(); k++ ) iadj[k] = (int)adjncy[k];
+            perm.resize( n);
+            return ford::AmdOrder( n, ixadj.data(), iadj.data(), perm.data()) == 0;
+         }
+#else
          long int nv = n;
          std::vector<long int> mperm( n), miperm( n);
          int err = METIS_NodeND( &nv, xadj.data(), adjncy.data(), NULL, NULL, mperm.data(), miperm.data());
@@ -384,6 +395,7 @@ namespace pargemslr
             perm[i] = (int)mperm[i];
          }
          return true;
+#endif
       }
 
       template <typename T>

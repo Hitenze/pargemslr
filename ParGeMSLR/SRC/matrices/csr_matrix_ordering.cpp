@@ -4,6 +4,7 @@
 #include "../utils/utils.hpp"
 #include "../utils/memory.hpp"
 #include "../utils/protos.hpp"
+#include "../utils/fill_ordering.hpp"
 #include "../vectors/vector.hpp"
 #include "../vectors/parallel_vector.hpp"
 #include "matrix.hpp"
@@ -16,6 +17,7 @@
 #include <complex>
 #include <limits>
 #include <limits.h>
+#include <vector>
 
 #ifdef PARGEMSLR_CUDA
 #include <cuda_runtime.h>
@@ -43,7 +45,7 @@ namespace pargemslr
       /* get that sub matrix */
       err = A.SubMatrix(rowscols, rowscols, kMemoryHost, B); PARGEMSLR_RETURN_ON_ERROR(err);
 
-      /* apply RCM */
+      /* apply AMD */
       err = CsrMatrixAmdHost(B, perm);
 
       return err;
@@ -54,79 +56,78 @@ namespace pargemslr
    template int CsrSubMatrixAmdHost(CsrMatrixClass<complexs> &A, vector_int &rowscols, vector_int &perm);
    template int CsrSubMatrixAmdHost(CsrMatrixClass<complexd> &A, vector_int &rowscols, vector_int &perm);
 
+   /* Graph of A+A^T (no diagonal) and a built-in fill-reducing ordering of it (see utils/fill_ordering.hpp). */
+   template <typename T>
+   static int CsrMatrixFillOrderingHost(CsrMatrixClass<T> &A, vector_int &perm, bool nd, const char *name)
+   {
+      if( A.GetDataLocation() == kMemoryDevice)
+      {
+         PARGEMSLR_ERROR("Csr matrix fill-reducing ordering only works on the host memory.");
+         return PARGEMSLR_ERROR_MEMORY_LOCATION;
+      }
+
+      int nA = A.GetNumRowsLocal();
+
+      if(nA != A.GetNumColsLocal() || nA < 0)
+      {
+         PARGEMSLR_ERROR("Csr matrix fill-reducing ordering only works for square matrix.");
+         return PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+
+      perm.Clear();
+      perm.Setup(nA);
+
+      /* skip reorder if A is empty */
+      if(nA == 0)
+      {
+         return PARGEMSLR_SUCCESS;
+      }
+
+      /* the pattern of A+A^T is the same whether A holds CSR or CSC */
+      std::vector<int> xadj, adjncy;
+      if(ford::SymmetrizePattern(nA, A.GetI(), A.GetJ(), xadj, adjncy) != 0)
+      {
+         PARGEMSLR_ERROR("Index out of range in fill-reducing ordering.");
+         return PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+
+      int err = nd ? ford::NestedDissectionOrder(nA, xadj.data(), adjncy.data(), perm.GetData())
+                   : ford::AmdOrder(nA, xadj.data(), adjncy.data(), perm.GetData());
+
+      if(err != 0)
+      {
+         PARGEMSLR_ERROR(name);
+         return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
+      }
+
+      return PARGEMSLR_SUCCESS;
+   }
+
    template <typename T>
    int CsrMatrixAmdHost(CsrMatrixClass<T> &A, vector_int &perm)
    {
       /*---------------------------------------------------------------------------
-      * AMD ordering of a sparse symmetric matrix A.
+      * AMD ordering of the pattern of A+trans(A) (built-in, see utils/fill_ordering.hpp).
       *
       *----------------------------------------------------------------------------
       * Parameters
       *----------------------------------------------------------------------------
       * on entry:
       * =========
-      * A         = CSR Matrix object.
+      * A         = CSR Matrix object (square, host memory). A is not changed.
       *
       * on return:
       * ==========
       * err       = return value.
       *             err  == 0   --> successful return.
       *             err  != 0   --> Error occurs.
-      * perm      = Integer vector. Permutation vector.
+      * perm      = Integer vector. Permutation vector, perm[k] is the old index at position k.
       *----------------------------------------------------------------------------
       * Note:
-      * C-style 0-based index.
+      * C-style 0-based index. Rows with more than max(16, 10*sqrt(n)) entries are ordered last.
       *
       *--------------------------------------------------------------------------*/
-      PARGEMSLR_ERROR("Csr matrix AMD ordering currenlty unsupported.");
-      return PARGEMSLR_ERROR_INVALED_OPTION;
-      /*
-      if( A.GetDataLocation() == kMemoryDevice)
-      {
-         PARGEMSLR_ERROR("Csr matrix RCM ordering only works on the host memory.");
-         return PARGEMSLR_ERROR_MEMORY_LOCATION;
-      }
-
-      int                  err = 0;
-      int                  nA;
-      CsrMatrixClass<T>    A2;
-      CsrMatrixClass<T>    AT;
-
-      nA = A.GetNumRowsLocal();
-
-      perm.Clear();
-      perm.Setup(nA);
-
-      PARGEMSLR_CHKERR(nA != A.GetNumColsLocal() || nA < 0);
-
-      // directly return if A is empty
-      if(nA==0)
-      {
-         return 0;
-      }
-
-      //-----------------------------------
-      //-----Build Graph Data Structure----
-      //-----------------------------------
-
-      CsrMatrixTransposeHost(A, AT);
-      CsrMatrixAddHost(A, AT, A2);
-
-      AT.Clear();
-      if(A2.GetNumNonzeros() < nA)
-      {
-         PARGEMSLR_ERROR("Zero diagonal in RCM ordering.");
-         return PARGEMSLR_ERROR_INVALED_PARAM;
-      }
-
-      A2.SortRow();
-
-      err = amd_order( nA, A2.GetI(), A2.GetJ(), perm.GetData(), NULL, NULL); PARGEMSLR_RETURN_ON_ERROR(err);
-
-      A2.Clear();
-
-      return err;
-      */
+      return CsrMatrixFillOrderingHost(A, perm, false, "Csr matrix AMD ordering failed.");
    }
    template int CsrMatrixAmdHost(CsrMatrixClass<float> &A, vector_int &perm);
    template int CsrMatrixAmdHost(CsrMatrixClass<double> &A, vector_int &perm);
@@ -143,7 +144,7 @@ namespace pargemslr
       /* get that sub matrix */
       err = A.SubMatrix(rowscols, rowscols, kMemoryHost, B); PARGEMSLR_RETURN_ON_ERROR(err);
 
-      /* apply RCM */
+      /* apply ND */
       err = CsrMatrixNdHost(B, perm);
 
       return err;
@@ -158,128 +159,28 @@ namespace pargemslr
    int CsrMatrixNdHost(CsrMatrixClass<T> &A, vector_int &perm)
    {
       /*---------------------------------------------------------------------------
-      * Nd ordering of a sparse symmetric matrix A.
+      * Nested dissection ordering of the pattern of A+trans(A) (built-in, see
+      * utils/fill_ordering.hpp; needs no METIS).
       *
       *----------------------------------------------------------------------------
       * Parameters
       *----------------------------------------------------------------------------
       * on entry:
       * =========
-      * A         = CSR Matrix object.
+      * A         = CSR Matrix object (square, host memory). A is not changed.
       *
       * on return:
       * ==========
       * err       = return value.
       *             err  == 0   --> successful return.
       *             err  != 0   --> Error occurs.
-      * perm      = Integer vector. Permutation vector.
+      * perm      = Integer vector. Permutation vector, perm[k] is the old index at position k.
       *----------------------------------------------------------------------------
       * Note:
-      * C-style 0-based index.
+      * C-style 0-based index. Subgraphs of at most 3000 vertices are not dissected further.
       *
       *--------------------------------------------------------------------------*/
-
-      /*
-      int      nrows, ncols, nnz, col, i, i1, i2, j, jj, err = 0;
-      int      *A_i, *A_j;
-      T        *A_data;
-
-      nrows = A.GetNumRowsLocal();
-      ncols = A.GetNumColsLocal();
-
-      if (nrows != ncols)
-      {
-         PARGEMSLR_ERROR("Csr matrix ND ordering only works for square matrix.");
-         return PARGEMSLR_ERROR_INVALED_PARAM;
-      }
-
-      if( A.GetDataLocation() == kMemoryDevice)
-      {
-         PARGEMSLR_ERROR("Csr matrix ND ordering only works on the host memory.");
-         return PARGEMSLR_ERROR_MEMORY_LOCATION;
-      }
-
-      // # of nnz
-      nnz = A.GetNumNonzeros();
-
-      // sort rows of A
-      A.SortRow();
-
-      A_i = A.GetI();
-      A_j = A.GetJ();
-      A_data = A.GetData();
-
-      // Prepare data structures used by METIS
-      IntVectorClass<long int> xadj;
-      IntVectorClass<long int> adjncy;
-      IntVectorClass<long int> vwgt;
-      IntVectorClass<long int> perml;
-      IntVectorClass<long int> iperml;
-
-      adjncy.Setup(nnz);
-      xadj.Setup(nrows+1);
-      vwgt.Setup(nrows, true);
-
-      // Fill the vectors with the appropriate values
-
-      perm.Setup(nrows);
-      perml.Setup(nrows);
-      iperml.Setup(nrows);
-
-      // Costruct a CSR-like representation of A as required by METIS. Extract and keep the diagonal entries separately.
-      xadj[0] = 0;
-      jj = 0;
-      for ( i = 0 ; i < nrows; i++)
-      {
-         i1 = A_i[i];
-         i2 = A_i[i+1];
-         for ( j = i1; j < i2; j++)
-         {
-            col = A_j[j];
-            if (col != i)
-            {
-               adjncy[jj] = col;
-            }
-            else
-            {
-               vwgt[i] = (long int) PargemslrAbs(A_data[j]);
-            }
-         }
-         if(vwgt[i] == 0)
-         {
-            // in this case, we don't have a diagonal entry, still give it a default weight
-            vwgt[i] = 1.0;
-         }
-         xadj[i+1] = jj;
-      }
-
-      // METIS parameters, note that long int is used
-
-      long int lnrows = (long int)nrows;
-
-      // call METIS
-
-      METIS_NodeND( &lnrows, xadj.GetData(), adjncy.GetData(), vwgt.GetData(), NULL, perml.GetData(), iperml.GetData());
-
-      for ( i = 0; i < nrows; i++)
-      {
-         perm[i] = (int)perml[i];
-      }
-
-      xadj.Clear();
-      adjncy.Clear();
-      vwgt.Clear();
-      perml.Clear();
-      iperml.Clear();
-
-      return err;
-      */
-
-
-      PARGEMSLR_ERROR("Csr matrix ND ordering currenlty unsupported.");
-
-      return PARGEMSLR_ERROR_INVALED_OPTION;
-
+      return CsrMatrixFillOrderingHost(A, perm, true, "Csr matrix ND ordering failed.");
    }
    template int CsrMatrixNdHost(CsrMatrixClass<float> &A, vector_int &perm);
    template int CsrMatrixNdHost(CsrMatrixClass<double> &A, vector_int &perm);
@@ -370,19 +271,19 @@ namespace pargemslr
       int   *A2_i = A2.GetI();
       int   *A2_j = A2.GetJ();
 
-      /* count the off-diagonal entries, a row may store no diagonal */
-      int   nnz_G = 0;
+      /* count the off-diagonal entries: a row does not have to store its diagonal */
+      int   nnzG = 0;
       for(i = 0 ; i < nA ; i ++)
       {
          for(j = A2_i[i] ; j < A2_i[i+1] ; j ++)
          {
             if(A2_j[j] != i)
             {
-               nnz_G++;
+               nnzG++;
             }
          }
       }
-      G.Setup(nA, nA, nnz_G, false, false);
+      G.Setup(nA, nA, nnzG, false, false);
 
       int   *G_i = G.GetI();
       int   *G_j = G.GetJ();

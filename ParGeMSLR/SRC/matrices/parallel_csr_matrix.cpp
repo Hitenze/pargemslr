@@ -1450,25 +1450,26 @@ namespace pargemslr
 
       PARGEMSLR_MPI_CALL( PargemslrMpiAllgather( &this->_nrow_start, 1, vtxdist.GetData(), comm) );
       
-      /* diagonal removed; a row may store no diagonal, so count what is kept */
-      long int nkeep = this->_offd_mat.GetNumNonzeros();
+      /* diagonal removed. A row does not have to store its diagonal entry, so count the entries row by row
+       * before allocating (subtracting nrow_local from nnz overflowed adjncy when a row had no diagonal). */
+      xadj.Setup(this->_nrow_local+1);
+      xadj[0] = 0;
       for (i = 0; i < this->_nrow_local; i++)
       {
+         xadj[i+1] = xadj[i] + (offd_i[i+1] - offd_i[i]);
          for(j = diag_i[i] ; j < diag_i[i+1] ; j ++)
          {
             if(diag_j[j] != i)
             {
-               nkeep++;
+               xadj[i+1]++;
             }
          }
       }
-      xadj.Setup(this->_nrow_local+1);
-      adjncy.Setup(nkeep);
+      adjncy.Setup(xadj[this->_nrow_local]);
       
-      xadj[0] = 0;
       for (i = 0; i < this->_nrow_local; i++)
       {
-         xadj[i+1] = xadj[i];
+         long int pos = xadj[i];
          j1 = diag_i[i];
          j2 = diag_i[i+1];
          for(j = j1 ; j < j2 ; j ++)
@@ -1476,8 +1477,7 @@ namespace pargemslr
             if(diag_j[j] != i)
             {
                /* only add non-diagonal entry */
-               adjncy[xadj[i+1]] = diag_j[j] + this->_nrow_start;
-               xadj[i+1]++;
+               adjncy[pos++] = diag_j[j] + this->_nrow_start;
             }
          }
          
@@ -1485,8 +1485,7 @@ namespace pargemslr
          j2 = offd_i[i+1];
          for(j = j1 ; j < j2 ; j ++)
          {
-            adjncy[xadj[i+1]] = this->_offd_map_v[offd_j[j]];
-            xadj[i+1]++;
+            adjncy[pos++] = this->_offd_map_v[offd_j[j]];
          }
       }
       return PARGEMSLR_SUCCESS;

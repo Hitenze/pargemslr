@@ -10,7 +10,7 @@ This branch adds CUDA/cuSPARSE modernization, oneAPI build updates, and standard
 This is a distributed-memory Multilevel Low-Rank Preconditioning and Solution package for the solution of large and sparse (non)symmetric linear systems of equations. \n
 The Parallel GeMSLR preconditioner is purely algebraic and is based on a multilevel reordering of the original set of equations/variables. 
 The reordering is implemented by hierarchically ordering the interface degrees of freedom at each level and several reordering schemes are available. 
-At each given level, GeMSLR decouples (via ParMETIS) the solution of the current linear system into one associated with the interior variables and another associated with the interface ones.
+At each given level, GeMSLR decouples (via graph partitioning) the solution of the current linear system into one associated with the interior variables and another associated with the interface ones.
 The first subproblem is block-diagonal and solved in parallel by applying some form of ILU preconditioning. 
 The recursive nature of the preconditioner appears on the second subproblem where the Schur complement linear system is reconditioned by the interface coupling matrix. 
 The latter is applied by descending to the next level until the last level is reached. 
@@ -35,6 +35,7 @@ For questions/feedback send e-mail to Yousef Saad [saad@umn.edu] or Tianshi Xu [
       - memory.hpp                     : Memory management.
       - protos.hpp                     : Functions from external packages.
       - mmio.hpp                       : Matrix Market helper functions.
+      - graph_partition.hpp            : Built-in multilevel graph partitioner (replaces METIS/ParMETIS).
    - vectors                           : Vector functions.
       - vector.hpp                     : Virtual vector classes.
       - int_vector.hpp                 : Integer vector.
@@ -71,7 +72,7 @@ For questions/feedback send e-mail to Yousef Saad [saad@umn.edu] or Tianshi Xu [
 **INSTALLATION**
 
  * Package
-   1. Edit makefile.in. Set the path of BLAS, LAPACK, and ParMETIS (please use INT_64 and DOUBLE for ParMETIS by changing IDXTYPEWIDTH and REALTYPEWIDTH in parmetis/metis/include/metis.h from 32 to 64). Change compile options.
+   1. Edit makefile.in. Set the path of BLAS and LAPACK. Change compile options. ParMETIS is no longer needed: ParGeMSLR has its own graph partitioner (see GRAPH PARTITIONING below). To compare with METIS/ParMETIS, set USING_PARMETIS = 1 and METIS_PATH (please use INT_64 and DOUBLE for ParMETIS by changing IDXTYPEWIDTH and REALTYPEWIDTH in parmetis/metis/include/metis.h from 32 to 64).
    2. Make the library with make command.
 
  * CMake
@@ -82,6 +83,39 @@ For questions/feedback send e-mail to Yousef Saad [saad@umn.edu] or Tianshi Xu [
    2. For sequential tests, go to folder TESTS/sequential.
    3. For parallel tests, go to folder TESTS/parallel.
    3. Make those tests with make command.
+
+**GRAPH PARTITIONING**
+
+ * ParGeMSLR uses its own multilevel graph partitioner (SRC/utils/graph_partition.cpp) for the k-way partition of each level, the local partition of the B part, and nested dissection. It was written from the published algorithms below; no METIS or ParMETIS source code was used.
+ * It covers what ParGeMSLR needs: sequential multilevel recursive bisection and k-way partitioning, parallel multilevel k-way partitioning, and nested dissection with vertex separators.
+ * METIS/ParMETIS can still be used for comparison by building with `-DPARGEMSLR_ENABLE_PARMETIS=ON` (CMake) or `USING_PARMETIS = 1` (makefile).
+ * We gratefully acknowledge the papers whose algorithms it implements:
+   - G. Karypis and V. Kumar, A fast and high quality multilevel scheme for partitioning irregular graphs, SIAM J. Sci. Comput., 20(1):359-392, 1998.
+   - G. Karypis and V. Kumar, Multilevel k-way partitioning scheme for irregular graphs, J. Parallel Distrib. Comput., 48(1):96-129, 1998.
+   - G. Karypis and V. Kumar, Parallel multilevel k-way partitioning scheme for irregular graphs, Supercomputing 1996; SIAM Review, 41(2):278-300, 1999.
+   - G. Karypis and V. Kumar, A coarse-grain parallel formulation of multilevel k-way graph partitioning algorithm, 8th SIAM Conference on Parallel Processing for Scientific Computing, 1997.
+   - B. Hendrickson and R. Leland, A multilevel algorithm for partitioning graphs, Supercomputing 1995.
+   - C. M. Fiduccia and R. M. Mattheyses, A linear-time heuristic for improving network partitions, 19th Design Automation Conference, 175-181, 1982.
+   - L. A. Sanchis, Multiple-way network partitioning, IEEE Trans. Computers, 38(1):62-81, 1989.
+   - A. George, Nested dissection of a regular finite element mesh, SIAM J. Numer. Anal., 10(2):345-363, 1973.
+   - J. E. Hopcroft and R. M. Karp, An n^{5/2} algorithm for maximum matchings in bipartite graphs, SIAM J. Comput., 2(4):225-231, 1973.
+   - A. Pothen and C.-J. Fan, Computing the block triangular form of a sparse matrix, ACM Trans. Math. Softw., 16(4):303-324, 1990.
+   - C. Ashcraft and J. W. H. Liu, Applications of the Dulmage-Mendelsohn decomposition and network flow to graph bisection improvement, SIAM J. Matrix Anal. Appl., 19(2):325-354, 1998.
+   - C. Ashcraft and J. W. H. Liu, Robust ordering of sparse matrices using multisection, SIAM J. Matrix Anal. Appl., 19(3):816-832, 1998.
+   - B. Hendrickson and E. Rothberg, Improving the run time and quality of nested dissection ordering, SIAM J. Sci. Comput., 20(2):468-489, 1998.
+
+**FILL-REDUCING ORDERINGS**
+
+ * The AMD and ND options for the local ILU orderings use our own implementations (SRC/utils/fill_ordering.cpp), written from the papers below; no SuiteSparse, METIS or ParMETIS code was used.
+ * ND splits the graph with the multilevel vertex separators of the partitioner above and finishes with a minimum degree pass constrained by the dissection tree.
+ * References:
+   - P. R. Amestoy, T. A. Davis and I. S. Duff, An approximate minimum degree ordering algorithm, SIAM J. Matrix Anal. Appl., 17(4):886-905, 1996.
+   - P. R. Amestoy, T. A. Davis and I. S. Duff, Algorithm 837: AMD, an approximate minimum degree ordering algorithm, ACM Trans. Math. Softw., 30(3):381-388, 2004.
+   - A. George and J. W. H. Liu, The evolution of the minimum degree ordering algorithm, SIAM Review, 31(1):1-19, 1989.
+   - A. George, Nested dissection of a regular finite element mesh, SIAM J. Numer. Anal., 10(2):345-363, 1973.
+   - C. Ashcraft and J. W. H. Liu, Robust ordering of sparse matrices using multisection, SIAM J. Matrix Anal. Appl., 19(3):816-832, 1998.
+
+ * The partitioner and the orderings are part of ParGeMSLR and are distributed under its license (LGPL-2.1, see LICENSE). A build with ParMETIS enabled also links METIS/ParMETIS, which come under their own licenses.
 
 **TESTING**
 

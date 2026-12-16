@@ -1,9 +1,13 @@
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
+#include <algorithm>
+#include <utility>
 #include "../utils/parallel.hpp"
 #include "../utils/utils.hpp"
 #include "../utils/memory.hpp"
 #include "../utils/protos.hpp"
+#include "../utils/graph_partition.hpp"
 #include "../vectors/vector.hpp"
 #include "../vectors/parallel_vector.hpp"
 #include "matrix.hpp"
@@ -141,6 +145,7 @@ namespace pargemslr
          lnum_dom = lnrows;
       }
 
+#ifdef PARGEMSLR_USE_PARMETIS
       if(lnum_dom >= 8)
       {
          METIS_PartGraphKway(&lnrows, &ncon, xadj.GetData(), adjncy.GetData(), vwgt.GetData(), NULL, adjwgt.GetData(), &lnum_dom, NULL, NULL, NULL, &ledgecut, lmap.GetData());
@@ -149,6 +154,19 @@ namespace pargemslr
       {
          METIS_PartGraphRecursive(&lnrows, &ncon, xadj.GetData(), adjncy.GetData(), vwgt.GetData(), NULL, adjwgt.GetData(), &lnum_dom, NULL, NULL, NULL, &ledgecut, lmap.GetData());
       }
+#else
+      /* built-in multilevel partitioner (SRC/utils/graph_partition.cpp), same
+       * imbalance targets as the METIS defaults (1.03 k-way, 1.001 recursive) */
+      if(lnum_dom >= 8)
+      {
+         ledgecut = gpart::PartKway(lnrows, xadj.GetData(), adjncy.GetData(), vwgt.GetData(), adjwgt.GetData(), lnum_dom, 1.03, 15UL, lmap.GetData());
+      }
+      else
+      {
+         ledgecut = gpart::PartRecursive(lnrows, xadj.GetData(), adjncy.GetData(), vwgt.GetData(), adjwgt.GetData(), lnum_dom, 1.001, 15UL, lmap.GetData());
+      }
+      (void)(ncon);
+#endif
 
       /* transfer from long int to int */
       num_dom = (int) lnum_dom;
@@ -696,6 +714,7 @@ namespace pargemslr
          numflag                 = 0;      //  C-style
          ncon                    = 1;      //  no weight in use
 
+#ifdef PARGEMSLR_USE_PARMETIS
          ParMETIS_V3_PartKway(vtxdist.GetData(), xadj.GetData(), adjncy.GetData(), NULL, NULL, &wtflag, &numflag,
                                     &ncon, &num_dom, tpwgts.GetData(), ubvec.GetData(), &option[0], &edgecut, map.GetData(), &comm);
 
@@ -704,6 +723,11 @@ namespace pargemslr
             ParMETIS_V3_RefineKway(vtxdist.GetData(), xadj.GetData(), adjncy.GetData(), NULL, NULL, &wtflag, &numflag,
                                     &ncon, &num_dom, tpwgts.GetData(), ubvec.GetData(), &option[0], &edgecut, map.GetData(), &comm);
          }
+#else
+         /* built-in parallel multilevel k-way partitioner, same 1.05 imbalance target */
+         edgecut = gpart::ParPartKway(vtxdist.GetData(), xadj.GetData(), adjncy.GetData(), NULL, NULL, num_dom, ubvec[0], map.GetData(), comm);
+         (void)(wtflag); (void)(numflag); (void)(ncon); (void)(option[0]); (void)(refs); (void)(edgecut);
+#endif
 
          /* mark local domains */
          for (i = 0; i < nrow; i++)
@@ -1037,6 +1061,7 @@ namespace pargemslr
          numflag                 = 0;      //  C-style
          ncon                    = 1;      //  no weight in use
 
+#ifdef PARGEMSLR_USE_PARMETIS
          ParMETIS_V3_PartKway(vtxdist2.GetData(), xadj2.GetData(), adjncy2.GetData(), NULL, NULL, &wtflag, &numflag,
                                     &ncon, &num_dom, tpwgts.GetData(), ubvec.GetData(), &option[0], &edgecut, map2.GetData(), &comm);
 
@@ -1045,6 +1070,11 @@ namespace pargemslr
             ParMETIS_V3_RefineKway(vtxdist2.GetData(), xadj2.GetData(), adjncy2.GetData(), NULL, NULL, &wtflag, &numflag,
                                     &ncon, &num_dom, tpwgts.GetData(), ubvec.GetData(), &option[0], &edgecut, map2.GetData(), &comm);
          }
+#else
+         /* built-in parallel multilevel k-way partitioner, same 1.05 imbalance target */
+         edgecut = gpart::ParPartKway(vtxdist2.GetData(), xadj2.GetData(), adjncy2.GetData(), NULL, NULL, num_dom, ubvec[0], map2.GetData(), comm);
+         (void)(wtflag); (void)(numflag); (void)(ncon); (void)(option[0]); (void)(refs); (void)(edgecut);
+#endif
 
          /* send the map data back */
 
@@ -1176,7 +1206,75 @@ namespace pargemslr
        * sizez[i]: each of the sizes arrays are identical.
        *
        */
+      /* label[i] is the domain of the i-th local vertex, numbered like the sizes array: leaves 0..np-1, then the
+       * separators level by level from the deepest up, the top separator last. */
+      vector_long label;
+      label.Setup(nrow);
+      long int nd = 2*np-1, k;
+#ifdef PARGEMSLR_USE_PARMETIS
+      if(np & (np - 1))
+      {
+         PARGEMSLR_ERROR("Nested dissection needs a power-of-two number of MPI ranks.");
+         return PARGEMSLR_ERROR_INVALED_PARAM;
+      }
       ParMETIS_V3_NodeND(vtxdist.GetData(), xadj.GetData(), adjncy.GetData(), &numflag, &option[0], order.GetData(), sizes.GetData()+1, &comm);
+      {
+         /* ParMETIS lists sizes[] level by level, but numbers order[] in post-order of the dissection tree
+          * (leaf 0, leaf 1, separator of 0 and 1, leaf 2, leaf 3, ..., top separator). Walk the tree in
+          * post-order to find which index range of order[] belongs to which domain. */
+         int L = 0;
+         while((1 << L) < np) L++;
+         std::vector<long int> lvl_off(L + 1, 0); /* label of node i on depth d is lvl_off[d] + i */
+         long int o = np;
+         for(int d = L - 1 ; d >= 0 ; d --) { lvl_off[d] = o; o += (long int)1 << d; }
+         std::vector<long int> seq;   /* labels in the order ParMETIS numbers them */
+         std::vector<std::pair<int, long int> > stack(1, std::make_pair(0, 0L));
+         std::vector<char> expanded(1, 0);
+         while(!stack.empty())
+         {
+            int d = stack.back().first;
+            long int id = stack.back().second;
+            if(d < L && !expanded.back())
+            {
+               expanded.back() = 1;
+               stack.push_back(std::make_pair(d + 1, 2 * id + 1)); expanded.push_back(0);
+               stack.push_back(std::make_pair(d + 1, 2 * id));     expanded.push_back(0);
+               continue;
+            }
+            seq.push_back(lvl_off[d] + id);
+            stack.pop_back(); expanded.pop_back();
+         }
+         std::vector<long int> start(seq.size() + 1, 0);
+         for(size_t s = 0 ; s < seq.size() ; s ++) start[s + 1] = start[s] + sizes[seq[s] + 1];
+         for(i = 0 ; i < nrow ; i ++)
+         {
+            size_t s = std::upper_bound(start.begin(), start.end(), order[i]) - start.begin() - 1;
+            label[i] = seq[s];
+         }
+      }
+#else
+      if(gpart::ParNodeND(vtxdist.GetData(), xadj.GetData(), adjncy.GetData(), label.GetData(), comm) != 0)
+      {
+         PARGEMSLR_ERROR("Nested dissection needs a power-of-two number of MPI ranks.");
+         return PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+      (void)(numflag); (void)(option[0]);
+#endif
+      {
+         /* number the vertices contiguously domain by domain, in the order of the sizes array */
+         vector_long cnt, before;
+         cnt.Setup(nd, true);
+         before.Setup(nd, true);
+         for(i = 0 ; i < nrow ; i ++) cnt[label[i]]++;
+         /* counts on lower ranks, and global sizes */
+         PARGEMSLR_MPI_CALL( MPI_Exscan( cnt.GetData(), before.GetData(), (int)nd, MPI_LONG, MPI_SUM, comm) );
+         if(myid == 0) before.Fill(0);
+         for(k = 0 ; k < nd ; k ++) sizes[k+1] = cnt[k];
+         PARGEMSLR_MPI_CALL( PargemslrMpiAllreduceInplace( sizes.GetData()+1, nd, MPI_SUM, comm) );
+         long int off = 0;
+         for(k = 0 ; k < nd ; k ++) { long int t = sizes[k+1]; cnt[k] = off + before[k]; off += t; }
+         for(i = 0 ; i < nrow ; i ++) order[i] = cnt[label[i]]++;
+      }
 
       //PARGEMSLR_GLOBAL_SEQUENTIAL_RUN({order.Plot(0,0,6);});
 

@@ -3,6 +3,7 @@ option(PARGEMSLR_ENABLE_BLAS "Use BLAS kernels where available" OFF)
 option(PARGEMSLR_ENABLE_OPENBLAS "Use OpenBLAS as the BLAS/LAPACK provider" OFF)
 option(PARGEMSLR_ENABLE_MKL "Use Intel oneAPI MKL as the BLAS/LAPACK provider" OFF)
 option(PARGEMSLR_ENABLE_CUDA "Enable CUDA kernels" OFF)
+option(PARGEMSLR_ENABLE_PARMETIS "Use METIS/ParMETIS instead of the built-in graph partitioner (for comparison)" OFF)
 option(PARGEMSLR_ENABLE_HYPRE "Build the hypre adapter and integration driver" OFF)
 option(PARGEMSLR_ENABLE_TIMING "Collect detailed runtime timing" ON)
 option(PARGEMSLR_ENABLE_DEBUG_CHECKS "Enable internal debug assertions" OFF)
@@ -106,11 +107,13 @@ endif()
 
 find_package(MPI REQUIRED COMPONENTS CXX)
 
-if(NOT ParMETIS_ROOT AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/parmetis")
-  set(ParMETIS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/parmetis" CACHE PATH
-    "Root directory of a ParMETIS installation or source build" FORCE)
+if(PARGEMSLR_ENABLE_PARMETIS)
+  if(NOT ParMETIS_ROOT AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/parmetis")
+    set(ParMETIS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/parmetis" CACHE PATH
+      "Root directory of a ParMETIS installation or source build" FORCE)
+  endif()
+  find_package(ParMETIS REQUIRED)
 endif()
-find_package(ParMETIS REQUIRED)
 
 if(PARGEMSLR_ENABLE_MKL)
   if(DEFINED ENV{MKLROOT})
@@ -140,6 +143,8 @@ set(PARGEMSLR_SOURCES
   SRC/utils/parallel.cpp
   SRC/utils/memory.cpp
   SRC/utils/mmio.cpp
+  SRC/utils/graph_partition.cpp
+  SRC/utils/fill_ordering.cpp
   SRC/vectors/vector.cpp
   SRC/vectors/sequential_vector.cpp
   SRC/vectors/int_vector.cpp
@@ -191,6 +196,7 @@ target_compile_definitions(pargemslr
     $<$<BOOL:${PARGEMSLR_ENABLE_OPENBLAS}>:PARGEMSLR_OPENBLAS>
     $<$<BOOL:${PARGEMSLR_ENABLE_MKL}>:PARGEMSLR_MKL>
     $<$<BOOL:${PARGEMSLR_ENABLE_CUDA}>:PARGEMSLR_CUDA>
+    $<$<BOOL:${PARGEMSLR_ENABLE_PARMETIS}>:PARGEMSLR_USE_PARMETIS>
     $<$<BOOL:${PARGEMSLR_ENABLE_TIMING}>:PARGEMSLR_TIMING>
     $<$<BOOL:${PARGEMSLR_ENABLE_DEBUG_CHECKS}>:PARGEMSLR_DEBUG>
     $<$<BOOL:${PARGEMSLR_ENABLE_DEBUG_MEMORY}>:PARGEMSLR_DEBUG_MEMORY>)
@@ -213,8 +219,11 @@ target_include_directories(pargemslr
 
 target_link_libraries(pargemslr
   PUBLIC
-    MPI::MPI_CXX
-    ParMETIS::ParMETIS)
+    MPI::MPI_CXX)
+
+if(PARGEMSLR_ENABLE_PARMETIS)
+  target_link_libraries(pargemslr PUBLIC ParMETIS::ParMETIS)
+endif()
 
 if(PARGEMSLR_ENABLE_MKL)
   target_link_libraries(pargemslr PUBLIC MKL::MKL)

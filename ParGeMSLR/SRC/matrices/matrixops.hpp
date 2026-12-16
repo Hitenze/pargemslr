@@ -1221,11 +1221,11 @@ namespace pargemslr
    int CsrSubMatrixAmdHost(CsrMatrixClass<T> &A, vector_int &rowscols, vector_int &perm);
    
    /**                                                                                                                                                                                                                                                                   
-    * @brief   This function computes the Amd ordering of a CSR matrix A+trans(A).
-    * @details This function computes the Amd ordering of A+trans(A).
+    * @brief   This function computes the AMD ordering of a CSR matrix A+trans(A).
+    * @details Built-in approximate minimum degree (Amestoy, Davis and Duff 1996), see utils/fill_ordering.hpp.
     * 
     * @param [in]       A        The target CSR matrix.  
-    * @param [out]      perm     The RCM permutation.  
+    * @param [out]      perm     The AMD permutation, perm[k] is the old index at position k.  
     * @return           Return error message.
     */
    template <typename T>
@@ -1244,11 +1244,11 @@ namespace pargemslr
    int CsrSubMatrixNdHost(CsrMatrixClass<T> &A, vector_int &rowscols, vector_int &perm);
    
    /**                                                                                                                                                                                                                                                                   
-    * @brief   This function computes the ND ordering of a CSR matrix A.
-    * @details This function computes the ND ordering of a CSR matrix A.
+    * @brief   This function computes the ND ordering of a CSR matrix A+trans(A).
+    * @details Built-in nested dissection on the built-in partitioner (no METIS), see utils/fill_ordering.hpp.
     * 
     * @param [in]       A        The target CSR matrix.  
-    * @param [out]      perm     The RCM permutation.  
+    * @param [out]      perm     The ND permutation, perm[k] is the old index at position k.  
     * @return           Return error message.
     */
    template <typename T>

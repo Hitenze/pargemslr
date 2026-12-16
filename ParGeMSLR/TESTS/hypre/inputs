@@ -12,7 +12,7 @@
  1e-02 1e-02 1e-02 1e-02   12. ilu_droptol             = PRECOND: tolerance of ILUT for the B, EF, S, and C blocks.
  200   200   200           13. ilu_max_row_nnz         = PRECOND: maximum number of nonzeros per row of ILUT for the B, S, and C blocks.
  0     0     0             14. ilu_lfil                = PRECOND: level of fill of ILUK for the B,  block.
- RCM                       15. ilu_perm_option         = PRECOND: permutation option. (NO, RCM).
+ RCM                       15. ilu_perm_option         = PRECOND: permutation option. (NO, RCM, AMD, ND).
  TR                        16. lr_arnoldi_option1      = LOWRANK: the Low-rank Option in GEMSLR for the top level. (STD, TR, SUB).
  TR                        17. lr_arnoldi_option2      = LOWRANK: the Low-rank Option in GEMSLR for other levels. (STD, TR, SUB).
  50     50                 18. lr_rank                 = LOWRANK: the target size of the low-rank correction on the top/other levels.
