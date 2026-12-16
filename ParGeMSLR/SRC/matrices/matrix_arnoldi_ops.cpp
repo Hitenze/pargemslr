@@ -1395,6 +1395,32 @@ namespace pargemslr
 #else
          m = PargemslrArnoldiNoRestart<VectorType>( A, trlen, mstepsi, V, H, tol_orth, tol_reorth);
 #endif
+         /* H is the same on all ranks (global dot products), so this check gives the same answer everywhere.
+          * Inf or NaN here comes from the operator (for example a failed B solve); LAPACK can loop forever on it,
+          * so give up on the low-rank correction for this level instead. */
+         {
+            bool finite = (m > 0);
+            for (i = 0; finite && i < m; i++)
+            {
+               for (j = 0; j <= m; j++)
+               {
+                  RealDataType hij = PargemslrAbs(H(j,i));
+                  if(!(hij <= std::numeric_limits<RealDataType>::max()))
+                  {
+                     finite = false;
+                     break;
+                  }
+               }
+            }
+            if(!finite)
+            {
+               if(m > 0)
+               {
+                  PARGEMSLR_WARNING("Arnoldi got Inf or NaN, no low-rank correction on this level.");
+               }
+               return 0;
+            }
+         }
          /* record the last entry */
          h_last = H(m, m-1);
          h_last_c = h_last;
