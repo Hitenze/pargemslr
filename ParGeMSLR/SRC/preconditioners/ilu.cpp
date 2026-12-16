@@ -1967,6 +1967,7 @@ namespace pargemslr
       T                                diag_shift;
       bool                             standard_milu = true;
       bool                             small_warning = false;
+      bool                             zero_warning = false;
       SequentialVectorClass<DataType>  milu_v;
       
       int                              *pperm, *qperm, *rqperm;
@@ -2153,18 +2154,24 @@ namespace pargemslr
 
          if( tnorm == 0.0 ) 
          {
-            PARGEMSLR_WARNING("ILUT zero row encountered.");
-            return PARGEMSLR_ERROR_ILU_EMPTY_ROW;
+            /* empty or all-zero row: use a unit pivot, so the factorization stays finite */
+            if(!zero_warning)
+            {
+               PARGEMSLR_WARNING("ILUT zero row encountered, using a unit pivot.");
+               zero_warning = true;
+            }
+            w[ii] = T(PARGEMSLR_ILU_ZERO_ROW_PIVOT) + diag_shift;
+            tnorm = 1.0;
          }
          
          /* apply the complex diagonal shift */
          if(!_modified)
          {
             /* only apply the shift when modified ILU is not used */
-            this->ApplyShift(w[ii], j2-j1, tnorm);
+            this->ApplyShift(w[ii], PargemslrMax(j2-j1, 1), tnorm);
          }
          
-         tnorm /= (RealDataType) (j2-j1);
+         tnorm /= (RealDataType) PargemslrMax(j2-j1, 1);
          tolnorm = tol * tnorm;
 /*---------- eliminate previous rows */
          while( ++j < lenl ) 
@@ -2551,8 +2558,8 @@ namespace pargemslr
          }
          if(tnorm == 0.0)
          {
-            PARGEMSLR_WARNING("ILUT zero row encountered.");
-            return PARGEMSLR_ERROR_ILU_EMPTY_ROW;
+            /* empty or all-zero row: the factorization replaces its zero pivot like a small one */
+            continue;
          }
          T w0 = w;
          this->ApplyShift( w, nzrow, tnorm);

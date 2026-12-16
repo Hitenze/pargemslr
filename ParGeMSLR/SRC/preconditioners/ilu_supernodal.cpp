@@ -603,15 +603,18 @@ namespace pargemslr
             s += PargemslrAbs( B_a[p]);
          }
          int len = B_i[i + 1] - B_i[i];
-         if( len == 0 || s == 0 )
-         {
-            return PARGEMSLR_ERROR_ILU_EMPTY_ROW;
-         }
-         tolnorm[i] = (RT)tol * s / (RT)len;
          if( diag_add )
          {
             dadd[i] = diag_add[perm[i]];
          }
+         if( len == 0 || s == 0 )
+         {
+            /* empty or all-zero row: unit pivot, as in ILUT */
+            tolnorm[i] = (RT)tol;
+            dadd[i] += T(PARGEMSLR_ILU_ZERO_ROW_PIVOT);
+            continue;
+         }
+         tolnorm[i] = (RT)tol * s / (RT)len;
       }
 
       auto t2 = clk::now();

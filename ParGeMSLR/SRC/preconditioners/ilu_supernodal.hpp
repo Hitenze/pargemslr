@@ -16,6 +16,11 @@
 #include <vector>
 #include "../utils/utils.hpp"
 
+/* pivot used for an empty or all-zero row (ILUT and supernodal ILU) */
+#ifndef PARGEMSLR_ILU_ZERO_ROW_PIVOT
+#define PARGEMSLR_ILU_ZERO_ROW_PIVOT 1.0
+#endif
+
 namespace pargemslr
 {
 
