@@ -620,6 +620,7 @@ namespace ford
          int               n;
          const int         *xadj;
          const int         *adjncy;
+         const int         *vwgt;       /* vertex weights (compressed graph), NULL for unit weights */
          int               leaf_size;
          unsigned long     seed;
          std::vector<int>  loc;        /* global -> local index inside the current subgraph, -1 otherwise */
@@ -662,7 +663,16 @@ namespace ford
       int Dissect( NdContext &c, std::vector<int> &verts, int depth)
       {
          int m = (int)verts.size();
-         if( m <= c.leaf_size )
+         long long wsum = m;
+         if( c.vwgt )
+         {
+            wsum = 0;
+            for( int k = 0; k < m; k++ )
+            {
+               wsum += c.vwgt[verts[k]];
+            }
+         }
+         if( wsum <= c.leaf_size )
          {
             OrderLeaf( c, verts);
             return 0;
@@ -684,11 +694,19 @@ namespace ford
             return 0;
          }
 
-         std::vector<gpart::gidx_t> gx( sx.begin(), sx.end()), ga( sa.begin(), sa.end()), part( m, 0);
+         std::vector<gpart::gidx_t> gx( sx.begin(), sx.end()), ga( sa.begin(), sa.end()), part( m, 0), gw;
          FreeVec( sa);
+         if( c.vwgt )
+         {
+            gw.resize( m);
+            for( int k = 0; k < m; k++ )
+            {
+               gw[k] = c.vwgt[verts[k]];
+            }
+         }
          /* vertex separator straight from the partitioner (multilevel node bisection); sides may differ by 30% */
          std::vector<char> sep( m, 0);
-         gpart::NodeBisect( (gpart::gidx_t)m, gx.data(), ga.data(), NULL, 1.3, c.seed + (unsigned long)depth, part.data());
+         gpart::NodeBisect( (gpart::gidx_t)m, gx.data(), ga.data(), c.vwgt ? gw.data() : NULL, 1.3, c.seed + (unsigned long)depth, part.data());
          for( int k = 0; k < m; k++ )
          {
             if( part[k] == 2 )
@@ -700,6 +718,7 @@ namespace ford
          FreeVec( sx);
          std::vector<gpart::gidx_t>().swap( ga);
          std::vector<gpart::gidx_t>().swap( gx);
+         std::vector<gpart::gidx_t>().swap( gw);
 
          std::vector<int> v0, v1, vs;
          for( int k = 0; k < m; k++ )
@@ -736,6 +755,90 @@ namespace ford
          c.order.insert( c.order.end(), vs.begin(), vs.end());
          return h;
       }
+
+      /* merge vertices with the same closed neighbourhood (Ashcraft, 1995). cmap maps each vertex to its class;
+       * the class graph (cx, ca, weights cw) is built only if it has at most 85% of the vertices. */
+      int Compress( int n, const int *xadj, const int *adjncy, std::vector<int> &cmap, std::vector<int> &cx,
+                    std::vector<int> &ca, std::vector<int> &cw)
+      {
+         std::vector<long long> key( n);
+         for( int v = 0; v < n; v++ )
+         {
+            long long k = v;
+            for( int t = xadj[v]; t < xadj[v + 1]; t++ )
+            {
+               k += adjncy[t];
+            }
+            key[v] = k;
+         }
+         /* vertices with the same closed neighbourhood are adjacent, so only neighbours need to be compared */
+         std::vector<int> mark( n, -1);
+         cmap.assign( n, -1);
+         cw.clear();
+         int nc = 0;
+         for( int v = 0; v < n; v++ )
+         {
+            if( cmap[v] >= 0 )
+            {
+               continue;
+            }
+            cmap[v] = nc;
+            cw.push_back( 1);
+            const int dv = xadj[v + 1] - xadj[v];
+            mark[v] = v;
+            for( int t = xadj[v]; t < xadj[v + 1]; t++ )
+            {
+               mark[adjncy[t]] = v;
+            }
+            for( int t = xadj[v]; t < xadj[v + 1]; t++ )
+            {
+               const int u = adjncy[t];
+               if( u <= v || cmap[u] >= 0 || key[u] != key[v] || xadj[u + 1] - xadj[u] != dv )
+               {
+                  continue;
+               }
+               bool same = true;
+               for( int r = xadj[u]; r < xadj[u + 1] && same; r++ )
+               {
+                  same = mark[adjncy[r]] == v;
+               }
+               if( same )
+               {
+                  cmap[u] = nc;
+                  cw[nc]++;
+               }
+            }
+            nc++;
+         }
+         if( nc > (int)(0.85 * n) )
+         {
+            return nc;
+         }
+         std::vector<int> first( nc, -1);
+         for( int v = n - 1; v >= 0; v-- )
+         {
+            first[cmap[v]] = v;
+         }
+         std::fill( mark.begin(), mark.end(), -1);
+         cx.assign( (size_t)nc + 1, 0);
+         ca.clear();
+         for( int i = 0; i < nc; i++ )
+         {
+            const int v = first[i];
+            mark[i] = i;
+            for( int t = xadj[v]; t < xadj[v + 1]; t++ )
+            {
+               const int j = cmap[adjncy[t]];
+               if( mark[j] != i )
+               {
+                  mark[j] = i;
+                  ca.push_back( j);
+               }
+            }
+            cx[i + 1] = (int)ca.size();
+         }
+         return nc;
+      }
    }
 
    int NestedDissectionOrder( int n, const int *xadj, const int *adjncy, int *perm, int leaf_size, unsigned long seed)
@@ -744,31 +847,48 @@ namespace ford
       {
          return 0;
       }
+      /* dissect the graph of indistinguishable vertices (e.g. the unknowns of one node in vector problems) */
+      std::vector<int> cmap, cx, ca, cw;
+      const bool comp = Compress( n, xadj, adjncy, cmap, cx, ca, cw) <= (int)(0.85 * n);
       NdContext c;
-      c.n = n;
-      c.xadj = xadj;
-      c.adjncy = adjncy;
+      c.n = comp ? (int)cw.size() : n;
+      c.xadj = comp ? cx.data() : xadj;
+      c.adjncy = comp ? ca.data() : adjncy;
+      c.vwgt = comp ? cw.data() : NULL;
       c.leaf_size = std::max( leaf_size, 2);
       c.seed = seed;
-      c.loc.assign( n, -1);
-      c.order.reserve( n);
-      c.group.assign( n, 0);
-      std::vector<int> verts( n);
-      for( int i = 0; i < n; i++ )
+      c.loc.assign( c.n, -1);
+      c.order.reserve( c.n);
+      c.group.assign( c.n, 0);
+      std::vector<int> verts( c.n);
+      for( int i = 0; i < c.n; i++ )
       {
          verts[i] = i;
       }
       Dissect( c, verts, 0);
-      if( (int)c.order.size() != n )
+      if( (int)c.order.size() != c.n )
       {
          return -1;
+      }
+      std::vector<int> group;
+      if( comp )
+      {
+         group.resize( n);
+         for( int v = 0; v < n; v++ )
+         {
+            group[v] = c.group[cmap[v]];
+         }
+      }
+      else
+      {
+         group.swap( c.group);
       }
       /* final order: minimum degree constrained by the height of each vertex in the dissection tree (leaves
        * first, then the separators level by level from the bottom), as in ND orderings that are finished
        * by a constrained minimum degree pass. This lets the leaves be ordered with their separator
        * neighbours in view, and was 3-8% better than leaf-by-leaf AMD in our grid tests.
        * Dense rows go last (after the top separator); without that test each pivot rescans them. */
-      return ConstrainedAmdOrder( n, xadj, adjncy, c.group.data(), perm, 10.0);
+      return ConstrainedAmdOrder( n, xadj, adjncy, group.data(), perm, 10.0);
    }
 
 }

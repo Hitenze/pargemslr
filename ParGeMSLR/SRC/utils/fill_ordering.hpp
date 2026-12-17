@@ -22,7 +22,8 @@
  *          Nested dissection (NestedDissectionOrder):
  *          - A. George, "Nested dissection of a regular finite element mesh", SIAM J. Numer. Anal. 10(2), 1973.
  *          - multilevel vertex separators from the built-in partitioner (gpart::NodeBisect, see
- *            graph_partition.hpp);
+ *            graph_partition.hpp), computed on the graph of indistinguishable vertices (C. Ashcraft, "Compressed
+ *            graphs and the minimum degree algorithm", SIAM J. Sci. Comput. 16(6), 1995);
  *          - the final order is a minimum degree ordering constrained by the dissection tree (leaves first, then
  *            the separators bottom-up by tree height), in the spirit of ND orderings finished by a constrained
  *            minimum degree pass (e.g. Ashcraft and Liu, "Robust ordering of sparse matrices using multisection",
@@ -77,11 +78,11 @@ namespace ford
     * @param [in]  xadj       Size n+1.
     * @param [in]  adjncy     Neighbours.
     * @param [out] perm       Size n, perm[k] = old index at position k.
-    * @param [in]  leaf_size  Subgraphs of at most this many vertices are not dissected further. Default 3000.
+    * @param [in]  leaf_size  Subgraphs of at most this many vertices are not dissected further. Default 200.
     * @param [in]  seed       Random seed passed to the partitioner. Default 15.
     * @return      0 on success.
     */
-   int NestedDissectionOrder( int n, const int *xadj, const int *adjncy, int *perm, int leaf_size = 3000, unsigned long seed = 15);
+   int NestedDissectionOrder( int n, const int *xadj, const int *adjncy, int *perm, int leaf_size = 200, unsigned long seed = 15);
 
    /**
     * @brief   Check that perm is a permutation of 0..n-1.

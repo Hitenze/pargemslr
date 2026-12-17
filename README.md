@@ -107,11 +107,12 @@ For questions/feedback send e-mail to Yousef Saad [saad@umn.edu] or Tianshi Xu [
 **FILL-REDUCING ORDERINGS**
 
  * The AMD and ND options for the local ILU orderings use our own implementations (SRC/utils/fill_ordering.cpp), written from the papers below; no SuiteSparse, METIS or ParMETIS code was used.
- * ND splits the graph with the multilevel vertex separators of the partitioner above and finishes with a minimum degree pass constrained by the dissection tree.
+ * ND merges indistinguishable vertices first, splits the compressed graph with the multilevel vertex separators of the partitioner above, and finishes with a minimum degree pass constrained by the dissection tree.
  * References:
    - P. R. Amestoy, T. A. Davis and I. S. Duff, An approximate minimum degree ordering algorithm, SIAM J. Matrix Anal. Appl., 17(4):886-905, 1996.
    - P. R. Amestoy, T. A. Davis and I. S. Duff, Algorithm 837: AMD, an approximate minimum degree ordering algorithm, ACM Trans. Math. Softw., 30(3):381-388, 2004.
    - A. George and J. W. H. Liu, The evolution of the minimum degree ordering algorithm, SIAM Review, 31(1):1-19, 1989.
+   - C. Ashcraft, Compressed graphs and the minimum degree algorithm, SIAM J. Sci. Comput., 16(6):1404-1411, 1995.
    - A. George, Nested dissection of a regular finite element mesh, SIAM J. Numer. Anal., 10(2):345-363, 1973.
    - C. Ashcraft and J. W. H. Liu, Robust ordering of sparse matrices using multisection, SIAM J. Matrix Anal. Appl., 19(3):816-832, 1998.
 
