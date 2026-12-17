@@ -1916,10 +1916,12 @@ namespace
     * @brief Fiduccia-Mattheyses style refinement of a vertex separator (where[v] == 2) with rollback to the best
     *        prefix of each pass. Moving separator vertex v to side X pulls its neighbours on the other side into
     *        the separator; the gain is w(v) minus their weight. Follows the two-sided node refinement described by
-    *        Ashcraft and Liu (1994) and Hendrickson and Rothberg (1998).
+    *        Ashcraft and Liu (1994) and Hendrickson and Rothberg (1998). With oneside, each pass moves vertices
+    *        into one side only (the lighter one first, then the other), as in the one-sided refinement of METIS.
     * @return Separator weight.
     */
-   I NodeFMRefine(const Graph &g, std::vector<I> &where, const I maxw[2], int npasses, SepWork &wk)
+   I NodeFMRefine(const Graph &g, std::vector<I> &where, const I maxw[2], int npasses, SepWork &wk,
+                  bool oneside = false)
    {
       const I n = g.n;
       I pw[2] = {0, 0}, psep = 0;
@@ -1941,6 +1943,7 @@ namespace
       for (int pass = 0; pass < npasses; pass++)
       {
          SepState start = MakeSepState(pw, psep, maxw);
+         const int only = oneside ? ((pass % 2 == 0) == (pw[0] < pw[1]) ? 0 : 1) : -1;
          wk.moved.clear();
          wk.movedto.clear();
          wk.nsoff.clear();
@@ -1969,7 +1972,7 @@ namespace
             I gX = 0;
             for (int s = 0; s < 2; s++)
             {
-               if (wk.q[s].Empty()) continue;
+               if (s == 1 - only || wk.q[s].Empty()) continue;
                const I v = wk.q[s].Top();
                if (pw[s] + g.vwgt[v] > maxw[s] && pw[s] >= pw[1 - s]) continue;
                const I gs = wk.q[s].TopKey();
@@ -2055,19 +2058,87 @@ namespace
             psep += g.vwgt[v];
          }
          for (size_t m = 0; m < wk.moved.size(); m++) wk.locked[wk.moved[m]] = 0;
-         if (!best.Better(start)) break;
+         /* a one-sided pass that fails may still be followed by one in the other direction */
+         if (!best.Better(start) && (!oneside || pass % 2 == 1)) break;
       }
       return psep;
+   }
+
+   SepState EvalSep(const Graph &g, const std::vector<I> &where, const I maxw[2])
+   {
+      I pw[2] = {0, 0}, psep = 0;
+      for (I u = 0; u < g.n; u++)
+      {
+         if (where[u] == 2) psep += g.vwgt[u]; else pw[where[u]] += g.vwgt[u];
+      }
+      return MakeSepState(pw, psep, maxw);
+   }
+
+   /** @brief Side limits on a coarse level: it can only be balanced up to the granularity of its vertices. */
+   void LevelMaxw(const Graph &lg, const Graph &g, const I maxw[2], I target0, I lmaxw[2])
+   {
+      const I mv = (&lg == &g) ? 0 : std::min(lg.MaxVwgt(), (I)std::ceil(2.0 * (double)lg.tvwgt / (double)lg.n));
+      for (int s = 0; s < 2; s++) lmaxw[s] = std::max(maxw[s], target0 + mv);
+   }
+
+   /** @brief Project a separator of h.gs.back() to h.gs[0], refining it on every level. */
+   void ProjectSeparator(const Hierarchy &h, const I maxw[2], I target0, std::vector<I> &cw, SepWork &swk)
+   {
+      std::vector<I> fw;
+      for (int l = (int)h.gs.size() - 2; l >= 0; l--)
+      {
+         const Graph &f = *h.gs[l];
+         const std::vector<I> &cmap = h.cmaps[l];
+         fw.resize(f.n);
+         for (I u = 0; u < f.n; u++) fw[u] = cw[cmap[u]];
+         I lmaxw[2];
+         LevelMaxw(f, *h.gs[0], maxw, target0, lmaxw);
+         NodeFMRefine(f, fw, lmaxw, 8, swk);
+         NodeFMRefine(f, fw, lmaxw, 4, swk, true);
+         cw.swap(fw);
+      }
    }
 
    /**
     * @brief Multilevel vertex separator: coarsen, take the best of several edge bisections of the coarsest graph
     *        turned into vertex separators (Koenig) and refined, then project the separator back level by level and
     *        refine it with node FM on every level (Hendrickson and Rothberg, SIAM J. Sci. Comput. 20(2), 1998).
-    *        On return where[v] is 0 or 1 (the two sides) or 2 (separator).
+    */
+   void MLNodeBisectOnce(const Graph &g, const I maxw[2], Rng &rng, std::vector<I> &cw, FMWork &fwk, SepWork &swk)
+   {
+      const I target0 = (I)std::llround(0.5 * (double)g.tvwgt);
+      Hierarchy h;
+      Coarsen(g, (I)120, rng, h);
+      const Graph &cg = *h.gs.back();
+      I cmaxw[2];
+      LevelMaxw(cg, g, maxw, target0, cmaxw);
+      std::vector<I> bestw;
+      SepState best = {0, 0, 0};
+      const int ntries = 6;
+      for (int t = 0; t < ntries; t++)
+      {
+         GrowBisection(cg, cmaxw, target0, rng, 1, cw, fwk);
+         EdgeToVertexSeparator(cg, cw);
+         NodeFMRefine(cg, cw, cmaxw, 8, swk);
+         SepState s = EvalSep(cg, cw, cmaxw);
+         if (t == 0 || s.Better(best))
+         {
+            best = s;
+            bestw = cw;
+         }
+      }
+      cw.swap(bestw);
+      ProjectSeparator(h, maxw, target0, cw, swk);
+   }
+
+   /**
+    * @brief Multilevel vertex separator. With nruns > 1 (and a large graph), the graph is first coarsened to about
+    *        n/30 vertices, nruns separators of that graph are computed and the best one is refined back, as in
+    *        METIS's MlevelNodeBisectionL2. On return where[v] is 0 or 1 (the two sides) or 2 (separator).
     * @return Separator weight.
     */
-   I MLNodeBisect(const Graph &g, double ub, Rng &rng, std::vector<I> &where, FMWork &fwk, SepWork &swk)
+   I MLNodeBisect(const Graph &g, double ub, Rng &rng, std::vector<I> &where, FMWork &fwk, SepWork &swk,
+                  int nruns = 1)
    {
       where.assign(g.n, 0);
       if (g.n == 0) return 0;
@@ -2076,66 +2147,37 @@ namespace
       I maxw[2];
       maxw[0] = maxw[1] = WeightLimit(ub, half);
 
-      Hierarchy h;
-      Coarsen(g, (I)120, rng, h);
-      auto level_maxw = [&](const Graph &lg, I lmaxw[2])
+      std::vector<I> cw, fw;
+      if (nruns <= 1 || g.n < 2000)
       {
-         const I mv = (&lg == &g) ? 0 : std::min(lg.MaxVwgt(), (I)std::ceil(2.0 * (double)lg.tvwgt / (double)lg.n));
-         for (int s = 0; s < 2; s++) lmaxw[s] = std::max(maxw[s], target0 + mv);
-      };
-
-      const Graph &cg = *h.gs.back();
-      I cmaxw[2];
-      level_maxw(cg, cmaxw);
-      std::vector<I> cw, fw, bestw;
-      SepState best = {0, 0, 0};
-      bool have = false;
-      const int ntries = 6;
-      for (int t = 0; t < ntries; t++)
-      {
-         GrowBisection(cg, cmaxw, target0, rng, 1, cw, fwk);
-         EdgeToVertexSeparator(cg, cw);
-         I psep = NodeFMRefine(cg, cw, cmaxw, 8, swk);
-         I pw[2] = {0, 0};
-         for (I u = 0; u < cg.n; u++) if (cw[u] < 2) pw[cw[u]] += cg.vwgt[u];
-         SepState s = MakeSepState(pw, psep, cmaxw);
-         if (!have || s.Better(best))
-         {
-            best = s;
-            bestw = cw;
-            have = true;
-         }
+         MLNodeBisectOnce(g, maxw, rng, cw, fwk, swk);
       }
-      cw.swap(bestw);
-      for (int l = (int)h.gs.size() - 2; l >= 0; l--)
+      else
       {
-         const Graph &f = *h.gs[l];
-         const std::vector<I> &cmap = h.cmaps[l];
-         fw.resize(f.n);
-         for (I u = 0; u < f.n; u++) fw[u] = cw[cmap[u]];
-         I lmaxw[2];
-         level_maxw(f, lmaxw);
-         NodeFMRefine(f, fw, lmaxw, 8, swk);
-         cw.swap(fw);
+         Hierarchy h;
+         Coarsen(g, std::max((I)100, g.n / 30), rng, h);
+         const Graph &mg = *h.gs.back();
+         I mmaxw[2];
+         LevelMaxw(mg, g, maxw, target0, mmaxw);
+         SepState best = {0, 0, 0};
+         for (int r = 0; r < nruns; r++)
+         {
+            MLNodeBisectOnce(mg, mmaxw, rng, fw, fwk, swk);
+            SepState s = EvalSep(mg, fw, mmaxw);
+            if (r == 0 || s.Better(best))
+            {
+               best = s;
+               cw.swap(fw);
+            }
+         }
+         ProjectSeparator(h, maxw, target0, cw, swk);
       }
       /* second candidate: edge bisection of the input graph turned into a vertex separator and refined; this is
        * often better on graphs with hubs (web, power-law), where node moves alone get stuck */
       MLBisect(g, 0.5, ub, rng, fw, fwk);
       EdgeToVertexSeparator(g, fw);
       NodeFMRefine(g, fw, maxw, 8, swk);
-      SepState sc[2];
-      std::vector<I> *cand[2] = {&cw, &fw};
-      for (int c = 0; c < 2; c++)
-      {
-         I pw[2] = {0, 0}, psep = 0;
-         for (I u = 0; u < g.n; u++)
-         {
-            const I s = (*cand[c])[u];
-            if (s == 2) psep += g.vwgt[u]; else pw[s] += g.vwgt[u];
-         }
-         sc[c] = MakeSepState(pw, psep, maxw);
-      }
-      where.swap(sc[1].Better(sc[0]) ? fw : cw);
+      where.swap(EvalSep(g, fw, maxw).Better(EvalSep(g, cw, maxw)) ? fw : cw);
       I psep = 0;
       for (I u = 0; u < g.n; u++) if (where[u] == 2) psep += g.vwgt[u];
       return psep;
@@ -2156,7 +2198,7 @@ namespace
       std::vector<I> where;
       if (g.n > 0)
       {
-         MLNodeBisect(g, 1.05, rng, where, wk, swk);
+         MLNodeBisect(g, 1.05, rng, where, wk, swk, 4);
       }
       for (I i = 0; i < g.n; i++) if (where[i] == 2) label[orig[i]] = sepid;
       std::vector<I> work;
