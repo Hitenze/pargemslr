@@ -453,8 +453,10 @@ namespace pargemslr
             node_end = current_num;
             if(node_end-1 > node_start)
             {
-               /* sort based on degree when we have at least 2 nodes */
-               std::sort(perm.GetData()+node_end, perm.GetData()+node_end);
+               /* order the new neighbours by increasing degree (stored in marker) */
+               int *mk = marker.GetData();
+               std::stable_sort(perm.GetData()+node_start, perm.GetData()+node_end,
+                                [mk](int a, int b) { return mk[a] < mk[b]; });
             }
          }
          lev_start = lev_end;
