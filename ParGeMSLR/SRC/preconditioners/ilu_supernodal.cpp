@@ -343,7 +343,6 @@ namespace pargemslr
       template <typename T>
       bool NestedDissection( int n, const int *A_i, const int *A_j, const std::vector<int> &At_i, const std::vector<int> &At_j, std::vector<int> &perm)
       {
-         /* TODO: use the in-house nested dissection once it replaces ParMETIS */
          std::vector<long int> xadj( n + 1), adjncy;
          std::vector<int> mark( n, -1);
          adjncy.reserve( 2 * (size_t)A_i[n]);
@@ -372,13 +371,17 @@ namespace pargemslr
             return false;
          }
 #ifndef PARGEMSLR_USE_PARMETIS
-         /* METIS is not linked without ParMETIS: use the built-in AMD */
+         /* built-in nested dissection (METIS is not linked without ParMETIS) */
+         if( adjncy.size() > (size_t)INT_MAX )
+         {
+            return false;
+         }
          {
             std::vector<int> ixadj( n + 1), iadj( adjncy.size());
             for( int i = 0; i <= n; i++ ) ixadj[i] = (int)xadj[i];
             for( size_t k = 0; k < adjncy.size(); k++ ) iadj[k] = (int)adjncy[k];
             perm.resize( n);
-            return ford::AmdOrder( n, ixadj.data(), iadj.data(), perm.data()) == 0;
+            return ford::NestedDissectionOrder( n, ixadj.data(), iadj.data(), perm.data()) == 0;
          }
 #else
          long int nv = n;
