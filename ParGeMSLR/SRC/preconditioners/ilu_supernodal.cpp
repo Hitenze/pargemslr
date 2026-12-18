@@ -339,6 +339,59 @@ namespace pargemslr
          }
       }
 
+#ifndef PARGEMSLR_USE_PARMETIS
+      /* sum of squared column counts per row of the Cholesky factor of the symmetric graph in order p */
+      inline double FactorFlopsPerRow( int n, const int *xadj, const int *adj, const int *p)
+      {
+         std::vector<int> ip( n), B_i( n + 1), B_j( xadj[n]), parent, post, q( n), cc;
+         auto permute = [&]( const int *pp)
+         {
+            for( int k = 0; k < n; k++ )
+            {
+               ip[pp[k]] = k;
+            }
+            B_i[0] = 0;
+            for( int k = 0; k < n; k++ )
+            {
+               int nz = B_i[k];
+               for( int r = xadj[pp[k]]; r < xadj[pp[k] + 1]; r++ )
+               {
+                  B_j[nz++] = ip[adj[r]];
+               }
+               B_i[k + 1] = nz;
+            }
+         };
+         permute( p);
+         Etree( n, B_i.data(), B_j.data(), B_i.data(), B_j.data(), parent);
+         Postorder( n, parent, post);
+         for( int k = 0; k < n; k++ )
+         {
+            q[k] = p[post[k]];
+         }
+         std::vector<int> ipost( n), parent2( n);
+         for( int k = 0; k < n; k++ )
+         {
+            ipost[post[k]] = k;
+         }
+         for( int k = 0; k < n; k++ )
+         {
+            int pa = parent[post[k]];
+            parent2[k] = ( pa == -1 ) ? -1 : ipost[pa];
+         }
+         permute( q.data());
+         ColCounts( n, B_i.data(), B_j.data(), B_i.data(), B_j.data(), parent2, cc);
+         double f = 0.0;
+         for( int j = 0; j < n; j++ )
+         {
+            f += (double)cc[j] * cc[j];
+         }
+         return f / n;
+      }
+
+      /* below this AMD factor cost per row, ND ordering takes longer than the flops it saves */
+      static const double kNdFlopsPerRow = 2.0e5;
+#endif
+
       /* nested dissection ordering of the graph of A + A^T; returns false on failure */
       template <typename T>
       bool NestedDissection( int n, const int *A_i, const int *A_j, const std::vector<int> &At_i, const std::vector<int> &At_j, std::vector<int> &perm)
@@ -381,6 +434,11 @@ namespace pargemslr
             for( int i = 0; i <= n; i++ ) ixadj[i] = (int)xadj[i];
             for( size_t k = 0; k < adjncy.size(); k++ ) iadj[k] = (int)adjncy[k];
             perm.resize( n);
+            if( ford::AmdOrder( n, ixadj.data(), iadj.data(), perm.data()) == 0 &&
+                FactorFlopsPerRow( n, ixadj.data(), iadj.data(), perm.data()) < kNdFlopsPerRow )
+            {
+               return true;
+            }
             return ford::NestedDissectionOrder( n, ixadj.data(), iadj.data(), perm.data()) == 0;
          }
 #else
