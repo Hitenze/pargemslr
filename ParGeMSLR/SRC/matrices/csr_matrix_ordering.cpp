@@ -91,7 +91,8 @@ namespace pargemslr
          return PARGEMSLR_ERROR_INVALED_PARAM;
       }
 
-      int err = nd ? ford::NestedDissectionOrder(nA, xadj.data(), adjncy.data(), perm.GetData())
+      /* large ND leaves: with threshold dropping, more dissection levels add fill instead of saving it */
+      int err = nd ? ford::NestedDissectionOrder(nA, xadj.data(), adjncy.data(), perm.GetData(), 3000)
                    : ford::AmdOrder(nA, xadj.data(), adjncy.data(), perm.GetData());
 
       if(err != 0)
