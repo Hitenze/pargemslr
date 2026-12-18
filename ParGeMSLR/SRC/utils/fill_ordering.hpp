@@ -78,11 +78,11 @@ namespace ford
     * @param [in]  xadj       Size n+1.
     * @param [in]  adjncy     Neighbours.
     * @param [out] perm       Size n, perm[k] = old index at position k.
-    * @param [in]  leaf_size  Subgraphs of at most this many vertices are not dissected further. Default 200.
+    * @param [in]  leaf_size  Subgraphs of at most this many vertices are not dissected further. Default 500.
     * @param [in]  seed       Random seed passed to the partitioner. Default 15.
     * @return      0 on success.
     */
-   int NestedDissectionOrder( int n, const int *xadj, const int *adjncy, int *perm, int leaf_size = 200, unsigned long seed = 15);
+   int NestedDissectionOrder( int n, const int *xadj, const int *adjncy, int *perm, int leaf_size = 500, unsigned long seed = 15);
 
    /**
     * @brief   Check that perm is a permutation of 0..n-1.
