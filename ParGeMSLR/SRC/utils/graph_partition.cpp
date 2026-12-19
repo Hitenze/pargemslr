@@ -1917,7 +1917,8 @@ namespace
     *        prefix of each pass. Moving separator vertex v to side X pulls its neighbours on the other side into
     *        the separator; the gain is w(v) minus their weight. Follows the two-sided node refinement described by
     *        Ashcraft and Liu (1994) and Hendrickson and Rothberg (1998). With oneside, each pass moves vertices
-    *        into one side only (the lighter one first, then the other), as in the one-sided refinement of METIS.
+    *        into one side only: even passes into the side that is lighter when the pass starts, odd passes into the
+    *        heavier one.
     * @return Separator weight.
     */
    I NodeFMRefine(const Graph &g, std::vector<I> &where, const I maxw[2], int npasses, SepWork &wk,
@@ -2197,8 +2198,8 @@ namespace
 
    /**
     * @brief Multilevel vertex separator. With nruns > 1 (and a large graph), the graph is first coarsened to about
-    *        n/30 vertices, nruns separators of that graph are computed and the best one is refined back, as in
-    *        METIS's MlevelNodeBisectionL2. On return where[v] is 0 or 1 (the two sides) or 2 (separator).
+    *        n/30 vertices, nruns separators of that graph are computed and the best one is refined back.
+    *        On return where[v] is 0 or 1 (the two sides) or 2 (separator).
     * @return Separator weight.
     */
    I MLNodeBisect(const Graph &g, double ub, Rng &rng, std::vector<I> &where, FMWork &fwk, SepWork &swk,
