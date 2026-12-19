@@ -434,12 +434,19 @@ namespace pargemslr
             for( int i = 0; i <= n; i++ ) ixadj[i] = (int)xadj[i];
             for( size_t k = 0; k < adjncy.size(); k++ ) iadj[k] = (int)adjncy[k];
             perm.resize( n);
-            if( ford::AmdOrder( n, ixadj.data(), iadj.data(), perm.data()) == 0 &&
-                FactorFlopsPerRow( n, ixadj.data(), iadj.data(), perm.data()) < kNdFlopsPerRow )
+            const bool amd = ford::AmdOrder( n, ixadj.data(), iadj.data(), perm.data()) == 0;
+            if( amd && FactorFlopsPerRow( n, ixadj.data(), iadj.data(), perm.data()) < kNdFlopsPerRow )
             {
                return true;
             }
-            return ford::NestedDissectionOrder( n, ixadj.data(), iadj.data(), perm.data()) == 0;
+            std::vector<int> nd( n);
+            if( ford::NestedDissectionOrder( n, ixadj.data(), iadj.data(), nd.data()) == 0 )
+            {
+               perm.swap( nd);
+               return true;
+            }
+            /* keep the AMD order if nested dissection fails */
+            return amd;
          }
 #else
          long int nv = n;
