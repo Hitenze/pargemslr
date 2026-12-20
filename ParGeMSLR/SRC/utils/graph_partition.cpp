@@ -2101,38 +2101,6 @@ namespace
    }
 
    /**
-    * @brief Multilevel vertex separator: coarsen, take the best of several edge bisections of the coarsest graph
-    *        turned into vertex separators (Koenig) and refined, then project the separator back level by level and
-    *        refine it with node FM on every level (Hendrickson and Rothberg, SIAM J. Sci. Comput. 20(2), 1998).
-    */
-   void MLNodeBisectOnce(const Graph &g, const I maxw[2], Rng &rng, std::vector<I> &cw, FMWork &fwk, SepWork &swk)
-   {
-      const I target0 = (I)std::llround(0.5 * (double)g.tvwgt);
-      Hierarchy h;
-      Coarsen(g, (I)120, rng, h);
-      const Graph &cg = *h.gs.back();
-      I cmaxw[2];
-      LevelMaxw(cg, g, maxw, target0, cmaxw);
-      std::vector<I> bestw;
-      SepState best = {0, 0, 0};
-      const int ntries = 6;
-      for (int t = 0; t < ntries; t++)
-      {
-         GrowBisection(cg, cmaxw, target0, rng, 1, cw, fwk);
-         EdgeToVertexSeparator(cg, cw);
-         NodeFMRefine(cg, cw, cmaxw, 8, swk);
-         SepState s = EvalSep(cg, cw, cmaxw);
-         if (t == 0 || s.Better(best))
-         {
-            best = s;
-            bestw = cw;
-         }
-      }
-      cw.swap(bestw);
-      ProjectSeparator(h, maxw, target0, cw, swk);
-   }
-
-   /**
     * @brief One hierarchy for both candidates: each coarse edge bisection is kept as the edge candidate and, turned
     *        into a vertex separator, as the node candidate. On return cw holds the node separator and fw the edge
     *        one, both on g.
@@ -2197,59 +2165,20 @@ namespace
    }
 
    /**
-    * @brief Multilevel vertex separator. With nruns > 1 (and a large graph), the graph is first coarsened to about
-    *        n/30 vertices, nruns separators of that graph are computed and the best one is refined back.
-    *        On return where[v] is 0 or 1 (the two sides) or 2 (separator).
+    * @brief Multilevel vertex separator (Hendrickson and Rothberg, SIAM J. Sci. Comput. 20(2), 1998): the better of
+    *        the node and edge candidates of MLNodeBisectShared. On return where[v] is 0 or 1 (the two sides) or 2
+    *        (separator).
     * @return Separator weight.
     */
-   I MLNodeBisect(const Graph &g, double ub, Rng &rng, std::vector<I> &where, FMWork &fwk, SepWork &swk,
-                  int nruns = 1)
+   I MLNodeBisect(const Graph &g, double ub, Rng &rng, std::vector<I> &where, FMWork &fwk, SepWork &swk)
    {
       where.assign(g.n, 0);
       if (g.n == 0) return 0;
-      const double half = 0.5 * (double)g.tvwgt;
-      const I target0 = (I)std::llround(half);
       I maxw[2];
-      maxw[0] = maxw[1] = WeightLimit(ub, half);
+      maxw[0] = maxw[1] = WeightLimit(ub, 0.5 * (double)g.tvwgt);
 
       std::vector<I> cw, fw;
-      if (nruns <= 1)
-      {
-         MLNodeBisectShared(g, maxw, rng, cw, fw, fwk, swk);
-      }
-      else if (g.n < 2000)
-      {
-         MLNodeBisectOnce(g, maxw, rng, cw, fwk, swk);
-      }
-      else
-      {
-         Hierarchy h;
-         Coarsen(g, std::max((I)100, g.n / 30), rng, h);
-         const Graph &mg = *h.gs.back();
-         I mmaxw[2];
-         LevelMaxw(mg, g, maxw, target0, mmaxw);
-         SepState best = {0, 0, 0};
-         for (int r = 0; r < nruns; r++)
-         {
-            MLNodeBisectOnce(mg, mmaxw, rng, fw, fwk, swk);
-            SepState s = EvalSep(mg, fw, mmaxw);
-            if (r == 0 || s.Better(best))
-            {
-               best = s;
-               cw.swap(fw);
-            }
-         }
-         ProjectSeparator(h, maxw, target0, cw, swk);
-      }
-      /* second candidate (MLNodeBisectShared makes its own): edge bisection of the input graph turned into a vertex
-       * separator and refined; this is often better on graphs with hubs (web, power-law), where node moves alone
-       * get stuck */
-      if (nruns > 1)
-      {
-         MLBisect(g, 0.5, ub, rng, fw, fwk);
-         EdgeToVertexSeparator(g, fw);
-         NodeFMRefine(g, fw, maxw, 8, swk);
-      }
+      MLNodeBisectShared(g, maxw, rng, cw, fw, fwk, swk);
       where.swap(EvalSep(g, fw, maxw).Better(EvalSep(g, cw, maxw)) ? fw : cw);
       I psep = 0;
       for (I u = 0; u < g.n; u++) if (where[u] == 2) psep += g.vwgt[u];
@@ -2271,7 +2200,7 @@ namespace
       std::vector<I> where;
       if (g.n > 0)
       {
-         MLNodeBisect(g, 1.05, rng, where, wk, swk, 4);
+         MLNodeBisect(g, 1.05, rng, where, wk, swk);
       }
       for (I i = 0; i < g.n; i++) if (where[i] == 2) label[orig[i]] = sepid;
       std::vector<I> work;
