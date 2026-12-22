@@ -3170,7 +3170,7 @@ perm_gemslr_global:
       {
          if(A_diag.GetNumRowsLocal() > 0)
          {
-            A_diag_new.Setup(n_local , n_local, (int) (A_diag.GetNumNonzeros()*((double)n_local/A_diag.GetNumRowsLocal())), true);
+            A_diag_new.Setup(n_local , n_local, A_diag.GetNumRowsLocal() > 0 ? (int) (A_diag.GetNumNonzeros()*((double)n_local/A_diag.GetNumRowsLocal())) : 0, true);
          }
          else
          {
@@ -3451,7 +3451,7 @@ perm_gemslr_global:
             e_starts[levi] = level_str._E_mat.GetColStartGlobal();
             f_starts[levi] = level_str._F_mat.GetColStartGlobal();
             
-            B_diags[levi].Setup( nI, nI, (int) (A_diag.GetNumNonzeros()*((double)nI/A_diag.GetNumRowsLocal())));
+            B_diags[levi].Setup( nI, nI, A_diag.GetNumRowsLocal() > 0 ? (int) (A_diag.GetNumNonzeros()*((double)nI/A_diag.GetNumRowsLocal())) : 0);
             
             E_diags[levi].Setup( nE, nI, nmax);
             F_diags[levi].Setup( nI, nE, nmax);
@@ -3482,7 +3482,7 @@ perm_gemslr_global:
             
             nI = i2 - i1;
             
-            B_diags[levi].Setup( nI, nI, (int) (A_diag.GetNumNonzeros()*((double)nI/A_diag.GetNumRowsLocal())));
+            B_diags[levi].Setup( nI, nI, A_diag.GetNumRowsLocal() > 0 ? (int) (A_diag.GetNumNonzeros()*((double)nI/A_diag.GetNumRowsLocal())) : 0);
             
             level_str._work_vector.Setup(nI*7, this->_location, true);
             level_str._work_vector_unit_length = nI;
