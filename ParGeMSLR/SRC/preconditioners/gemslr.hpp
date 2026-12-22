@@ -730,6 +730,12 @@ namespace pargemslr
        */
       int                                    _lr_maxitsA_setup;
       
+      /**
+       * @brief   The block size of the low-rank setup, 1 for the single-vector versions.
+       * @details The block size of the low-rank setup, 1 for the single-vector versions.
+       */
+      int                                    _lr_block_size_setup;
+      
       /** 
        * @brief   The thick-restart factor. Portion of thick-resratr length comparing to the entire width.
        * @details The thick-restart factor. Portion of thick-resratr length comparing to the entire width.

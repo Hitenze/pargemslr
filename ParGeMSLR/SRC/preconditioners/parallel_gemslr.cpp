@@ -4724,6 +4724,12 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::SetupLowRankSubspaceIteration( VectorType &x, VectorType &rhs, int level, int option)
    {
+      /* the block version if asked for, returns -1 when it does not apply */
+      int block_rank = this->SetupLowRankBlock( x, rhs, level, option, kGemslrLowrankSubspaceIteration);
+      if(block_rank >= 0)
+      {
+         return block_rank;
+      }
       
       /* define the data type */
       typedef typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, double, float>::type RealDataType;
@@ -4818,6 +4824,12 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::SetupLowRankNoRestart( VectorType &x, VectorType &rhs, int level, int option)
    {
+      /* the block version if asked for, returns -1 when it does not apply */
+      int block_rank = this->SetupLowRankBlock( x, rhs, level, option, kGemslrLowrankNoRestart);
+      if(block_rank >= 0)
+      {
+         return block_rank;
+      }
       
       /* define the data type */
       typedef typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, double, float>::type RealDataType;
@@ -4957,6 +4969,12 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::SetupLowRankThickRestart( VectorType &x, VectorType &rhs, int level, int option)
    {
+      /* the block version if asked for, returns -1 when it does not apply */
+      int block_rank = this->SetupLowRankBlock( x, rhs, level, option, kGemslrLowrankThickRestart);
+      if(block_rank >= 0)
+      {
+         return block_rank;
+      }
       //if(this->_gemslr_setups._level_setups._lr_tol_eig_setup > 0.0)
       //{
          /* the eigenvalues are not accurate enough, do not lock them */

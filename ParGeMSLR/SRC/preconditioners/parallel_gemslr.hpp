@@ -152,6 +152,18 @@ namespace pargemslr
       int MatVec( char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y);
       
       /**
+       * @brief   Y = A*X for a block of vectors stored by columns, same as MatVec on each column up to rounding.
+       * @details Y = A*X for a block of vectors stored by columns, same as MatVec on each column up to rounding.
+       * @param [in]       nrhs The number of columns.
+       * @param [in]       x The input block.
+       * @param [in]       ldx The leading dimension of x.
+       * @param [out]      y The product.
+       * @param [in]       ldy The leading dimension of y.
+       * @return           Return error message.
+       */
+      int MatMat( int nrhs, DataType *x, int ldx, DataType *y, int ldy);
+      
+      /**
        * @brief   Get comm, np, and myid. Get the global one.
        * @details Get comm, np, and myid. Get the global one.
        * @param   [in]        np The number of processors.
@@ -927,6 +939,15 @@ namespace pargemslr
       int SetupLowRankThickRestartNoLock( ParallelVectorClass<DataType> &x, ParallelVectorClass<DataType> &rhs, int level, int option);
       
       /**
+       * @brief   Block versions of SolveB, SolveLevelGemslr, SolveApplyLowRankLevel and CMatVec for the setup phase.
+       * @details Blocks are stored by columns. ApplyLowRankMultiRhs adds the correction to z. CMatVecMultiRhs has beta = 0.
+       */
+      int SolveBMultiRhs( int nrhs, DataType *x, int ldx, DataType *rhs, int ldrhs, int level);
+      int SolveLevelGemslrMultiRhs( int nrhs, DataType *x_out, int nx, int ldx, DataType *rhs_in, int ldrhs, int level);
+      int ApplyLowRankMultiRhs( int nrhs, DataType *z, int n, int ldz, int level);
+      int CMatVecMultiRhs( int level, int nrhs, const DataType &alpha, DataType *x, int nx, int ldx, DataType *y, int ldy);
+      
+      /**
        * @brief   Compute the distance for the selection of eigenvalues.
        * @details Compute the distance for the selection of eigenvalues.
        * @param [in] val the value.
@@ -1154,6 +1175,18 @@ namespace pargemslr
       int SetupLowRankThickRestart( VectorType &x, VectorType &rhs, int level, int option);
       
       /**
+       * @brief   Setup the low-rank part of the GeMSLR with block Arnoldi, see SetLowRankBlockSize.
+       * @details Setup the low-rank part of the GeMSLR with block Arnoldi, see SetLowRankBlockSize.
+       * @param   [in]   x The initial guess.
+       * @param   [in]   rhs The right-hand-side.
+       * @param   [in]   level The target level.
+       * @param   [in]   option The setup option. GeMSLR, ESMSLR, or PSLR.
+       * @param   [in]   lr_option The low-rank option, see GemslrLowRankOptionEnum.
+       * @return     Return the rank, or -1 if the block version is off or the level is too small for it.
+       */
+      int SetupLowRankBlock( VectorType &x, VectorType &rhs, int level, int option, int lr_option);
+      
+      /**
        * @brief   Given the V and H from Arnoldi, compute the final low-rank correction of S^{-1} - C^{-1}.
        * @details Given the V and H from Arnoldi, compute the final low-rank correction of S^{-1} - C^{-1}. \n
        *          For GeMSLR, H -> (I-H)^{-1} - I \n
@@ -1296,6 +1329,30 @@ namespace pargemslr
        * @return           Return error message.
        */
       int EBFCMatVec( int level, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y);
+      
+      /**
+       * @brief   EBFCMatVec on a block of vectors stored by columns, only when IsBlockEBFCSupported.
+       * @details For the setup phase: unlike EBFCMatVec after the setup, the L solve is never skipped.
+       * @param [in]       level The matvec level.
+       * @param [in]       nrhs The number of columns.
+       * @param [in]       x The input block.
+       * @param [in]       ldx The leading dimension of x.
+       * @param [out]      y The product.
+       * @param [in]       ldy The leading dimension of y.
+       * @return           Return error message.
+       */
+      int EBFCMatMat( int level, int nrhs, DataType *x, int ldx, DataType *y, int ldy);
+      
+      /**
+       * @brief   Whether EBFCMatMat covers the current options (host, LU or U solve, no residual iterations with B).
+       * @details Whether EBFCMatMat covers the current options (host, LU or U solve, no residual iterations with B).
+       * @return           Return true if EBFCMatMat can be used.
+       */
+      bool IsBlockEBFCSupported() const
+      {
+         return this->_location == kMemoryHost && this->_gemslr_setups._solve_option_setup != kGemslrMulSolve &&
+                this->_gemslr_setups._level_setups._ilu_residual_iters <= 1;
+      }
       
       
       /**
@@ -1569,6 +1626,7 @@ namespace pargemslr
          gemslr.SetLowRankThresholdTopLevel(this->_gemslr_setups._level_setups._lr_tol_eig2_setup);
          gemslr.SetBLowRankThresholdTopLevel(this->_gemslr_setups._level_setups._lr_tol_eig1_B_setup);
          gemslr.SetLowRankThresholdOtherLevels(this->_gemslr_setups._level_setups._lr_tol_eig2_setup);
+         gemslr.SetLowRankBlockSize(this->_gemslr_setups._level_setups._lr_block_size_setup);
          gemslr.SetBLowRankThresholdOtherLevels(this->_gemslr_setups._level_setups._lr_tol_eig2_B_setup);
          
          /* set the solver into multilevel */
@@ -1668,6 +1726,7 @@ namespace pargemslr
          this->_gemslr_setups._level_setups._lr_maxits1_setup                = params[PARGEMSLR_IO_LR_MAXITS1_GLOBAL];
          this->_gemslr_setups._level_setups._lr_maxits2_setup                = params[PARGEMSLR_IO_LR_MAXITS2_GLOBAL];
          this->_gemslr_setups._level_setups._lr_maxitsA_setup                = params[PARGEMSLR_IO_LR_MAXITSA];
+         this->_gemslr_setups._level_setups._lr_block_size_setup             = PargemslrMax((int)params[PARGEMSLR_IO_LR_BLOCK_SIZE], 1);
          this->_gemslr_setups._level_setups._lr_tol_eig1_setup               = params[PARGEMSLR_IO_LR_TOL_EIG1_GLOBAL];
          this->_gemslr_setups._level_setups._lr_tol_eig2_setup               = params[PARGEMSLR_IO_LR_TOL_EIG2_GLOBAL];
          this->_gemslr_setups._level_setups._lr_tol_eigA_setup               = params[PARGEMSLR_IO_LR_TOL_EIGA];
@@ -2405,6 +2464,21 @@ namespace pargemslr
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
          PARGEMSLR_FIRM_CHKERR(option < 0);
          this->_gemslr_setups._level_setups._lr_maxitsA_setup = option;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /** 
+       * @brief   Set the block size of the low-rank setup.
+       * @details 1 (default) keeps the single-vector versions. With p > 1 the standard and the thick-restart Arnoldi work
+       *          on p vectors at a time and the subspace iteration applies its matrix in blocks.
+       * @param   [in]   option The new option.
+       * @return     Return error message.
+       */
+      int         SetLowRankBlockSize(int option)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
+         PARGEMSLR_FIRM_CHKERR(option < 0);
+         this->_gemslr_setups._level_setups._lr_block_size_setup = option;
          return PARGEMSLR_SUCCESS;
       }
       

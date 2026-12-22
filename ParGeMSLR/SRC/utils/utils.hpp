@@ -295,6 +295,8 @@
 #define PARGEMSLR_IO_LR_TOL_EIGA                      103
 /* max number of restarts for the A */
 #define PARGEMSLR_IO_LR_MAXITSA                       104
+/* block size of the low-rank setup in the parallel GeMSLR (0 or 1: one vector at a time) */
+#define PARGEMSLR_IO_LR_BLOCK_SIZE                    105
 
 /*----------- schur option */
 

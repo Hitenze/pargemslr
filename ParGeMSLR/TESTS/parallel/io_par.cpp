@@ -894,6 +894,12 @@ int read_inputs(double *input, int argc, char **argv)
       input[PARGEMSLR_IO_SOLVER_MAXITS] = iint;
    }
 
+   /* block size of the low-rank setup, 1 for the single-vector versions */
+   if( PargemslrReadInputArg("lr_block_size", 1, &iint, argc, argv) )
+   {
+      input[PARGEMSLR_IO_LR_BLOCK_SIZE] = iint;
+   }
+
    /* supernodal ILU options, see IluSupernodalOptionEnum */
    char sword[256];
    if( PargemslrReadInputArg("ilu_supernodal", sword, argc, argv) )
