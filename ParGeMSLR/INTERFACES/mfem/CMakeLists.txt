@@ -14,10 +14,14 @@ add_library(ParGeMSLR::mfem_interface ALIAS pargemslr_mfem)
 target_compile_features(pargemslr_mfem INTERFACE cxx_std_17)
 target_include_directories(pargemslr_mfem INTERFACE
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
   ${MFEM_INCLUDE_DIRS})
 target_link_libraries(pargemslr_mfem INTERFACE
   ParGeMSLR::hypre_interface
   ${MFEM_LIBRARIES})
+set_target_properties(pargemslr_mfem PROPERTIES EXPORT_NAME mfem_interface)
+install(TARGETS pargemslr_mfem EXPORT ParGeMSLRTargets)
+install(FILES pargemslr_mfem.hpp DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
 if(PARGEMSLR_BUILD_TESTS)
   add_executable(example_mfem example_mfem.cpp)

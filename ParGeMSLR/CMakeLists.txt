@@ -1,3 +1,5 @@
+include(GNUInstallDirs)
+
 option(PARGEMSLR_ENABLE_OPENMP "Enable OpenMP parallel regions" OFF)
 option(PARGEMSLR_ENABLE_BLAS "Use BLAS kernels where available" OFF)
 option(PARGEMSLR_ENABLE_OPENBLAS "Use OpenBLAS as the BLAS/LAPACK provider" OFF)
@@ -210,7 +212,8 @@ endif()
 
 target_include_directories(pargemslr
   PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/INC>)
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/INC>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 
 target_link_libraries(pargemslr
   PUBLIC
@@ -263,6 +266,27 @@ if(PARGEMSLR_ENABLE_CUDA)
 endif()
 
 add_subdirectory(INTERFACES)
+
+# The install has the C interface and the enabled library interfaces, not the C++ classes
+include(CMakePackageConfigHelpers)
+install(TARGETS pargemslr EXPORT ParGeMSLRTargets
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(FILES INC/pargemslr_c.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+set(PARGEMSLR_CMAKE_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/ParGeMSLR)
+install(EXPORT ParGeMSLRTargets NAMESPACE ParGeMSLR::
+  DESTINATION ${PARGEMSLR_CMAKE_DIR})
+configure_package_config_file(
+  "${PROJECT_SOURCE_DIR}/cmake/ParGeMSLRConfig.cmake.in"
+  "${CMAKE_CURRENT_BINARY_DIR}/ParGeMSLRConfig.cmake"
+  INSTALL_DESTINATION ${PARGEMSLR_CMAKE_DIR})
+write_basic_package_version_file(
+  "${CMAKE_CURRENT_BINARY_DIR}/ParGeMSLRConfigVersion.cmake"
+  COMPATIBILITY SameMajorVersion)
+install(FILES
+  "${CMAKE_CURRENT_BINARY_DIR}/ParGeMSLRConfig.cmake"
+  "${CMAKE_CURRENT_BINARY_DIR}/ParGeMSLRConfigVersion.cmake"
+  "${PROJECT_SOURCE_DIR}/cmake/FindParMETIS.cmake"
+  DESTINATION ${PARGEMSLR_CMAKE_DIR})
 
 if(PARGEMSLR_BUILD_TESTS)
   add_subdirectory(TESTS)

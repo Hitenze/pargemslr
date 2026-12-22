@@ -8,6 +8,8 @@ host tests at one and two MPI ranks; CUDA builds also register matching device
 tests. See [`BUILDING.md`](../../../BUILDING.md) for bundled and system-provider
 commands.
 
+The interface itself is in [`INTERFACES/hypre`](../../INTERFACES/README.md).
+
 ## Build hypre
 
 From `ParGeMSLR`, build the bundled CPU hypre:

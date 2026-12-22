@@ -77,15 +77,23 @@ cmake -S . -B build-hypre-system \
 ```
 
 The system package must provide `HYPRE::HYPRE` and enable MPI. A CUDA
-ParGeMSLR build also requires a CUDA-enabled hypre package. BIGINT,
-long-double, and complex-scalar hypre builds are not supported by the current
-adapter.
+ParGeMSLR build also requires a CUDA-enabled hypre package. Long-double and
+complex-scalar hypre builds are not supported.
+
+## MFEM and PETSc Interfaces
+
+See [`ParGeMSLR/INTERFACES/README.md`](ParGeMSLR/INTERFACES/README.md) for the
+MFEM (`PARGEMSLR_ENABLE_MFEM`) and PETSc (`PARGEMSLR_ENABLE_PETSC`) interfaces,
+their options and the install.
 
 ## Common Options
 
 | Option | Default | Purpose |
 | --- | --- | --- |
 | `PARGEMSLR_ENABLE_PARMETIS` | `OFF` | Use METIS/ParMETIS instead of the built-in graph partitioner, for comparison. Needs `ParMETIS_ROOT`. |
+| `PARGEMSLR_ENABLE_HYPRE` | `OFF` | Build the hypre interface. |
+| `PARGEMSLR_ENABLE_MFEM` | `OFF` | Build the MFEM interface, needs the hypre interface and `MFEM_DIR`. |
+| `PARGEMSLR_ENABLE_PETSC` | `OFF` | Build the PETSc interface, PETSc is found with pkg-config. |
 | `PARGEMSLR_ENABLE_TIMING` | `ON` | Collect detailed runtime timing. |
 | `PARGEMSLR_ENABLE_DEBUG_CHECKS` | `OFF` | Enable internal debug assertions, including in optimized builds. |
 | `PARGEMSLR_ENABLE_DEBUG_MEMORY` | `OFF` | Track allocations; requires debug checks. |
