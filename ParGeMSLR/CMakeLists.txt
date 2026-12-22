@@ -5,6 +5,7 @@ option(PARGEMSLR_ENABLE_MKL "Use Intel oneAPI MKL as the BLAS/LAPACK provider" O
 option(PARGEMSLR_ENABLE_CUDA "Enable CUDA kernels" OFF)
 option(PARGEMSLR_ENABLE_PARMETIS "Use METIS/ParMETIS instead of the built-in graph partitioner (for comparison)" OFF)
 option(PARGEMSLR_ENABLE_HYPRE "Build the hypre interface" OFF)
+option(PARGEMSLR_ENABLE_MFEM "Build the MFEM interface, needs PARGEMSLR_ENABLE_HYPRE" OFF)
 option(PARGEMSLR_ENABLE_TIMING "Collect detailed runtime timing" ON)
 option(PARGEMSLR_ENABLE_DEBUG_CHECKS "Enable internal debug assertions" OFF)
 option(PARGEMSLR_ENABLE_DEBUG_MEMORY "Track memory allocations and locations" OFF)
@@ -17,6 +18,10 @@ if(PARGEMSLR_ENABLE_CUDA)
   set(CMAKE_CUDA_ARCHITECTURES "86" CACHE STRING "CUDA architectures for ParGeMSLR")
   enable_language(CUDA)
   find_package(CUDAToolkit REQUIRED)
+endif()
+
+if(PARGEMSLR_ENABLE_MFEM AND NOT PARGEMSLR_ENABLE_HYPRE)
+  message(FATAL_ERROR "PARGEMSLR_ENABLE_MFEM requires PARGEMSLR_ENABLE_HYPRE")
 endif()
 
 if(PARGEMSLR_ENABLE_HYPRE)

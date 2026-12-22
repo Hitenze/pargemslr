@@ -1,3 +1,6 @@
 if(PARGEMSLR_ENABLE_HYPRE)
   add_subdirectory(hypre)
 endif()
+if(PARGEMSLR_ENABLE_MFEM)
+  add_subdirectory(mfem)
+endif()

@@ -69,6 +69,12 @@ if(PARGEMSLR_ENABLE_HYPRE)
     pargemslr_native_solve ParGeMSLR::hypre_interface)
 endif()
 
+if(PARGEMSLR_ENABLE_MFEM)
+  pargemslr_add_test_executable(mfem_check interface interface/mfem_check.cpp)
+  target_link_libraries(mfem_check PRIVATE
+    pargemslr_native_solve ParGeMSLR::mfem_interface)
+endif()
+
 if(BUILD_TESTING)
   set(pargemslr_test_runtime_dir "${CMAKE_CURRENT_BINARY_DIR}/runtime")
   file(MAKE_DIRECTORY "${pargemslr_test_runtime_dir}/sequential")
@@ -131,6 +137,13 @@ if(BUILD_TESTING)
         "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs"
         "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs_bj_ilu")
       pargemslr_add_mpi_test(example_hypre_r${ranks} ${ranks} example_hypre 20
+        "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs")
+    endif()
+    if(PARGEMSLR_ENABLE_MFEM)
+      pargemslr_add_mpi_test(mfem_interface_r${ranks} ${ranks} mfem_check
+        "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs_bj_ilu")
+      pargemslr_add_mpi_test(example_mfem_r${ranks} ${ranks} example_mfem -n 10 -p 2 -i
         "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs")
     endif()
   endforeach()
