@@ -167,7 +167,8 @@ set(PARGEMSLR_SOURCES
   SRC/preconditioners/ilu_supernodal.cpp
   SRC/preconditioners/gemslr.cpp
   SRC/preconditioners/block_jacobi.cpp
-  SRC/preconditioners/parallel_gemslr.cpp)
+  SRC/preconditioners/parallel_gemslr.cpp
+  SRC/interface/pargemslr_c.cpp)
 
 if(PARGEMSLR_ENABLE_CUDA)
   list(APPEND PARGEMSLR_SOURCES

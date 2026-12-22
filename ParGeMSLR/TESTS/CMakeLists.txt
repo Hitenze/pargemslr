@@ -48,6 +48,8 @@ pargemslr_add_test_executable(parallel_gemslr_setup_check parallel
   parallel_gemslr_setup_check.cpp)
 pargemslr_add_test_executable(ilu_solve_state_check parallel
   ilu_solve_state_check.cpp)
+pargemslr_add_test_executable(pargemslr_c_check interface
+  interface/pargemslr_c_check.cpp)
 
 if(PARGEMSLR_ENABLE_HYPRE)
   add_subdirectory(hypre)
@@ -106,6 +108,11 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(parallel_matrix_ops 2 parallel_matrix_ops_check)
   pargemslr_add_mpi_test(parallel_gemslr_setup 2 parallel_gemslr_setup_check)
   pargemslr_add_mpi_test(ilu_solve_state 1 ilu_solve_state_check)
+  foreach(ranks IN ITEMS 1 2 4)
+    pargemslr_add_mpi_test(pargemslr_c_r${ranks} ${ranks} pargemslr_c_check
+      "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs"
+      "${CMAKE_CURRENT_SOURCE_DIR}/hypre/inputs")
+  endforeach()
 
   if(NOT PARGEMSLR_ENABLE_DEBUG_CHECKS)
     pargemslr_add_mpi_test(parallel_gemslr_release_errors 2

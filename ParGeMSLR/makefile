@@ -37,7 +37,8 @@ EXTRASRC = ./SRC/utils/utils.o\
 	./SRC/preconditioners/ilu_supernodal.o\
 	./SRC/preconditioners/gemslr.o\
 	./SRC/preconditioners/block_jacobi.o\
-	./SRC/preconditioners/parallel_gemslr.o
+	./SRC/preconditioners/parallel_gemslr.o\
+	./SRC/interface/pargemslr_c.o
 
 ifneq ($(USING_CUDA),0)
 EXTRASRC += ./SRC/utils/utils_cuda.o\
