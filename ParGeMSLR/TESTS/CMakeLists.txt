@@ -51,7 +51,7 @@ pargemslr_add_test_executable(ilu_solve_state_check parallel
 pargemslr_add_test_executable(pargemslr_c_check interface
   interface/pargemslr_c_check.cpp)
 
-if(PARGEMSLR_ENABLE_HYPRE)
+if(PARGEMSLR_ENABLE_HYPRE OR PARGEMSLR_ENABLE_PETSC)
   # reference solution for the interface tests
   add_library(pargemslr_native_solve STATIC
     interface/native_solve.cpp
@@ -73,6 +73,15 @@ if(PARGEMSLR_ENABLE_MFEM)
   pargemslr_add_test_executable(mfem_check interface interface/mfem_check.cpp)
   target_link_libraries(mfem_check PRIVATE
     pargemslr_native_solve ParGeMSLR::mfem_interface)
+endif()
+
+if(PARGEMSLR_ENABLE_PETSC)
+  pargemslr_add_test_executable(petsc_check interface interface/petsc_check.cpp)
+  target_link_libraries(petsc_check PRIVATE
+    pargemslr_native_solve ParGeMSLR::petsc_interface)
+  # a PETSc program that does not know ParGeMSLR
+  pargemslr_add_test_executable(petsc_plugin_check interface interface/petsc_plugin_check.cpp)
+  target_link_libraries(petsc_plugin_check PRIVATE PkgConfig::PETSC MPI::MPI_CXX)
 endif()
 
 if(BUILD_TESTING)
@@ -145,6 +154,17 @@ if(BUILD_TESTING)
         "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs_bj_ilu")
       pargemslr_add_mpi_test(example_mfem_r${ranks} ${ranks} example_mfem -n 10 -p 2 -i
         "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs")
+    endif()
+    if(PARGEMSLR_ENABLE_PETSC)
+      pargemslr_add_mpi_test(petsc_interface_r${ranks} ${ranks} petsc_check
+        "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs_bj_ilu")
+      pargemslr_add_mpi_test(petsc_plugin_r${ranks} ${ranks} petsc_plugin_check
+        -dll_append $<TARGET_FILE:pargemslr_petsc>
+        -ksp_type fgmres -pc_type pargemslr -pc_pargemslr_global_precond GEMSLR
+        -pc_pargemslr_use_global_partition 1 -pc_pargemslr_ilu_droptol 1e-3)
+      pargemslr_add_mpi_test(example_petsc_r${ranks} ${ranks} example_petsc -n 20
+        -ksp_error_if_not_converged)
     endif()
   endforeach()
 
