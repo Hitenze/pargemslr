@@ -1032,6 +1032,18 @@ namespace pargemslr
       virtual int Solve( VectorType &x, VectorType &rhs);
       
       /**
+       * @brief   Solve with several right-hand sides, same results as calling Solve on each of them.
+       * @details On the host, groups of right-hand sides go through the triangular solves together.
+       * @param   [in]     nrhs The number of right-hand sides.
+       * @param   [out]    x The solutions, stored by columns.
+       * @param   [in]     ldx The leading dimension of x.
+       * @param   [in]     rhs The right-hand sides, stored by columns.
+       * @param   [in]     ldrhs The leading dimension of rhs.
+       * @return     Return error message.
+       */
+      int SolveMultiRhs( int nrhs, DataType *x, int ldx, DataType *rhs, int ldrhs);
+      
+      /**
        * @brief   Solve with L only. Call this function after Setup. Solve with cusparse if unified memory/device memory is used.
        * @details Solve with L only. Call this function after Setup. Solve with cusparse if unified memory/device memory is used.
        * @param   [in,out] x The initial guess.
