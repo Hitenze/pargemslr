@@ -232,6 +232,12 @@ namespace pargemslr
          }
          I -= shift;  /* adjust from 1-based to 0-based */
          J -= shift;
+         if( I < idxout || I >= M + idxout || J < idxout || J >= N + idxout )
+         {
+            PARGEMSLR_ERROR("Index out of range in MM file.");
+            fclose(f);
+            return PARGEMSLR_ERROR_IO_ERROR;
+         }
          coo.PushBack( I, J, val);
          if(I != J)
          {
@@ -314,6 +320,12 @@ namespace pargemslr
          }
          I -= shift;  /* adjust from 1-based to 0-based */
          J -= shift;
+         if( I < idxout || I >= M + idxout || J < idxout || J >= N + idxout )
+         {
+            PARGEMSLR_ERROR("Index out of range in MM file.");
+            fclose(f);
+            return PARGEMSLR_ERROR_IO_ERROR;
+         }
          coo.PushBack( I, J, val);
          if(I != J)
          {
@@ -394,6 +406,12 @@ namespace pargemslr
             }
             I -= shift;  /* adjust from 1-based to 0-based */
             J -= shift;
+            if( I < idxout || I >= M + idxout || J < idxout || J >= N + idxout )
+            {
+               PARGEMSLR_ERROR("Index out of range in MM file.");
+               fclose(f);
+               return PARGEMSLR_ERROR_IO_ERROR;
+            }
             coo.PushBack( I, J, complexs(valr, vali));
             if(I != J)
             {
@@ -424,6 +442,12 @@ namespace pargemslr
             }
             I -= shift;  /* adjust from 1-based to 0-based */
             J -= shift;
+            if( I < idxout || I >= M + idxout || J < idxout || J >= N + idxout )
+            {
+               PARGEMSLR_ERROR("Index out of range in MM file.");
+               fclose(f);
+               return PARGEMSLR_ERROR_IO_ERROR;
+            }
             coo.PushBack( I, J, complexs(valr, 0.0));
             if(I != J)
             {
@@ -513,6 +537,12 @@ namespace pargemslr
             }
             I -= shift;  /* adjust from 1-based to 0-based */
             J -= shift;
+            if( I < idxout || I >= M + idxout || J < idxout || J >= N + idxout )
+            {
+               PARGEMSLR_ERROR("Index out of range in MM file.");
+               fclose(f);
+               return PARGEMSLR_ERROR_IO_ERROR;
+            }
             coo.PushBack( I, J, complexd(valr, vali));
             if(I != J)
             {
@@ -542,6 +572,12 @@ namespace pargemslr
             }
             I -= shift;  /* adjust from 1-based to 0-based */
             J -= shift;
+            if( I < idxout || I >= M + idxout || J < idxout || J >= N + idxout )
+            {
+               PARGEMSLR_ERROR("Index out of range in MM file.");
+               fclose(f);
+               return PARGEMSLR_ERROR_IO_ERROR;
+            }
             coo.PushBack( I, J, complexd(valr, 0.0));
             if(I != J)
             {

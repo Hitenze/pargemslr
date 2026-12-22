@@ -1968,6 +1968,7 @@ namespace pargemslr
       bool                             standard_milu = true;
       bool                             small_warning = false;
       bool                             zero_warning = false;
+      bool                             has_diag;
       SequentialVectorClass<DataType>  milu_v;
       
       int                              *pperm, *qperm, *rqperm;
@@ -2111,6 +2112,7 @@ namespace pargemslr
          lenl = 0;
          jbuf[ii] = ii;
          w[ii] = 0.0;
+         has_diag = false;
          if(_modified)
          {
             if(standard_milu)
@@ -2129,7 +2131,12 @@ namespace pargemslr
             col = rqperm[A_j[j]];
             t = A_a[j];
             tnorm += PargemslrAbs(t);
-            if( col < ii ) 
+            if( col != ii && iw[col] != -1 )
+            {
+               /* repeated entry, add up */
+               w[iw[col]] += t;
+            }
+            else if( col < ii ) 
             {
                iw[col] = lenl;
                jbuf[lenl] = col;
@@ -2138,7 +2145,8 @@ namespace pargemslr
             } 
             else if( col == ii ) 
             {
-               w[ii] = t+diag_shift;
+               w[ii] += t;
+               has_diag = true;
             } 
             else 
             {
@@ -2148,6 +2156,10 @@ namespace pargemslr
                jbuf[jpos] = col;
                w[jpos] = t;
             }
+         }
+         if( has_diag )
+         {
+            w[ii] += diag_shift;
          }
          j = -1;
          len = 0;
@@ -2894,18 +2906,18 @@ namespace pargemslr
             icol = iw[col];
             /* for complex shift */
             tnorm += PargemslrAbs(A_a[j]);
-            /* A for sure to be inside the pattern */
+            /* A for sure to be inside the pattern, add up repeated entries */
             if(col < ii)
             {
-               L_a[icol] = A_a[j];
+               L_a[icol] += A_a[j];
             }
             else if(col == ii)
             {
-               D[ii] = A_a[j];
+               D[ii] += A_a[j];
             }
             else
             {
-               U_a[icol] = A_a[j];
+               U_a[icol] += A_a[j];
             }
          }
          
@@ -3022,14 +3034,28 @@ namespace pargemslr
       this->_n = n;
       this->_nnz = n + L_i[n] + U_i[n];
       
-      /* update pointers and nnz for L and u */
-      this->_L.GetJVector().SetupPtr( L_j, L_i[n], kMemoryHost, true);
-      this->_L.GetDataVector().SetupPtr( L_a, L_i[n], kMemoryHost, true);
+      /* update pointers and nnz for L and u; free empty buffers, a zero-length vector won't */
+      if(L_i[n] > 0)
+      {
+         this->_L.GetJVector().SetupPtr( L_j, L_i[n], kMemoryHost, true);
+         this->_L.GetDataVector().SetupPtr( L_a, L_i[n], kMemoryHost, true);
+      }
+      else
+      {
+         PARGEMSLR_FREE( L_j, kMemoryHost);
+      }
       
       this->_L.SetNumNonzeros();
       
-      this->_U.GetJVector().SetupPtr( U_j, U_i[n], kMemoryHost, true);
-      this->_U.GetDataVector().SetupPtr( U_a, U_i[n], kMemoryHost, true);
+      if(U_i[n] > 0)
+      {
+         this->_U.GetJVector().SetupPtr( U_j, U_i[n], kMemoryHost, true);
+         this->_U.GetDataVector().SetupPtr( U_a, U_i[n], kMemoryHost, true);
+      }
+      else
+      {
+         PARGEMSLR_FREE( U_j, kMemoryHost);
+      }
       
       this->_U.SetNumNonzeros();
       
@@ -3111,6 +3137,11 @@ namespace pargemslr
          {
             /* get the neworder of that col */
             col = rqperm[A_j[j]];
+            if(iw[col] >= 0)
+            {
+               /* repeated entry */
+               continue;
+            }
             if(col < ii)
             {
                /*
@@ -3459,7 +3490,12 @@ namespace pargemslr
          {
             /* get now col number */
             col = rperm[A_j[j]];
-            if(col < ii)
+            if(col != ii && iw[col] != -1)
+            {
+               /* repeated entry, add up */
+               w[iw[col]] += A_data[j];
+            }
+            else if(col < ii)
             {
                /* L part of it */
                iL[lenhll] = col;
@@ -3470,7 +3506,7 @@ namespace pargemslr
             }
             else if(col == ii)
             {
-               w[ii] = A_data[j];
+               w[ii] += A_data[j];
             }
             else
             {
@@ -3713,7 +3749,12 @@ namespace pargemslr
          {
             /* get now col number */
             col = rperm[A_j[j]];
-            if(col < nLU)
+            if(iw[col] != -1)
+            {
+               /* repeated entry, add up */
+               w[iw[col]] += A_data[j];
+            }
+            else if(col < nLU)
             {
                /* L part of it */
                iL[lenhll] = col;

@@ -488,6 +488,14 @@ namespace pargemslr
       int            SortRow();
       
       /**
+       * @brief   Add up entries with the same row and column. The order of the other entries is kept.
+       * @details Add up entries with the same row and column. The order of the other entries is kept.
+       * @note    Host CSR matrix only.
+       * @return     Return error message.
+       */
+      int            SumDuplicates();
+      
+      /**
        * @brief   Create an indentity matrix.
        * @details Create an indentity matrix.
        * @return     Return error message.
