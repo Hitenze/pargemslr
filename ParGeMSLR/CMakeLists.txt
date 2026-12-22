@@ -4,7 +4,7 @@ option(PARGEMSLR_ENABLE_OPENBLAS "Use OpenBLAS as the BLAS/LAPACK provider" OFF)
 option(PARGEMSLR_ENABLE_MKL "Use Intel oneAPI MKL as the BLAS/LAPACK provider" OFF)
 option(PARGEMSLR_ENABLE_CUDA "Enable CUDA kernels" OFF)
 option(PARGEMSLR_ENABLE_PARMETIS "Use METIS/ParMETIS instead of the built-in graph partitioner (for comparison)" OFF)
-option(PARGEMSLR_ENABLE_HYPRE "Build the hypre adapter and integration driver" OFF)
+option(PARGEMSLR_ENABLE_HYPRE "Build the hypre interface" OFF)
 option(PARGEMSLR_ENABLE_TIMING "Collect detailed runtime timing" ON)
 option(PARGEMSLR_ENABLE_DEBUG_CHECKS "Enable internal debug assertions" OFF)
 option(PARGEMSLR_ENABLE_DEBUG_MEMORY "Track memory allocations and locations" OFF)
@@ -19,15 +19,7 @@ if(PARGEMSLR_ENABLE_CUDA)
   find_package(CUDAToolkit REQUIRED)
 endif()
 
-if(PARGEMSLR_ENABLE_HYPRE AND NOT PARGEMSLR_BUILD_TESTS)
-  message(FATAL_ERROR "PARGEMSLR_ENABLE_HYPRE requires PARGEMSLR_BUILD_TESTS")
-endif()
-
 if(PARGEMSLR_ENABLE_HYPRE)
-  if(DEFINED HYPRE_ENABLE_BIGINT AND HYPRE_ENABLE_BIGINT)
-    message(FATAL_ERROR
-      "The ParGeMSLR hypre adapter does not support HYPRE_ENABLE_BIGINT")
-  endif()
   if(DEFINED HYPRE_ENABLE_LONG_DOUBLE AND HYPRE_ENABLE_LONG_DOUBLE)
     message(FATAL_ERROR
       "The ParGeMSLR hypre adapter does not support HYPRE_ENABLE_LONG_DOUBLE")
@@ -44,7 +36,7 @@ if(PARGEMSLR_ENABLE_HYPRE)
     endif()
 
     set(HYPRE_ENABLE_MPI ON CACHE BOOL "" FORCE)
-    set(HYPRE_ENABLE_BIGINT OFF CACHE BOOL "" FORCE)
+    set(HYPRE_ENABLE_BIGINT OFF CACHE BOOL "")
     set(HYPRE_ENABLE_LONG_DOUBLE OFF CACHE BOOL "" FORCE)
     set(HYPRE_ENABLE_OPENMP ${PARGEMSLR_ENABLE_OPENMP} CACHE BOOL "" FORCE)
     set(HYPRE_ENABLE_CUDA ${PARGEMSLR_ENABLE_CUDA} CACHE BOOL "" FORCE)
@@ -86,10 +78,6 @@ if(PARGEMSLR_ENABLE_HYPRE)
   if(DEFINED HYPRE_ENABLE_COMPLEX AND HYPRE_ENABLE_COMPLEX)
     message(FATAL_ERROR
       "The ParGeMSLR hypre adapter does not support complex-scalar hypre builds")
-  endif()
-  if(DEFINED HYPRE_ENABLE_BIGINT AND HYPRE_ENABLE_BIGINT)
-    message(FATAL_ERROR
-      "The ParGeMSLR hypre adapter does not support BIGINT hypre builds")
   endif()
   if(DEFINED HYPRE_ENABLE_LONG_DOUBLE AND HYPRE_ENABLE_LONG_DOUBLE)
     message(FATAL_ERROR
@@ -267,6 +255,8 @@ if(PARGEMSLR_ENABLE_CUDA)
     CUDA_STANDARD 11
     CUDA_STANDARD_REQUIRED ON)
 endif()
+
+add_subdirectory(INTERFACES)
 
 if(PARGEMSLR_BUILD_TESTS)
   add_subdirectory(TESTS)

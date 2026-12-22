@@ -36,6 +36,7 @@ endif
 
 LINK_CXX +=  -std=c++11
 CFLAGS += -I../../INC
+VPATH = ../../INTERFACES/hypre
 LIBPARGEMSLR = -L../../ -lpargemslr -L../../$(LAPACK_PATH) $(LIBLAPACK) -L../../$(METIS_PATH)/libparmetis -L../../$(METIS_PATH)/libmetis $(METIS_LIBS)
 
 CINCLUDES = ${INCLUDES} ${MPIINCLUDE}
@@ -53,6 +54,7 @@ C_COMPILE_FLAGS = \
  ${CDEFS}
 
 CXX_COMPILE_FLAGS = \
+ -I../../INC\
  -I$(srcdir)\
  -I$(srcdir)/..\
  -I$(srcdir)/../FEI_mv/fei-base\

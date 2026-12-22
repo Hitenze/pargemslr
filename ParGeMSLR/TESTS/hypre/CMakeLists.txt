@@ -1,27 +1,6 @@
-set(pargemslr_hypre_interface_sources
-  pargemslr_hypre_interface.cpp
-  HYPRE_pargemslr.cpp)
-
 if(PARGEMSLR_ENABLE_CUDA)
-  set_source_files_properties(
-    ${pargemslr_hypre_interface_sources}
-    ij.cpp
-    PROPERTIES LANGUAGE CUDA)
+  set_source_files_properties(ij.cpp PROPERTIES LANGUAGE CUDA)
 endif()
-
-add_library(pargemslr_hypre_interface STATIC
-  ${pargemslr_hypre_interface_sources})
-add_library(ParGeMSLR::hypre_interface ALIAS pargemslr_hypre_interface)
-target_compile_features(pargemslr_hypre_interface PUBLIC cxx_std_11)
-target_compile_definitions(pargemslr_hypre_interface PRIVATE
-  NOFEI
-  HYPRE_TIMING
-  MPICH_SKIP_MPICXX)
-target_include_directories(pargemslr_hypre_interface PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>)
-target_link_libraries(pargemslr_hypre_interface PUBLIC
-  ParGeMSLR::pargemslr
-  HYPRE::HYPRE)
 
 add_executable(pargemslr_hypre_ij ij.cpp)
 target_compile_features(pargemslr_hypre_ij PRIVATE cxx_std_11)
@@ -36,12 +15,9 @@ set_target_properties(pargemslr_hypre_ij PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 
 if(PARGEMSLR_ENABLE_CUDA)
-  set_target_properties(
-    pargemslr_hypre_interface
-    pargemslr_hypre_ij
-    PROPERTIES
-      CUDA_STANDARD 11
-      CUDA_STANDARD_REQUIRED ON)
+  set_target_properties(pargemslr_hypre_ij PROPERTIES
+    CUDA_STANDARD 11
+    CUDA_STANDARD_REQUIRED ON)
 endif()
 
 if(BUILD_TESTING)

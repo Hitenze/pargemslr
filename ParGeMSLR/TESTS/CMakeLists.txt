@@ -52,7 +52,21 @@ pargemslr_add_test_executable(pargemslr_c_check interface
   interface/pargemslr_c_check.cpp)
 
 if(PARGEMSLR_ENABLE_HYPRE)
+  # reference solution for the interface tests
+  add_library(pargemslr_native_solve STATIC
+    interface/native_solve.cpp
+    parallel/io_par.cpp)
+  if(PARGEMSLR_ENABLE_CUDA)
+    set_source_files_properties(interface/native_solve.cpp PROPERTIES LANGUAGE CUDA)
+  endif()
+  target_link_libraries(pargemslr_native_solve PUBLIC ParGeMSLR::pargemslr)
+endif()
+
+if(PARGEMSLR_ENABLE_HYPRE)
   add_subdirectory(hypre)
+  pargemslr_add_test_executable(hypre_check interface interface/hypre_check.cpp)
+  target_link_libraries(hypre_check PRIVATE
+    pargemslr_native_solve ParGeMSLR::hypre_interface)
 endif()
 
 if(BUILD_TESTING)
@@ -112,6 +126,13 @@ if(BUILD_TESTING)
     pargemslr_add_mpi_test(pargemslr_c_r${ranks} ${ranks} pargemslr_c_check
       "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs"
       "${CMAKE_CURRENT_SOURCE_DIR}/hypre/inputs")
+    if(PARGEMSLR_ENABLE_HYPRE)
+      pargemslr_add_mpi_test(hypre_interface_r${ranks} ${ranks} hypre_check
+        "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs_bj_ilu")
+      pargemslr_add_mpi_test(example_hypre_r${ranks} ${ranks} example_hypre 20
+        "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs")
+    endif()
   endforeach()
 
   if(NOT PARGEMSLR_ENABLE_DEBUG_CHECKS)
