@@ -3170,7 +3170,7 @@ perm_gemslr_global:
       {
          if(A_diag.GetNumRowsLocal() > 0)
          {
-            A_diag_new.Setup(n_local , n_local, A_diag.GetNumRowsLocal() > 0 ? (int) (A_diag.GetNumNonzeros()*((double)n_local/A_diag.GetNumRowsLocal())) : 0, true);
+            A_diag_new.Setup(n_local , n_local, (int) (A_diag.GetNumNonzeros()*((double)n_local/A_diag.GetNumRowsLocal())), true);
          }
          else
          {

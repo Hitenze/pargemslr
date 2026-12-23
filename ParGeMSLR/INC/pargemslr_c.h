@@ -80,7 +80,7 @@ typedef struct
 int PargemslrLibraryInit(MPI_Comm comm, int nthreads);
 int PargemslrLibraryFinalize(void);
 
-/* Create a solver with the library's default options and no output. */
+/* Create a solver with the library's default options and no output, except for warnings of the library. */
 int PargemslrSolverCreate(PargemslrScalarType type, PargemslrSolver *solver);
 
 /* Free the solver, call before MPI_Finalize. *solver is set to NULL. */
