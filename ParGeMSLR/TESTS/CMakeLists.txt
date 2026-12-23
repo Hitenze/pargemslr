@@ -53,8 +53,18 @@ pargemslr_add_test_executable(parallel_gemslr_setup_check parallel
 pargemslr_add_test_executable(ilu_solve_state_check parallel
   ilu_solve_state_check.cpp)
 
+pargemslr_add_test_executable(inputs_seq_check sequential
+  inputs_check.cpp
+  sequential/io.cpp)
+pargemslr_add_test_executable(inputs_par_check parallel
+  inputs_check.cpp
+  parallel/io_par.cpp)
+
 if(PARGEMSLR_ENABLE_HYPRE)
   add_subdirectory(hypre)
+  pargemslr_add_test_executable(inputs_hypre_check hypre
+    inputs_check.cpp)
+  target_link_libraries(inputs_hypre_check PRIVATE ParGeMSLR::hypre_interface)
 endif()
 
 if(BUILD_TESTING)
@@ -113,6 +123,17 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(parallel_gemslr_block_r4 4 parallel_gemslr_block_check)
   pargemslr_add_mpi_test(parallel_gemslr_setup 2 parallel_gemslr_setup_check)
   pargemslr_add_mpi_test(ilu_solve_state 1 ilu_solve_state_check)
+
+  pargemslr_add_mpi_test(inputs_seq 1 inputs_seq_check
+    "${CMAKE_CURRENT_SOURCE_DIR}/sequential/inputs"
+    "${CMAKE_CURRENT_SOURCE_DIR}/sequential/inputs_ilut")
+  pargemslr_add_mpi_test(inputs_par 1 inputs_par_check
+    "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs"
+    "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs_bj_ilu")
+  if(PARGEMSLR_ENABLE_HYPRE)
+    pargemslr_add_mpi_test(inputs_hypre 1 inputs_hypre_check
+      "${CMAKE_CURRENT_SOURCE_DIR}/hypre/inputs")
+  endif()
 
   if(NOT PARGEMSLR_ENABLE_DEBUG_CHECKS)
     pargemslr_add_mpi_test(parallel_gemslr_release_errors 2
