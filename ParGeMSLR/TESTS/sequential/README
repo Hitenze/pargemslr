@@ -1,8 +1,7 @@
-Sample runs:
-./driver_laplacian_gemslr_seq.ex -outfile out.log
-./driver_laplacian_gemslrz_seq.ex
-./driver_gen_gemslr_seq.ex
+Sequential test drivers, started with one MPI rank. Sample runs:
 
-Supernodal ILU (see the top-level README): optional last line of the inputs file
-"<DEFAULT|AUTO|NEVER|ALWAYS> <switch droptol> <fill ratio> [fallback 1|0]", negative keeps the defaults.
-Command line: -ilu_supernodal auto|never|always -ilu_supernodal_tol <x> -ilu_supernodal_ratio <x> -ilu_supernodal_fallback 1|0
+mpirun -np 1 ./driver_laplacian_gemslr_seq.ex -outfile out.log
+mpirun -np 1 ./driver_laplacian_gemslrz_seq.ex
+mpirun -np 1 ./driver_gen_gemslr_seq.ex -fromfile inputs_ilut
+
+See docs/usage.md for the drivers and docs/options.md for the options.

@@ -1,8 +1,7 @@
-# Building with CMake
+# Building ParGeMSLR
 
-CMake is an alternative to the existing Makefile build; both paths remain
-supported. Configure from the repository root and use an out-of-source build
-directory.
+Use CMake from the repository root with a separate build directory. The
+[makefiles](#makefiles) are also supported.
 
 ## Requirements
 
@@ -18,13 +17,23 @@ directory.
 ## CPU Build
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DPARGEMSLR_ENABLE_OPENBLAS=ON \
+  -DPARGEMSLR_ENABLE_BLAS=ON
 cmake --build build --parallel
 cd build && ctest --output-on-failure
 ```
 
-The default provider is generic BLAS/LAPACK. Enable OpenMP with
-`-DPARGEMSLR_ENABLE_OPENMP=ON`. For oneAPI MKL with BLAS kernels enabled:
+- `PARGEMSLR_ENABLE_OPENBLAS` selects OpenBLAS. Without it CMake looks for the
+  generic BLAS and LAPACK.
+- `PARGEMSLR_ENABLE_BLAS` uses BLAS in the dense kernels. It is off by default,
+  and the setup is then much slower.
+- Prefer a single-threaded OpenBLAS, for example `libopenblas-serial-dev` on
+  Ubuntu. ParGeMSLR runs one MPI rank per core or its own OpenMP threads.
+- Set `CMAKE_BUILD_TYPE`. It has no default, and an empty one gives a build
+  without optimization.
+
+Enable OpenMP with `-DPARGEMSLR_ENABLE_OPENMP=ON`. For oneAPI MKL:
 
 ```bash
 cmake -S . -B build-mkl -DCMAKE_BUILD_TYPE=Release \
@@ -34,8 +43,7 @@ cmake -S . -B build-mkl -DCMAKE_BUILD_TYPE=Release \
   -DPARGEMSLR_ENABLE_OPENMP=ON
 ```
 
-Use `PARGEMSLR_ENABLE_OPENBLAS=ON` to select OpenBLAS instead. MKL and
-OpenBLAS are mutually exclusive.
+MKL and OpenBLAS are mutually exclusive.
 
 ## CUDA Build
 
@@ -90,6 +98,11 @@ their options and the install.
 
 | Option | Default | Purpose |
 | --- | --- | --- |
+| `PARGEMSLR_ENABLE_OPENBLAS` | `OFF` | Use OpenBLAS for BLAS and LAPACK. |
+| `PARGEMSLR_ENABLE_MKL` | `OFF` | Use oneAPI MKL for BLAS and LAPACK. |
+| `PARGEMSLR_ENABLE_BLAS` | `OFF` | Use BLAS in the dense kernels. |
+| `PARGEMSLR_ENABLE_OPENMP` | `OFF` | Enable OpenMP. |
+| `PARGEMSLR_ENABLE_CUDA` | `OFF` | Enable CUDA. |
 | `PARGEMSLR_ENABLE_PARMETIS` | `OFF` | Use METIS/ParMETIS instead of the built-in graph partitioner, for comparison. Needs `ParMETIS_ROOT`. |
 | `PARGEMSLR_ENABLE_HYPRE` | `OFF` | Build the hypre interface. |
 | `PARGEMSLR_ENABLE_MFEM` | `OFF` | Build the MFEM interface, needs the hypre interface and `MFEM_DIR`. |
@@ -101,3 +114,22 @@ their options and the install.
 
 Set `BUILD_TESTING=OFF` for a library-only build. Build directories and CMake
 generated files are ignored by Git.
+
+## Makefiles
+
+`ParGeMSLR/makefile.in` has the compilers, the BLAS and LAPACK paths and the
+options. Edit it or set the options on the command line, with the same values
+for the library and the drivers:
+
+```bash
+cd ParGeMSLR
+make -j USING_OPENBLAS=1 USING_BLAS=1 DEBUG_MODE=0
+cd TESTS/parallel
+make USING_OPENBLAS=1 USING_BLAS=1 DEBUG_MODE=0
+mpirun -np 2 ./driver_gen_gemslr_par.ex
+```
+
+`DEBUG_MODE` is 1 by default, with slow checks of the memory and the arguments.
+The other options are `USING_MKL`, `USING_OPENMP`, `USING_CUDA` and
+`USING_PARMETIS`. For the hypre interface see
+[`TESTS/hypre/README`](ParGeMSLR/TESTS/hypre/README).
