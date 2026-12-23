@@ -1098,7 +1098,8 @@ namespace pargemslr
    {
       T t;
       VectorDot( *this, *this, t);
-      norm = sqrt(PargemslrAbs(t));
+      /* t is real, the magnitude of a complex number would square it again */
+      norm = sqrt(PargemslrAbs(PargemslrReal(t)));
       return PARGEMSLR_SUCCESS;
    }
    template int SequentialVectorClass<float>::Norm2( float &norm) const;
@@ -1111,7 +1112,8 @@ namespace pargemslr
    {
       T t;
       VectorDot( *this, *this, t);
-      norm = sqrt(PargemslrAbs(t));
+      /* t is real, the magnitude of a complex number would square it again */
+      norm = sqrt(PargemslrAbs(PargemslrReal(t)));
       return PARGEMSLR_SUCCESS;
    }
    template int SequentialVectorClass<float>::Norm2( double &norm) const;
