@@ -56,6 +56,8 @@ pargemslr_add_test_executable(ilu_solve_state_check parallel
   ilu_solve_state_check.cpp)
 pargemslr_add_test_executable(duplicate_entries_check parallel
   duplicate_entries_check.cpp)
+pargemslr_add_test_executable(partial_ilut_check parallel
+  partial_ilut_check.cpp)
 
 pargemslr_add_test_executable(inputs_seq_check sequential
   inputs_check.cpp
@@ -130,6 +132,7 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(parallel_gemslr_setup 2 parallel_gemslr_setup_check)
   pargemslr_add_mpi_test(ilu_solve_state 1 ilu_solve_state_check)
   pargemslr_add_mpi_test(duplicate_entries 1 duplicate_entries_check)
+  pargemslr_add_mpi_test(partial_ilut 1 partial_ilut_check)
 
   pargemslr_add_mpi_test(inputs_seq 1 inputs_seq_check
     "${CMAKE_CURRENT_SOURCE_DIR}/sequential/inputs"
