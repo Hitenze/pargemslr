@@ -156,6 +156,7 @@ set(PARGEMSLR_SOURCES
   SRC/matrices/coo_matrix.cpp
   SRC/matrices/csr_matrix.cpp
   SRC/matrices/parallel_csr_matrix.cpp
+  SRC/matrices/parallel_csr_matrix_io.cpp
   SRC/matrices/dense_matrix_ops.cpp
   SRC/matrices/csr_matrix_ops.cpp
   SRC/matrices/csr_matrix_partition.cpp

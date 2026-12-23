@@ -26,6 +26,7 @@ EXTRASRC = ./SRC/utils/utils.o\
 	./SRC/matrices/coo_matrix.o\
 	./SRC/matrices/csr_matrix.o\
 	./SRC/matrices/parallel_csr_matrix.o\
+	./SRC/matrices/parallel_csr_matrix_io.o\
 	./SRC/matrices/dense_matrix_ops.o\
 	./SRC/matrices/csr_matrix_ops.o\
 	./SRC/matrices/csr_matrix_partition.o\
