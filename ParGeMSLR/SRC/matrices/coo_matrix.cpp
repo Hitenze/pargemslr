@@ -507,7 +507,8 @@ namespace pargemslr
       
       CooMatrixP2CsrMatrixPHost<0,0>( nrows, ncols, nnz, this->GetData(), this->GetJ(), this->GetI(), csrmat_out.GetData(), csrmat_out.GetJ(), csrmat_out.GetI());
       
-      return PARGEMSLR_SUCCESS;
+      /* a (row, col) pair may be given more than once */
+      return csrmat_out.SumDuplicates();
       
    }
    template int CooMatrixClass<float>::ToCsr(int location, CsrMatrixClass<float> &csrmat_out);

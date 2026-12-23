@@ -342,6 +342,7 @@ namespace pargemslr
       this->_lr_arnoldi_factor1_setup        = 3.0;
       this->_lr_arnoldi_factor2_setup        = 3.0;
       this->_lr_maxits1_setup                = 3;
+      this->_lr_block_size_setup             = 1;
       this->_lr_maxits2_setup                = 3;
       this->_lr_tol_eig1_setup               = 1e-05;
       this->_lr_tol_eig2_setup               = 1e-09;
@@ -401,6 +402,7 @@ namespace pargemslr
       this->_lr_arnoldi_factor1_setup        = 3.0;
       this->_lr_arnoldi_factor2_setup        = 3.0;
       this->_lr_maxits1_setup                = 3;
+      this->_lr_block_size_setup             = 1;
       this->_lr_maxits2_setup                = 3;
       this->_lr_tol_eig1_setup               = 1e-05;
       this->_lr_tol_eig2_setup               = 1e-09;
@@ -476,6 +478,7 @@ namespace pargemslr
       this->_lr_arnoldi_factor1_setup        = str._lr_arnoldi_factor1_setup;
       this->_lr_arnoldi_factor2_setup        = str._lr_arnoldi_factor2_setup;
       this->_lr_maxits1_setup                = str._lr_maxits1_setup;
+      this->_lr_block_size_setup             = str._lr_block_size_setup;
       this->_lr_maxits2_setup                = str._lr_maxits2_setup;
       this->_lr_tol_eig1_setup               = str._lr_tol_eig1_setup;
       this->_lr_tol_eig2_setup               = str._lr_tol_eig2_setup;
@@ -551,6 +554,7 @@ namespace pargemslr
       this->_lr_arnoldi_factor1_setup        = str._lr_arnoldi_factor1_setup;
       this->_lr_arnoldi_factor2_setup        = str._lr_arnoldi_factor2_setup;
       this->_lr_maxits1_setup                = str._lr_maxits1_setup;
+      this->_lr_block_size_setup             = str._lr_block_size_setup;
       this->_lr_maxits2_setup                = str._lr_maxits2_setup;
       this->_lr_tol_eig1_setup               = str._lr_tol_eig1_setup;
       this->_lr_tol_eig2_setup               = str._lr_tol_eig2_setup;
@@ -627,6 +631,7 @@ namespace pargemslr
       this->_lr_arnoldi_factor1_setup        = str._lr_arnoldi_factor1_setup;
       this->_lr_arnoldi_factor2_setup        = str._lr_arnoldi_factor2_setup;
       this->_lr_maxits1_setup                = str._lr_maxits1_setup;
+      this->_lr_block_size_setup             = str._lr_block_size_setup;
       this->_lr_maxits2_setup                = str._lr_maxits2_setup;
       this->_lr_tol_eig1_setup               = str._lr_tol_eig1_setup;
       this->_lr_tol_eig2_setup               = str._lr_tol_eig2_setup;
@@ -703,6 +708,7 @@ namespace pargemslr
       this->_lr_arnoldi_factor1_setup        = str._lr_arnoldi_factor1_setup;
       this->_lr_arnoldi_factor2_setup        = str._lr_arnoldi_factor2_setup;
       this->_lr_maxits1_setup                = str._lr_maxits1_setup;
+      this->_lr_block_size_setup             = str._lr_block_size_setup;
       this->_lr_maxits2_setup                = str._lr_maxits2_setup;
       this->_lr_tol_eig1_setup               = str._lr_tol_eig1_setup;
       this->_lr_tol_eig2_setup               = str._lr_tol_eig2_setup;

@@ -356,16 +356,24 @@ int read_matfile(const char *filename, int &nmats, char ***matfile, char ***vecf
    return 0;
 }
 
-/* parse the optional supernodal ILU line: "<AUTO|NEVER|ALWAYS|DEFAULT> [switch_droptol] [fill_ratio]",
- * negative numbers keep the library defaults */
-static int read_supernodal_option_line(const char *line, double *params)
+/* parse the optional supernodal ILU line: "<AUTO|NEVER|ALWAYS|DEFAULT> [switch_droptol] [fill_ratio] [fallback]",
+ * negative numbers keep the library defaults. The values end at the line number, "36." on line 36. */
+static int read_supernodal_option_line(const char *line, int linenum, double *params)
 {
-   char word[64];
-   double tol = -1.0, ratio = -1.0, fallback = -1.0;
-   int nread = sscanf(line, "%63s %lf %lf %lf", word, &tol, &ratio, &fallback);
+   char word[64], text[3][64], label[16];
+   double values[3] = {-1.0, -1.0, -1.0};
+   int nread = sscanf(line, "%63s %63s %63s %63s", word, text[0], text[1], text[2]);
    if(nread < 1)
    {
       return PARGEMSLR_SUCCESS;
+   }
+   snprintf(label, sizeof(label), "%d.", linenum);
+   for(int i = 0 ; i < nread-1 ; i ++)
+   {
+      if(!strcmp(text[i], label) || sscanf(text[i], "%lf", &values[i]) != 1)
+      {
+         break;
+      }
    }
    int option;
    if(!strcmp(word, "AUTO"))
@@ -390,12 +398,12 @@ static int read_supernodal_option_line(const char *line, double *params)
    }
    params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_GLOBAL] = option;
    params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_LOCAL] = option;
-   params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_GLOBAL] = nread >= 2 ? tol : -1.0;
-   params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_LOCAL] = nread >= 2 ? tol : -1.0;
-   params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_GLOBAL] = nread >= 3 ? ratio : -1.0;
-   params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_LOCAL] = nread >= 3 ? ratio : -1.0;
-   params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_GLOBAL] = nread >= 4 ? fallback : -1.0;
-   params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_LOCAL] = nread >= 4 ? fallback : -1.0;
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_GLOBAL] = values[0];
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_LOCAL] = values[0];
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_GLOBAL] = values[1];
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_LOCAL] = values[1];
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_GLOBAL] = values[2];
+   params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_LOCAL] = values[2];
    return PARGEMSLR_SUCCESS;
 }
 
@@ -856,7 +864,7 @@ int read_inputs_from_file(const char *filename, double *params)
          case 36:
          {
             /* optional, older inputs files stop before this line */
-            if(read_supernodal_option_line(line, params) != PARGEMSLR_SUCCESS)
+            if(read_supernodal_option_line(line, linenum, params) != PARGEMSLR_SUCCESS)
             {
                PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum);
                fclose(f);
@@ -892,6 +900,12 @@ int read_inputs(double *input, int argc, char **argv)
    if( PargemslrReadInputArg("maxits", 1, &iint, argc, argv) )
    {
       input[PARGEMSLR_IO_SOLVER_MAXITS] = iint;
+   }
+
+   /* block size of the low-rank setup, 1 for the single-vector versions */
+   if( PargemslrReadInputArg("lr_block_size", 1, &iint, argc, argv) )
+   {
+      input[PARGEMSLR_IO_LR_BLOCK_SIZE] = iint;
    }
 
    /* supernodal ILU options, see IluSupernodalOptionEnum */

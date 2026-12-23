@@ -132,6 +132,16 @@ For questions/feedback send e-mail to Yousef Saad [saad@umn.edu] or Tianshi Xu [
 
 AI tools may be used to assist with code modernization, review, testing, and documentation. Project contributors are responsible for reviewing, validating, and maintaining all accepted changes.
 
+**LOW-RANK SETUP WITH BLOCKS OF VECTORS**
+
+ * By default the low-rank setup applies EB^{-1}FC^{-1} to one vector at a time. With a block size p > 1 the parallel GeMSLR applies it to p vectors at a time, so the triangular solves run with several right-hand sides. 8 is a good first choice. The computed low-rank space, and so the iteration count, can differ from the default.
+ * C++: `ParallelGemslrClass::SetLowRankBlockSize(p)`; parameter array: `PARGEMSLR_IO_LR_BLOCK_SIZE`; command line of the parallel drivers: `-lr_block_size p`. 0 or 1 keeps the default. Levels with too few unknowns use the single-vector code; the sequential GeMSLR ignores the option.
+ * TR is a block thick-restart Arnoldi (Krylov-Schur), STD a block Arnoldi without restarts, SUB a subspace iteration with block products. Prefer TR for nonsymmetric problems: STD keeps eigenvalues that did not converge.
+ * References:
+   - G. W. Stewart, A Krylov-Schur algorithm for large eigenproblems, SIAM J. Matrix Anal. Appl., 23(3):601-614, 2001.
+   - Y. Zhou and Y. Saad, Block Krylov-Schur method for large symmetric eigenvalue problems, Numer. Algorithms, 47(4):341-359, 2008.
+   - N. Halko, P. G. Martinsson and J. A. Tropp, Finding structure with randomness: probabilistic algorithms for constructing approximate matrix decompositions, SIAM Review, 53(2):217-288, 2011.
+
 **ILU OPTIONS (SUPERNODAL ILU)**
 
  * ILUT (for the B blocks and the ILU preconditioner) has two implementations: the row-based ILUT and a supernodal ILU (nested dissection, dense BLAS kernels on supernodes). The supernodal one is much faster at small droptol but does not respect lfil.

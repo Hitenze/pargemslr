@@ -44,10 +44,24 @@ pargemslr_add_test_executable(parallel_vector_setup_check parallel
   parallel_vector_setup_check.cpp)
 pargemslr_add_test_executable(parallel_matrix_ops_check parallel
   parallel_matrix_ops_check.cpp)
+pargemslr_add_test_executable(ilu_multi_rhs_check parallel
+  ilu_multi_rhs_check.cpp)
+pargemslr_add_test_executable(parallel_gemslr_block_check parallel
+  parallel_gemslr_block_check.cpp)
 pargemslr_add_test_executable(parallel_gemslr_setup_check parallel
   parallel_gemslr_setup_check.cpp)
 pargemslr_add_test_executable(ilu_solve_state_check parallel
   ilu_solve_state_check.cpp)
+pargemslr_add_test_executable(duplicate_entries_check parallel
+  duplicate_entries_check.cpp)
+
+pargemslr_add_test_executable(inputs_seq_check sequential
+  inputs_check.cpp
+  sequential/io.cpp)
+pargemslr_add_test_executable(inputs_par_check parallel
+  inputs_check.cpp
+  parallel/io_par.cpp)
+
 pargemslr_add_test_executable(pargemslr_c_check interface
   interface/pargemslr_c_check.cpp)
 
@@ -67,6 +81,9 @@ if(PARGEMSLR_ENABLE_HYPRE)
   pargemslr_add_test_executable(hypre_check interface interface/hypre_check.cpp)
   target_link_libraries(hypre_check PRIVATE
     pargemslr_native_solve ParGeMSLR::hypre_interface)
+  pargemslr_add_test_executable(inputs_hypre_check hypre
+    inputs_check.cpp)
+  target_link_libraries(inputs_hypre_check PRIVATE ParGeMSLR::hypre_interface)
 endif()
 
 if(PARGEMSLR_ENABLE_MFEM)
@@ -135,8 +152,24 @@ if(BUILD_TESTING)
 
   pargemslr_add_mpi_test(parallel_vector_setup 2 parallel_vector_setup_check)
   pargemslr_add_mpi_test(parallel_matrix_ops 2 parallel_matrix_ops_check)
+  pargemslr_add_mpi_test(ilu_multi_rhs 1 ilu_multi_rhs_check)
+  pargemslr_add_mpi_test(parallel_gemslr_block_r1 1 parallel_gemslr_block_check)
+  pargemslr_add_mpi_test(parallel_gemslr_block_r4 4 parallel_gemslr_block_check)
   pargemslr_add_mpi_test(parallel_gemslr_setup 2 parallel_gemslr_setup_check)
   pargemslr_add_mpi_test(ilu_solve_state 1 ilu_solve_state_check)
+  pargemslr_add_mpi_test(duplicate_entries 1 duplicate_entries_check)
+
+  pargemslr_add_mpi_test(inputs_seq 1 inputs_seq_check
+    "${CMAKE_CURRENT_SOURCE_DIR}/sequential/inputs"
+    "${CMAKE_CURRENT_SOURCE_DIR}/sequential/inputs_ilut")
+  pargemslr_add_mpi_test(inputs_par 1 inputs_par_check
+    "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs"
+    "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs_bj_ilu")
+  if(PARGEMSLR_ENABLE_HYPRE)
+    pargemslr_add_mpi_test(inputs_hypre 1 inputs_hypre_check
+      "${CMAKE_CURRENT_SOURCE_DIR}/hypre/inputs")
+  endif()
+
   foreach(ranks IN ITEMS 1 2 4)
     pargemslr_add_mpi_test(pargemslr_c_r${ranks} ${ranks} pargemslr_c_check
       "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs"
