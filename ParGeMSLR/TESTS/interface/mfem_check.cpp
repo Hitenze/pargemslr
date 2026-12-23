@@ -134,6 +134,25 @@ static void TestErrors()
    precond.SetOption("no_such_option", "1");
    Check(strstr(HYPRE_GEMSLRGetErrorMessage(precond), "no_such_option") != NULL, "error message");
    Check(HYPRE_GetError() == 0, "the hypre error flag is cleared");
+
+   /* an error of another hypre solver, any error here ends the program */
+   TestMatrix<Scalar> A = Convection<Scalar>(MPI_COMM_WORLD, 6, 6, 6, 0.1, false);
+   HypreParMatrix    *mat = CreateMatrix(A);
+   Vector             b(A.nloc), x(A.nloc);
+   HypreGMRES         gmres(*mat);
+   gmres.SetTol(1e-14);
+   gmres.SetMaxIter(1);
+   b = 1.0;
+   x = 0.0;
+   gmres.Mult(b, x);
+   Check(HYPRE_GetError() != 0, "the hypre error flag is set");
+   pargemslr::MfemPreconditioner precond2(*mat);
+   gmres.Mult(b, x);
+   precond2.SetOption("ilu_droptol", 1e-2);
+   precond2.Mult(b, x);
+   gmres.Mult(b, x);
+   Check(precond2.GetFill() > 0.0, "after the error of another solver");
+   delete mat;
 }
 
 int main(int argc, char **argv)

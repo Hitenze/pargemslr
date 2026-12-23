@@ -31,6 +31,7 @@ namespace pargemslr
       /** Set an option, for example ("ilu_droptol", "1e-3"). pargemslr_c.h lists the options. */
       void SetOption(const char *name, const char *value)
       {
+         HYPRE_ClearAllErrors();
          this->Check(HYPRE_GEMSLRSetOption(this->_solver, name, value));
          this->setup_called = 0;
       }
@@ -45,6 +46,7 @@ namespace pargemslr
       /** Set the options in a file, in the format of TESTS/parallel/inputs. */
       void SetOptionsFromFile(const char *filename)
       {
+         HYPRE_ClearAllErrors();
          this->Check(HYPRE_GEMSLRSetOptionsFromFile(this->_solver, filename));
          this->setup_called = 0;
       }
@@ -71,6 +73,7 @@ namespace pargemslr
       double GetFill() const
       {
          HYPRE_Real nnz_ilu = 0, nnz_lowrank = 0;
+         HYPRE_ClearAllErrors();
          this->Check(HYPRE_GEMSLRGetNumNonzeros(this->_solver, &nnz_ilu, &nnz_lowrank));
          return (double)(nnz_ilu + nnz_lowrank) / (double)this->A->NNZ();
       }
@@ -88,10 +91,12 @@ namespace pargemslr
 
       void Create()
       {
+         HYPRE_ClearAllErrors();
          this->Check(HYPRE_GEMSLRCreateDefault(&this->_solver));
       }
 
-      /* follows the error mode of the base class */
+      /* Follows the error mode of the base class. The caller clears the hypre error flag first: it can still have
+       * the error of another solver, for example one that did not converge. */
       void Check(HYPRE_Int err) const
       {
          HYPRE_ClearAllErrors();
