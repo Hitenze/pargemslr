@@ -136,7 +136,7 @@ static int CheckType(const char *type, double tol)
 {
    int nfail = 0;
    const int n = 40;
-   for(int nB : {0, 1, 25, 39})
+   for(int nB : {0, 1, 25, 39, 40})
    {
       for(int shift = 0; shift < 3; shift++)
       {

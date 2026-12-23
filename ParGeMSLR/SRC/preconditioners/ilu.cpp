@@ -3715,6 +3715,7 @@ namespace pargemslr
          {
             /* Everything is in U */
             u_end[ii] = ctrU;
+            ctrUB = ctrU;
          }
       }/* end of ii loop from 0 to nLU-1 */
 
