@@ -36,7 +36,8 @@ cmake --install build --prefix <prefix>
 
 ## Options
 
-The options have the same names in all interfaces, those of the `inputs` file. `PargemslrOptionGetDescription` and
+The options have the same names in all interfaces, those of the `inputs` file and `lr_block_size` (the block size of the
+low-rank setup, see the top-level README). `PargemslrOptionGetDescription` and
 the `-help` of PETSc list them.
 
 | Interface | Set an option | Read a file |

@@ -83,6 +83,9 @@ static const Setting kNdSupernodal[] = {{"global_precond", "GEMSLR"}, {"use_glob
                                    {"nlev_global", "3"}, {"ncomp_global", "4"}, {"lr_rank1", "8"}, {"lr_rank2", "4"},
                                    {"ilu_droptol", "1e-6"}, {"ilu_supernodal", "ALWAYS"}, {"gs_option", "1"}, {NULL, NULL}};
 
+static const Setting kGemslrBlock[] = {{"global_precond", "GEMSLR"}, {"use_global_partition", "1"}, {"nlev_global", "3"},
+                                   {"ncomp_global", "8"}, {"lr_rank1", "8"}, {"lr_rank2", "8"}, {"lr_block_size", "4"}, {NULL, NULL}};
+
 /* the C++ classes, called like in the parallel drivers */
 template <typename T>
 static std::vector<T> NativeApply(const TestMatrix<T> &A, const Setting *settings, const std::vector<T> &b_in)
@@ -108,6 +111,7 @@ static std::vector<T> NativeApply(const TestMatrix<T> &A, const Setting *setting
       else if(name == "gs_option")      params[PARGEMSLR_IO_ADVANCED_GRAM_SCHMIDT] = number;
       else if(name == "lr_rank1")       { BOTH(PARGEMSLR_IO_LR_RANK1); }
       else if(name == "lr_rank2")       { BOTH(PARGEMSLR_IO_LR_RANK2); }
+      else if(name == "lr_block_size")  params[PARGEMSLR_IO_LR_BLOCK_SIZE] = number;
       else if(name == "ilu_lfil")       { BOTH(PARGEMSLR_IO_ILU_LFIL_B); BOTH(PARGEMSLR_IO_ILU_LFIL_C); }
       else if(name == "ilu_droptol")
       {
@@ -172,7 +176,8 @@ static void TestSameAsNative(MPI_Comm comm, const char *type)
 {
    struct { const char *name; const Setting *settings; } cases[] = {
       {"BJ", kBj}, {"BJ-ILUK", kBjIluk}, {"GEMSLR", kGemslr}, {"GEMSLR-local", kGemslrLocal},
-      {"ESCHUR", kEschur}, {"ND-supernodal", kNdSupernodal}};
+      {"ESCHUR", kEschur}, {"ND-supernodal", kNdSupernodal},
+      {"GEMSLR-block", kGemslrBlock}};
 
    TestMatrix<T> A = Convection<T>(comm, 12, 11, 10, 0.2, false);
    TestMatrix<T> R = Reversed(A);
@@ -460,7 +465,8 @@ static void TestOptions(MPI_Comm comm, const char *inputs_parallel, const char *
          {"nlev_global", "5"}, {"nlev_local", "2"}, {"ncomp_global", "32"}, {"global_partition_option", "RKWAY"},
          {"ilu_droptol_c", "0.001"}, {"ilu_max_row_nnz_c", "200"}, {"ilu_lfil_c", "2"}, {"ilu_perm_option", "RCM"},
          {"lr_rank1", "32"}, {"lr_rank_a", "0"}, {"lr_tol_eig2", "0.001"}, {"lr_maxits2", "10"}, {"lr_maxits_a", "10"},
-         {"inner_iter_tol", "1e-12"}, {"global_solve", "LU"}, {"print_level", "1"}, {"ilu_supernodal", "DEFAULT"}};
+         {"inner_iter_tol", "1e-12"}, {"global_solve", "LU"}, {"print_level", "1"}, {"ilu_supernodal", "DEFAULT"},
+         {"ilu_supernodal_fallback", "-1"}};
       Check(!PargemslrSolverSetOptionsFromFile(solver, inputs_parallel), "TESTS/parallel/inputs", comm);
       for(size_t i = 0 ; i < sizeof(expected)/sizeof(expected[0]) ; i ++)
       {

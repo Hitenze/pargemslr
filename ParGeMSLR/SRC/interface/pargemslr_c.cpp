@@ -171,6 +171,8 @@ namespace
          {SLOT(LR_ARNOLDI_FACTORA), -1}, "Arnoldi steps over rank for the whole matrix"},
       {"lr_maxits_a", kOptionInt, 0, NULL, ">= 0",
          {SLOT(LR_MAXITSA), -1}, "maximum restarts for the whole matrix"},
+      {"lr_block_size", kOptionInt, 0, NULL, ">= 0",
+         {SLOT(LR_BLOCK_SIZE), -1}, "block size of the low-rank setup, 0 or 1: one vector at a time"},
       {"inner_iteration", kOptionEnum, 0, kBoolValues, "0, 1",
          {SLOT(SCHUR_ENABLE), -1}, "solve the top level Schur complement with FGMRES (needs a flexible outer solver)"},
       {"inner_iter_tol", kOptionReal, 0, NULL, ">= 0",
