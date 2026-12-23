@@ -145,6 +145,7 @@ set(PARGEMSLR_SOURCES
   SRC/utils/mmio.cpp
   SRC/utils/graph_partition.cpp
   SRC/utils/fill_ordering.cpp
+  SRC/utils/column_matching.cpp
   SRC/vectors/vector.cpp
   SRC/vectors/sequential_vector.cpp
   SRC/vectors/int_vector.cpp
@@ -166,6 +167,7 @@ set(PARGEMSLR_SOURCES
   SRC/preconditioners/ilu.cpp
   SRC/preconditioners/ilu_multi_rhs.cpp
   SRC/preconditioners/parallel_gemslr_block.cpp
+  SRC/preconditioners/parallel_matching.cpp
   SRC/preconditioners/ilu_supernodal.cpp
   SRC/preconditioners/gemslr.cpp
   SRC/preconditioners/block_jacobi.cpp

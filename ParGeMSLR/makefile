@@ -15,6 +15,7 @@ EXTRASRC = ./SRC/utils/utils.o\
 	./SRC/utils/mmio.o\
 	./SRC/utils/graph_partition.o\
 	./SRC/utils/fill_ordering.o\
+	./SRC/utils/column_matching.o\
 	./SRC/vectors/vector.o\
 	./SRC/vectors/sequential_vector.o\
 	./SRC/vectors/int_vector.o\
@@ -36,6 +37,7 @@ EXTRASRC = ./SRC/utils/utils.o\
 	./SRC/preconditioners/ilu.o\
 	./SRC/preconditioners/ilu_multi_rhs.o\
 	./SRC/preconditioners/parallel_gemslr_block.o\
+	./SRC/preconditioners/parallel_matching.o\
 	./SRC/preconditioners/ilu_supernodal.o\
 	./SRC/preconditioners/gemslr.o\
 	./SRC/preconditioners/block_jacobi.o\

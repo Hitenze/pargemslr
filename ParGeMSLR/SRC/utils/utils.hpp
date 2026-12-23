@@ -321,6 +321,8 @@
 #define PARGEMSLR_IO_ADVANCED_GRAM_SCHMIDT            144
 /* the diagonal shift for the modified ILU, not in use now */
 #define PARGEMSLR_IO_ADVANCED_DIAG_SHIFT_MODIFIED     145
+/* column matching in the parallel GeMSLR, see MatchingOptionEnum. 0: off; 1: permute; 2: permute and scale */
+#define PARGEMSLR_IO_ADVANCED_MATCHING                146
 
 /*----------- general options */
 

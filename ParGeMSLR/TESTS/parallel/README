@@ -10,6 +10,9 @@ mpirun -np 2 ./driver_gen_gemslrz_par.ex -fromfile inputs_bj_ilu -outfile out.lo
 Block size of the low-rank setup (see the top-level README), 1 by default:
 mpirun -np 2 ./driver_laplacian_gemslr_par.ex -lr_block_size 8
 
+Permute large entries to the diagonal first (1), and also scale (2), off (0) by default:
+mpirun -np 2 ./driver_gen_gemslr_par.ex -matching 2
+
 Supernodal ILU (see the top-level README): optional last line of the inputs file
 "<DEFAULT|AUTO|NEVER|ALWAYS> <switch droptol> <fill ratio> [fallback 1|0]", negative keeps the defaults.
 Command line: -ilu_supernodal auto|never|always -ilu_supernodal_tol <x> -ilu_supernodal_ratio <x> -ilu_supernodal_fallback 1|0

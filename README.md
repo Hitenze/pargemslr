@@ -142,6 +142,19 @@ AI tools may be used to assist with code modernization, review, testing, and doc
    - Y. Zhou and Y. Saad, Block Krylov-Schur method for large symmetric eigenvalue problems, Numer. Algorithms, 47(4):341-359, 2008.
    - N. Halko, P. G. Martinsson and J. A. Tropp, Finding structure with randomness: probabilistic algorithms for constructing approximate matrix decompositions, SIAM Review, 53(2):217-288, 2011.
 
+**COLUMN MATCHING (LARGE ENTRIES ON THE DIAGONAL)**
+
+ * The ILUs do not pivot, so matrices with zero or tiny diagonal entries (circuits, chemical processes, LP bases) can break them. The parallel GeMSLR, with any global preconditioner option, can first permute the columns of the whole matrix so that the product of the diagonal entries is as large as possible. Off by default.
+ * C++: `ParallelGemslrClass::SetMatchingOption(kMatchingNo | kMatchingPermute | kMatchingScale)`; parameter array: `PARGEMSLR_IO_ADVANCED_MATCHING`; command line of the parallel drivers: `-matching 0|1|2`. Try 2 first: it also scales the rows and columns by powers of 2, so that the diagonal is about 1 and no entry is larger than about 1.
+ * Zero-diagonal blocks (Stokes, mixed methods, KKT) usually gain a lot with GeMSLR. Keep it off if the diagonal is already good, and use 1 rather than 2 for symmetric positive definite problems with large jumps in the coefficients, where the scaling can cost many iterations. Matrices without a full matching (structurally singular) can get worse, and so can such zero-diagonal blocks with BJ or ESCHUR on more than one process, where GeMSLR is the better choice.
+ * Rank 0 computes the matching and needs the pattern and the absolute values of the whole matrix. Not available in CUDA builds, and not used by the sequential GeMSLR.
+ * `MaxProductMatchingHost` (SRC/utils/column_matching.cpp) is our own implementation, written from the papers below; no HSL (MC64), SuperLU or SuiteSparse code was used.
+ * References:
+   - I. S. Duff and J. Koster, On algorithms for permuting large entries to the diagonal of a sparse matrix, SIAM J. Matrix Anal. Appl., 22(4):973-996, 2001.
+   - I. S. Duff and J. Koster, The design and use of algorithms for permuting large entries to the diagonal of sparse matrices, SIAM J. Matrix Anal. Appl., 20(4):889-901, 1999.
+   - R. Jonker and A. Volgenant, A shortest augmenting path algorithm for dense and sparse linear assignment problems, Computing, 38:325-340, 1987.
+   - X. S. Li and J. W. Demmel, SuperLU_DIST: a scalable distributed-memory sparse direct solver for unsymmetric linear systems, ACM Trans. Math. Softw., 29(2):110-140, 2003. (matching on one process before a parallel factorization)
+
 **ILU OPTIONS (SUPERNODAL ILU)**
 
  * ILUT (for the B blocks and the ILU preconditioner) has two implementations: the row-based ILUT and a supernodal ILU (nested dissection, dense BLAS kernels on supernodes). The supernodal one is much faster at small droptol but does not respect lfil.
