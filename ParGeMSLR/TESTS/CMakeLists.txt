@@ -60,6 +60,8 @@ pargemslr_add_test_executable(duplicate_entries_check parallel
   duplicate_entries_check.cpp)
 pargemslr_add_test_executable(distributed_csr_check parallel
   distributed_csr_check.cpp)
+pargemslr_add_test_executable(parallel_mm_reader_check parallel
+  parallel_mm_reader_check.cpp)
 pargemslr_add_test_executable(partial_ilut_check parallel
   partial_ilut_check.cpp)
 
@@ -140,6 +142,8 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(duplicate_entries 1 duplicate_entries_check)
   pargemslr_add_mpi_test(distributed_csr_r1 1 distributed_csr_check)
   pargemslr_add_mpi_test(distributed_csr_r4 4 distributed_csr_check)
+  pargemslr_add_mpi_test(parallel_mm_reader_r1 1 parallel_mm_reader_check)
+  pargemslr_add_mpi_test(parallel_mm_reader_r4 4 parallel_mm_reader_check)
   pargemslr_add_mpi_test(partial_ilut 1 partial_ilut_check)
 
   pargemslr_add_mpi_test(inputs_seq 1 inputs_seq_check

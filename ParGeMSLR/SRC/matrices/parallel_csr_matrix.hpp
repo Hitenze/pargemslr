@@ -879,6 +879,20 @@ namespace pargemslr
       int            ReadFromSingleMMFile(const char *matfile, int idxin, parallel_log &parlog);
       
       /**
+       * @brief   Read a matrix market file in parallel, every MPI rank reads a part of the file. Host memory only.
+       * @details Read a matrix market file in parallel, every MPI rank reads a part of the file. Host memory only. \n
+       *          The matrix and its partition are the same as with ReadFromSingleMMFile, but no MPI rank holds the whole matrix. \n
+       *          Sizes can be larger than int, only the local sizes must fit in int.
+       * @note    Collective, the file must be visible to all MPI ranks, one entry on each line.
+       * @note    With an error, all MPI ranks return an error and the matrix is not changed.
+       * @param   [in]    matfile The file.
+       * @param   [in]    idxin The index base of the input file. 0-based or 1-based.
+       * @param   [in]    parlog The parallel_log data structure.
+       * @return     Return error message.
+       */
+      int            ReadFromSingleMMFileParallel(const char *matfile, int idxin, parallel_log &parlog);
+      
+      /**
        * @brief   Setup the matrix from a distributed CSR matrix, each MPI rank gives its own rows. Host memory only.
        * @details Setup the matrix from a distributed CSR matrix, each MPI rank gives its own rows. Host memory only. \n
        *          The columns use the same partition as the rows. Repeated entries are added up. The input is copied.
