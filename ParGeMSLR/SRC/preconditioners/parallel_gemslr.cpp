@@ -949,17 +949,13 @@ namespace pargemslr
    template precond_gemslr_csr_par_complexd::~ParallelGemslrClass();
    
    template <class MatrixType, class VectorType, typename DataType>
-   int ParallelGemslrClass<MatrixType, VectorType, DataType>::Clear()
+   int ParallelGemslrClass<MatrixType, VectorType, DataType>::ClearSetup()
    {
-      SolverClass<MatrixType, VectorType, DataType>::Clear();
-      this->_print_option = 1;
-      
       int i;
       
-      for(i = 0 ; i < this->_nlev_used ; i ++)
+      for(i = 0 ; i < (int)this->_levs_v.size() ; i ++)
       {
          this->_levs_v[i].Clear();
-         this->_dom_ptr_v2[i].Clear();
       }
       
       if(this->_lev_A.size() > 0)
@@ -968,13 +964,36 @@ namespace pargemslr
       }
       
       this->_lev_ptr_v.Clear();
-      std::vector<IntVectorClass<int> >().swap(_dom_ptr_v2); 
+      std::vector<IntVectorClass<int> >().swap(this->_dom_ptr_v2); 
       std::vector<ParallelGemslrLevelClass< MatrixType, VectorType, DataType> >().swap(this->_levs_v); 
       std::vector<ParallelGemslrLevelClass< MatrixType, VectorType, DataType> >().swap(this->_lev_A); 
+      
+      this->_pperm.Clear();
+      this->_qperm.Clear();
+      
+      this->_inner_iters_matrix.Clear();
+      this->_inner_iters_precond.Clear();
+      this->_inner_iters_solver.Clear();
       
       this->_n                                  = 0;
       this->_nlev_max                           = 0;
       this->_nlev_used                          = 0;
+      
+      return PARGEMSLR_SUCCESS;
+   }
+   template int precond_gemslr_csr_par_float::ClearSetup();
+   template int precond_gemslr_csr_par_double::ClearSetup();
+   template int precond_gemslr_csr_par_complexs::ClearSetup();
+   template int precond_gemslr_csr_par_complexd::ClearSetup();
+   
+   template <class MatrixType, class VectorType, typename DataType>
+   int ParallelGemslrClass<MatrixType, VectorType, DataType>::Clear()
+   {
+      SolverClass<MatrixType, VectorType, DataType>::Clear();
+      this->_print_option = 1;
+      
+      this->ClearSetup();
+      
       this->_location                           = kMemoryHost;
       
       this->_gemslr_setups.SetDefault();
@@ -983,10 +1002,6 @@ namespace pargemslr
       this->_global_precond_option_effective = kGemslrGlobalPrecondBJ;
       this->_global_partition_setup_requested = false;
       this->_matching.Clear();
-      
-      this->_inner_iters_matrix.Clear();
-      this->_inner_iters_precond.Clear();
-      this->_inner_iters_solver.Clear();
       
       return PARGEMSLR_SUCCESS;
       
@@ -1326,6 +1341,9 @@ namespace pargemslr
          PARGEMSLR_ERROR("Call GeMSLR setup without matrix.");
          return PARGEMSLR_ERROR_INVALED_PARAM;
       }
+      
+      /* free what is left of the last setup */
+      this->ClearSetup();
       
       int np, myid;
       MPI_Comm comm;

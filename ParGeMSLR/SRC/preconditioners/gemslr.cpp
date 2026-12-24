@@ -705,22 +705,18 @@ namespace pargemslr
    template precond_gemslr_csr_seq_complexd::~GemslrClass();
    
    template <class MatrixType, class VectorType, typename DataType>
-   int GemslrClass<MatrixType, VectorType, DataType>::Clear()
+   int GemslrClass<MatrixType, VectorType, DataType>::ClearSetup()
    {
-      SolverClass<MatrixType, VectorType, DataType>::Clear();
-      this->_print_option = 1;
-      
       int i;
       
-      for(i = 0 ; i < this->_nlev_used ; i ++)
+      for(i = 0 ; i < (int)this->_levs_v.size() ; i ++)
       {
          this->_levs_v[i].Clear();
-         this->_dom_ptr_v2[i].Clear();
       }
       
       this->_lev_ptr_v.Clear();
-      std::vector<IntVectorClass<int> >().swap(_dom_ptr_v2);      
-      std::vector<GemslrLevelClass< MatrixType, VectorType, DataType> >().swap(_levs_v);      
+      std::vector<IntVectorClass<int> >().swap(this->_dom_ptr_v2); 
+      std::vector<GemslrLevelClass< MatrixType, VectorType, DataType> >().swap(this->_levs_v); 
       
       this->_x_temp.Clear();
       this->_rhs_temp.Clear();
@@ -734,6 +730,22 @@ namespace pargemslr
       this->_n                                  = 0;
       this->_nlev_max                           = 0;
       this->_nlev_used                          = 0;
+      
+      return PARGEMSLR_SUCCESS;
+   }
+   template int precond_gemslr_csr_seq_float::ClearSetup();
+   template int precond_gemslr_csr_seq_double::ClearSetup();
+   template int precond_gemslr_csr_seq_complexs::ClearSetup();
+   template int precond_gemslr_csr_seq_complexd::ClearSetup();
+   
+   template <class MatrixType, class VectorType, typename DataType>
+   int GemslrClass<MatrixType, VectorType, DataType>::Clear()
+   {
+      SolverClass<MatrixType, VectorType, DataType>::Clear();
+      this->_print_option = 1;
+      
+      this->ClearSetup();
+      
       this->_location                           = kMemoryHost;
       
       return PARGEMSLR_SUCCESS;
@@ -759,6 +771,9 @@ namespace pargemslr
          PARGEMSLR_ERROR("Call GeMSLR setup without matrix.");
          return PARGEMSLR_ERROR_INVALED_PARAM;
       }
+      
+      /* free what is left of the last setup */
+      this->ClearSetup();
       
       int location = this->_matrix->GetDataLocation();
       if(location == kMemoryDevice)

@@ -1821,6 +1821,13 @@ namespace pargemslr
        * @return     Return error message.
        */
       int UpdateSelfPointers();
+      
+      /**
+       * @brief   Free the levels and the inner solver of the last setup, keep the options.
+       * @details Free the levels and the inner solver of the last setup, keep the options.
+       * @return     Return error message.
+       */
+      int ClearSetup();
 
 	public:
       
