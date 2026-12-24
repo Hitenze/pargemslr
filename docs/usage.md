@@ -67,6 +67,7 @@ the real and imaginary parts of `s ax ay az`.
 | `-writesol <name>` | write the solution, one file per problem and rank, one value per line |
 | `-tol`, `-maxits`, `-kdim` | stopping tolerance, maximum iterations and restart length of FGMRES |
 | `-lr_block_size`, `-ilu_supernodal`, `-ilu_supernodal_tol`, `-ilu_supernodal_ratio`, `-ilu_supernodal_fallback` | see [Options](options.md) |
+| `-matching` | put large entries on the diagonal first, parallel drivers only, see [Options](options.md#column-matching) |
 | `-solone`, `-solrand` | right-hand side from a solution of ones (default) or a random one |
 | `-rhsone`, `-rhsrand` | right-hand side of ones, or a random one |
 | `-initzero`, `-initone`, `-initrand` | initial guess, zero by default |
@@ -199,9 +200,6 @@ error 0, 5 iterations, relative residual 8.05e-09
   has both, and the table below has the entries to set first.
 - `PargemslrInit` calls `MPI_Init`. In a program that has already done so, use
   `PargemslrInitMpi(MPI_COMM_WORLD)` and `PargemslrFinalizeMpi()`.
-- To pass a matrix that is already distributed, see `ParallelCsrMatrixClass::Setup` and
-  [`native_solve.cpp`](../ParGeMSLR/TESTS/interface/native_solve.cpp), or use the
-  [C interface](../ParGeMSLR/INC/pargemslr_c.h).
 - The classes must be destroyed before `PargemslrFinalize`.
 
 | Option | Entry of the parameter array | Value in `inputs` |
@@ -214,7 +212,41 @@ error 0, 5 iterations, relative residual 8.05e-09
 | `ilu_max_row_nnz_b` | `PARGEMSLR_IO_ILU_ROWNNZ_B_GLOBAL` | `200` |
 | `lr_rank1`, `lr_rank2` | `PARGEMSLR_IO_LR_RANK1_GLOBAL`, `PARGEMSLR_IO_LR_RANK2_GLOBAL` | `32`, `32` |
 | `lr_block_size` | `PARGEMSLR_IO_LR_BLOCK_SIZE` | |
+| `matching` | `PARGEMSLR_IO_ADVANCED_MATCHING` | |
 | `maxits` | `PARGEMSLR_IO_SOLVER_MAXITS` | `500` |
 
 The entries that end with `_LOCAL` are for the local GeMSLR. The table at the top of
 [`pargemslr_c.cpp`](../ParGeMSLR/SRC/interface/pargemslr_c.cpp) has the entries of all options.
+
+### Large and distributed matrices
+
+`ReadFromSingleMMFile` reads the whole file on rank 0. Two other functions of
+`ParallelCsrMatrixClass` avoid that. They give the same kind of matrix, so the rest of the program
+stays as it is.
+
+**Read a Matrix Market file in parallel.** Every rank reads a part of the file:
+
+```cpp
+int err = A.ReadFromSingleMMFileParallel(argv[1], 1, comm);
+```
+
+All ranks must see the file. It is stricter than `ReadFromSingleMMFile`: one entry on each line, and
+as many entries as the size line says. With one rank it needs about a quarter more memory than
+`ReadFromSingleMMFile`. The drivers do not use it.
+
+**Give the local rows in CSR format.** Each rank has a block of consecutive rows:
+
+```cpp
+// rank r has the rows row_starts[r], ..., row_starts[r+1]-1, row_starts has np+1 entries
+// ptr: local row pointer, cols: global column numbers, vals: values
+long int *row_starts, *ptr, *cols;
+double   *vals;
+int err = A.ReadFromDistributedCSR(row_starts, 0, ptr, cols, vals, comm);   // 0: indices start from 0
+```
+
+The arrays are copied, and repeated entries are added up. A second version with the column partition
+after `row_starts` is for rectangular matrices.
+
+Both return the same error on all ranks and leave the matrix as it was. They use the host memory
+only. The [C interface](../ParGeMSLR/INC/pargemslr_c.h) takes local rows too, already split into a
+diagonal and an off-diagonal block.

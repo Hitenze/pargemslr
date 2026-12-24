@@ -91,7 +91,8 @@ AIJ matrices are used directly, other types are converted to AIJ. Real and compl
 ## Errors and limits
 
 - The setup returns the same error on all ranks: invalid matrix (duplicate entries, empty row, Inf or NaN), or a
-  preconditioner with Inf or NaN. The last one is found with one extra solve at the end of the setup.
+  preconditioner with Inf or NaN. The last one is found with one extra solve at the end of the setup. The option
+  [`matching`](../../docs/options.md#column-matching) often helps then.
 - The setup uses a fixed random seed. The same matrix, options and ranks give the same preconditioner.
 - Different solvers can use different communicators, also on a part of the ranks.
 - A new setup starts from scratch, it does not reuse the partition of an earlier matrix with the same pattern.

@@ -83,7 +83,12 @@ block products [5].
   [Options](options.md#supernodal-ilu) says when it is used.
 
 None of them pivots for stability. Zeros or very small entries on the diagonal can give a poor
-preconditioner, or one with Inf or NaN.
+preconditioner, or one with Inf or NaN. The option [`matching`](options.md#column-matching) then
+permutes the columns first, so that the product of the diagonal entries is as large as possible
+[12, 13], and can scale the matrix with the dual variables of the matching. It uses shortest
+augmenting paths [13, 14] on one rank, as in [15]. The code,
+[`column_matching.cpp`](../ParGeMSLR/SRC/utils/column_matching.cpp), was written from these papers
+and uses no code of HSL (MC64), SuperLU or SuiteSparse.
 
 ## Partitioning and orderings
 
@@ -111,6 +116,10 @@ METIS and ParMETIS instead.
 9. J. W. H. Liu, A compact row storage scheme for Cholesky factors using elimination trees, ACM Trans. Math. Softw., 12(2):127-148, 1986.
 10. J. R. Gilbert, E. G. Ng and B. W. Peyton, An efficient algorithm to compute row and column counts for sparse Cholesky factorization, SIAM J. Matrix Anal. Appl., 15(4):1075-1091, 1994.
 11. C. Ashcraft and R. Grimes, The influence of relaxed supernode partitions on the multifrontal method, ACM Trans. Math. Softw., 15(4):291-309, 1989.
+12. I. S. Duff and J. Koster, The design and use of algorithms for permuting large entries to the diagonal of sparse matrices, SIAM J. Matrix Anal. Appl., 20(4):889-901, 1999.
+13. I. S. Duff and J. Koster, On algorithms for permuting large entries to the diagonal of a sparse matrix, SIAM J. Matrix Anal. Appl., 22(4):973-996, 2001.
+14. R. Jonker and A. Volgenant, A shortest augmenting path algorithm for dense and sparse linear assignment problems, Computing, 38:325-340, 1987.
+15. X. S. Li and J. W. Demmel, SuperLU_DIST: a scalable distributed-memory sparse direct solver for unsymmetric linear systems, ACM Trans. Math. Softw., 29(2):110-140, 2003.
 
 The [user's guide of version 1](../ParGeMSLR/DOCS/Documentation.pdf) (2021) explains the methods in
 more detail. Its installation steps and option lists are out of date.

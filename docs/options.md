@@ -3,6 +3,7 @@
 - [Where to set them](#where-to-set-them)
 - [Where to start](#where-to-start)
 - [List of options](#list-of-options)
+- [Column matching](#column-matching)
 - [Supernodal ILU](#supernodal-ilu)
 - [Low-rank setup with blocks of vectors](#low-rank-setup-with-blocks-of-vectors)
 
@@ -54,8 +55,8 @@ The problems are the lines `64 64 64 0.0 0.01 -0.01 0.0`, `32 32 32 0.1 0.01 -0.
 2. Use `GEMSLR` with `use_global_partition 1` and a nonzero rank, and keep `inner_iteration 1`.
 3. Try a larger rank, and a larger `kdim`.
 4. Look at the diagonal of the matrix. The ILU factorizations do not pivot, so zeros or very small
-   diagonal entries often give a poor preconditioner, or Inf and NaN. Reorder or scale the matrix
-   before you give it to ParGeMSLR.
+   diagonal entries often give a poor preconditioner, or Inf and NaN. Try
+   [`matching`](#column-matching) 2, with `GEMSLR`.
 
 **The setup is slow**
 
@@ -88,6 +89,7 @@ several values on a line have one name per value, in the order of the line.
 | `b_precond_lower` | 5 | `ILUT`, `ILUK`, `GEMSLR` | `ILUT` | `ILUT` | Solver of the B blocks on the other levels. |
 | `c_precond` | 6 | `ILUT`, `ILUK`, `BJILUT`, `BJILUK`, `BJILUT2`, `BJILUK2` | `BJILUT` | `ILUT` | Solver of the last level: a copy on every rank (`ILUT`, `ILUK`), block Jacobi (`BJ...`), or block Jacobi with power iterations and a low-rank correction (`BJ...2`). |
 | `c_iter` | 7 | integer | `1` | `3` | Number of these power iterations. |
+| `matching` | | `0`, `1`, `2` | | `0` | [Column matching](#column-matching): put large entries on the diagonal first. It is not in the `inputs` files. |
 | `global_solve` | 32 | `LU`, `U`, `MUL` | `LU` | `LU` | `LU` is the block LU solve, `U` skips the block L solve, `MUL` is a multiplicative solve. |
 | `diag_shift` | 31 | `0`, `1` | `0` | `0` | Complex shift in the ILUT, for complex matrices. |
 
@@ -154,6 +156,37 @@ These belong to the drivers and `FlexGmresClass`. The interfaces use the solver 
 The C interface has three more names, which are lines 28 to 30 of `TESTS/hypre/inputs`:
 `residual_correction`, `gs_option` and `b_smoother`. `global_precond` also accepts `PSLR`, which is
 the same as `GEMSLR` for now.
+
+## Column matching
+
+The ILU factorizations do not pivot, so matrices with zero or tiny diagonal entries can break them.
+Examples are circuits, chemical processes and LP bases. With `matching` the parallel GeMSLR first
+permutes the columns of the whole matrix so that the product of the diagonal entries is as large as
+possible. It works with every `global_precond`, and the solution is that of the original matrix.
+
+| Value | Meaning |
+|---|---|
+| `0` | Default. Off. |
+| `1` | Permute the columns. |
+| `2` | Permute, and scale the rows and columns by powers of 2, so that the diagonal is about 1 and no entry is larger than about 1. |
+
+Try `2` first. It helps many difficult matrices and makes a few worse, so compare the iterations
+with and without it:
+
+- Zero diagonal blocks (Stokes, mixed methods, KKT) usually gain a lot with `GEMSLR`. With `BJ` or
+  `ESCHUR` on more than one rank they can get worse.
+- Keep it off if the diagonal is already good.
+- Use `1`, not `2`, for symmetric positive definite problems with large jumps in the coefficients.
+  The scaling can cost many iterations there.
+- Structurally singular matrices can get worse. With `print_level` 1 the setup prints how many rows
+  were matched.
+
+How to set it: `-matching 0|1|2` for the parallel drivers, `matching` in the interfaces, and in C++
+`SetMatchingOption(kMatchingNo | kMatchingPermute | kMatchingScale)` or
+`PARGEMSLR_IO_ADVANCED_MATCHING` in the parameter array.
+
+Rank 0 computes the matching and needs the pattern and the absolute values of the whole matrix. The
+sequential GeMSLR and CUDA builds do not have the option.
 
 ## Supernodal ILU
 

@@ -34,7 +34,8 @@ cd build && ctest --output-on-failure
 | New C++ program | the classes | `docs/usage.md`, "Calling the library from C++" |
 | PETSc program | `-pc_type pargemslr` | `ParGeMSLR/INTERFACES/README.md` |
 | hypre or MFEM program | `HYPRE_GEMSLR...`, `pargemslr::MfemPreconditioner` | `ParGeMSLR/INTERFACES/README.md` |
-| C, or a matrix that is already distributed | `ParGeMSLR/INC/pargemslr_c.h` | `ParGeMSLR/INTERFACES/README.md` |
+| C program | `ParGeMSLR/INC/pargemslr_c.h` | `ParGeMSLR/INTERFACES/README.md` |
+| C++, with a very large file or a matrix that is already distributed | `ReadFromSingleMMFileParallel`, `ReadFromDistributedCSR` | `docs/usage.md`, "Large and distributed matrices" |
 
 Each interface has a complete example next to it, for example
 `ParGeMSLR/INTERFACES/petsc/example_petsc.cpp`.
