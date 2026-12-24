@@ -40,10 +40,10 @@ namespace pargemslr
       /* immediatly return if we don't have enoguh levels */
       if(tlvl < 2 || A.GetNumRowsLocal() < 2)
       {
-         /* only one level */
-         mapptr_v[1]=1;
-         map_v.Fill(0);
-         tlvl = 1;
+         /* one block on this level, the last one. Not level 0 if this is a separator with one node. */
+         mapptr_v[clvl+1]=mapptr_v[clvl]+1;
+         map_v.Fill(mapptr_v[clvl]);
+         tlvl = clvl+1;
          return PARGEMSLR_SUCCESS;
       }
 
@@ -179,9 +179,6 @@ namespace pargemslr
       {
          /* use the standart edge seperator */
          num_dom2 = num_dom;
-         std::vector<vector_int> test;
-         int testcomp;
-         A.GetConnectedComponents( test, testcomp);
 
          if(CsrMatrixMetisKwayHost( A, num_dom2, map, false, vtxsep, edgecut, perm, dom_ptr) == PARGEMSLR_RETURN_METIS_NO_INTERIOR )
          {
