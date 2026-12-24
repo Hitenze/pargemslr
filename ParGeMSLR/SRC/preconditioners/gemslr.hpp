@@ -218,6 +218,19 @@ namespace pargemslr
       int      Setup(int level, GemslrClass<MatrixType, VectorType, DataType> &gemslr);
       
       /**
+       * @brief   Point to another copy of the preconditioner, nothing is done when this matrix is not set up.
+       * @details Point to another copy of the preconditioner, nothing is done when this matrix is not set up.
+       * @param [in] gemslr The GeMSLR structure.
+       */
+      void     UpdateGemslr(GemslrClass<MatrixType, VectorType, DataType> &gemslr)
+      {
+         if(this->_gemslr)
+         {
+            this->Setup(this->_level, gemslr);
+         }
+      }
+      
+      /**
        * @brief   Set the structure of a vector pointer that has same row partition as this matrix.
        * @details Set the structure of a vector pointer that has same row partition as this matrix.
        * @param [in,out] v The target vector.
@@ -382,6 +395,19 @@ namespace pargemslr
       int      Setup(int level, GemslrClass<MatrixType, VectorType, DataType> &gemslr);
       
       /**
+       * @brief   Point to another copy of the preconditioner, nothing is done when this matrix is not set up.
+       * @details Point to another copy of the preconditioner, nothing is done when this matrix is not set up.
+       * @param [in] gemslr The GeMSLR structure.
+       */
+      void     UpdateGemslr(GemslrClass<MatrixType, VectorType, DataType> &gemslr)
+      {
+         if(this->_gemslr)
+         {
+            this->Setup(this->_level, gemslr);
+         }
+      }
+      
+      /**
        * @brief   Set the structure of a vector pointer that has same row partition as this matrix.
        * @details Set the structure of a vector pointer that has same row partition as this matrix.
        * @param [in,out] v The target vector.
@@ -469,19 +495,13 @@ namespace pargemslr
        * @brief   The copy constructor of GemslrSchurSolveClass class.
        * @details The copy constructor of GemslrSchurSolveClass class.
        */
-      GemslrSchurSolveClass(const GemslrSchurSolveClass<MatrixType, VectorType, DataType> &precond) : SolverClass<MatrixType, VectorType, DataType>(precond)
-      {
-         this->Clear();
-      }
+      GemslrSchurSolveClass(const GemslrSchurSolveClass<MatrixType, VectorType, DataType> &precond) : SolverClass<MatrixType, VectorType, DataType>(precond) {}
       
       /**
        * @brief   The move constructor of GemslrSchurSolveClass class.
        * @details The move constructor of GemslrSchurSolveClass class.
        */
-      GemslrSchurSolveClass(GemslrSchurSolveClass<MatrixType, VectorType, DataType> &&precond) : SolverClass<MatrixType, VectorType, DataType>(std::move(precond))
-      {
-         this->Clear();
-      }
+      GemslrSchurSolveClass(GemslrSchurSolveClass<MatrixType, VectorType, DataType> &&precond) : SolverClass<MatrixType, VectorType, DataType>(std::move(precond)) {}
       
       /**
        * @brief   The operator = of GemslrSchurSolveClass class.
@@ -1805,6 +1825,13 @@ namespace pargemslr
        */
       int SetupLowRankBuildLowRank( VectorType &x, VectorType &rhs, DenseMatrixClass<DataType> &V, DenseMatrixClass<DataType> &H, DenseMatrixClass<DataType> &Q, vector_int &select, int m, int rank, int level);
       
+      /**
+       * @brief   After a copy or a move, let the inner solver and the levels point to this object.
+       * @details After a copy or a move, let the inner solver and the levels point to this object.
+       * @return     Return error message.
+       */
+      int UpdateSelfPointers();
+
 	public:
       
       /** 
@@ -3297,6 +3324,43 @@ namespace pargemslr
       }
       
 	};
+   
+   /**
+    * @brief   Copy the solvers of the B blocks of one level.
+    * @details Copy the solvers of the B blocks of one level.
+    * @param [in]   solvers The solvers, or NULL.
+    * @param [in]   matrices The copies of the B blocks, the new solvers point to them.
+    * @param [in]   ncomps The number of B blocks.
+    * @return     Return the new solvers, or NULL.
+    */
+   template <class MatrixType, class VectorType, typename DataType>
+   SolverClass<MatrixType, VectorType, DataType>** GemslrCopyBSolvers( SolverClass<MatrixType, VectorType, DataType> **solvers, std::vector<MatrixType> &matrices, int ncomps)
+   {
+      typedef SolverClass<MatrixType, VectorType, DataType> SolverType;
+      typedef IluClass<MatrixType, VectorType, DataType>    IluType;
+      typedef GemslrClass<MatrixType, VectorType, DataType> GemslrType;
+      SolverType **copies = NULL;
+      if(!solvers)
+      {
+         return copies;
+      }
+      PARGEMSLR_MALLOC( copies, ncomps, kMemoryHost, SolverType*);
+      for(int i = 0 ; i < ncomps ; i ++)
+      {
+         if(GemslrType *gemslr = dynamic_cast<GemslrType*>(solvers[i]))
+         {
+            PARGEMSLR_PLACEMENT_NEW( copies[i], kMemoryHost, GemslrType);
+            *static_cast<GemslrType*>(copies[i]) = *gemslr;
+         }
+         else
+         {
+            PARGEMSLR_PLACEMENT_NEW( copies[i], kMemoryHost, IluType);
+            *static_cast<IluType*>(copies[i]) = *static_cast<IluType*>(solvers[i]);
+         }
+         copies[i]->UpdateMatrixP(&matrices[i]);
+      }
+      return copies;
+   }
    
    typedef GemslrClass<CsrMatrixClass<float>, SequentialVectorClass<float>, float>              precond_gemslr_csr_seq_float;
    typedef GemslrClass<CsrMatrixClass<double>, SequentialVectorClass<double>, double>           precond_gemslr_csr_seq_double;

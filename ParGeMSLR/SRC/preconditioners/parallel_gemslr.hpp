@@ -112,6 +112,19 @@ namespace pargemslr
       int      Setup(int level, int option, ParallelGemslrClass<MatrixType, VectorType, DataType> &gemslr);
       
       /**
+       * @brief   Point to another copy of the preconditioner, nothing is done when this matrix is not set up.
+       * @details Point to another copy of the preconditioner, nothing is done when this matrix is not set up.
+       * @param [in] gemslr The GeMSLR structure.
+       */
+      void     UpdateGemslr(ParallelGemslrClass<MatrixType, VectorType, DataType> &gemslr)
+      {
+         if(this->_gemslr)
+         {
+            this->Setup(this->_level, this->_option, gemslr);
+         }
+      }
+      
+      /**
        * @brief   Set the structure of a vector pointer that has same row partition as this matrix.
        * @details Set the structure of a vector pointer that has same row partition as this matrix.
        * @param [in,out] v The target vector.
@@ -293,6 +306,19 @@ namespace pargemslr
       int      Setup(int level, int option, ParallelGemslrClass<MatrixType, VectorType, DataType> &gemslr);
       
       /**
+       * @brief   Point to another copy of the preconditioner, nothing is done when this matrix is not set up.
+       * @details Point to another copy of the preconditioner, nothing is done when this matrix is not set up.
+       * @param [in] gemslr The GeMSLR structure.
+       */
+      void     UpdateGemslr(ParallelGemslrClass<MatrixType, VectorType, DataType> &gemslr)
+      {
+         if(this->_gemslr)
+         {
+            this->Setup(this->_level, this->_option, gemslr);
+         }
+      }
+      
+      /**
        * @brief   Set the structure of a vector pointer that has same row partition as this matrix.
        * @details Set the structure of a vector pointer that has same row partition as this matrix.
        * @param [in,out] v The target vector.
@@ -382,22 +408,16 @@ namespace pargemslr
       virtual int Clear(){SolverClass<MatrixType, VectorType, DataType>::Clear();return PARGEMSLR_SUCCESS;}
       
       /**
-       * @brief   The move constructor of ParallelGemslrSchurSolveClass class.
-       * @details The move constructor of ParallelGemslrSchurSolveClass class.
+       * @brief   The copy constructor of ParallelGemslrSchurSolveClass class.
+       * @details The copy constructor of ParallelGemslrSchurSolveClass class.
        */
-      ParallelGemslrSchurSolveClass(ParallelGemslrSchurSolveClass<MatrixType, VectorType, DataType> &precond) : SolverClass<MatrixType, VectorType, DataType>(precond)
-      {
-         this->Clear();
-      }
+      ParallelGemslrSchurSolveClass(const ParallelGemslrSchurSolveClass<MatrixType, VectorType, DataType> &precond) : SolverClass<MatrixType, VectorType, DataType>(precond) {}
       
       /**
        * @brief   The move constructor of ParallelGemslrSchurSolveClass class.
        * @details The move constructor of ParallelGemslrSchurSolveClass class.
        */
-      ParallelGemslrSchurSolveClass(ParallelGemslrSchurSolveClass<MatrixType, VectorType, DataType> &&precond) : SolverClass<MatrixType, VectorType, DataType>(std::move(precond))
-      {
-         this->Clear();
-      }
+      ParallelGemslrSchurSolveClass(ParallelGemslrSchurSolveClass<MatrixType, VectorType, DataType> &&precond) : SolverClass<MatrixType, VectorType, DataType>(std::move(precond)) {}
       
       /**
        * @brief   The operator = of ParallelGemslrSchurSolveClass class.
@@ -978,6 +998,13 @@ namespace pargemslr
        */
       int PrintInfo();
       
+      /**
+       * @brief   After a copy or a move, let the inner solver and the levels point to this object.
+       * @details After a copy or a move, let the inner solver and the levels point to this object.
+       * @return     Return error message.
+       */
+      int UpdateSelfPointers();
+
 	public:
       
       /* experimental algorithms */

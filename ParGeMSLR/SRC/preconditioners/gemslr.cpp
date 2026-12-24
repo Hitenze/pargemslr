@@ -429,83 +429,9 @@ namespace pargemslr
    template precond_gemslrlevel_csr_seq_complexd::~GemslrLevelClass();
    
    template <class MatrixType, class VectorType, typename DataType>
-   GemslrLevelClass<MatrixType, VectorType, DataType>::GemslrLevelClass(const GemslrLevelClass<MatrixType, VectorType, DataType> &str)
+   GemslrLevelClass<MatrixType, VectorType, DataType>::GemslrLevelClass(const GemslrLevelClass<MatrixType, VectorType, DataType> &str) : GemslrLevelClass()
    {
-      int i;
-      
-      this->_lrc                             = str._lrc;
-      this->_ncomps                          = str._ncomps;
-      
-      if(str._B_solver)
-      {
-         PARGEMSLR_MALLOC( this->_B_solver, this->_ncomps, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
-         switch(str._B_solver[0]->GetSolverType())
-         {
-            case kSolverIlu:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, IluClass<MatrixType, VectorType, DataType>);
-                  
-                  IluClass<MatrixType, VectorType, DataType> &ilu1 = *(IluClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  IluClass<MatrixType, VectorType, DataType> &ilu2 = *(IluClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  ilu2 = ilu1;
-                  
-               }
-               
-               break;
-            }
-            case kSolverGemslr:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, GemslrClass<MatrixType, VectorType, DataType>);
-                  
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr1 = *(GemslrClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr2 = *(GemslrClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  gemslr2 = gemslr1;
-                  
-               }
-               
-               break;
-            }
-            default:
-            {
-               PARGEMSLR_ERROR("Unknown B solver type, copy failed.");
-            }
-         }
-      }
-      
-      /* no B_preconditioner yet */
-      this->_B_precond = NULL;
-      
-      this->_B_mat_v.resize(str._B_mat_v.size());
-      for(i = 0 ; i < this->_ncomps ;  i++)
-      {
-         this->_B_mat_v[i] = str._B_mat_v[i];
-      }
-      
-      this->_y_temp = str._y_temp;
-      this->_z_temp = str._z_temp;
-      this->_v_temp = str._v_temp;
-      this->_w_temp = str._w_temp;
-      this->_xlr_temp = str._xlr_temp;
-      this->_xlr1_temp = str._xlr1_temp;
-      this->_xlr2_temp = str._xlr2_temp;
-      
-      this->_E_mat = str._E_mat;
-      this->_F_mat = str._F_mat;
-      this->_C_mat = str._C_mat;
-      this->_D_mat = str._D_mat;
-      this->_EBFC = str._EBFC;
-      this->_Hk = str._Hk;
-      this->_Wk = str._Wk;
-      this->_WHk = str._WHk;
-      
+      *this = str;
    }
    template precond_gemslrlevel_csr_seq_float::GemslrLevelClass(const precond_gemslrlevel_csr_seq_float &str);
    template precond_gemslrlevel_csr_seq_double::GemslrLevelClass(const precond_gemslrlevel_csr_seq_double &str);
@@ -513,85 +439,9 @@ namespace pargemslr
    template precond_gemslrlevel_csr_seq_complexd::GemslrLevelClass(const precond_gemslrlevel_csr_seq_complexd &str);
    
    template <class MatrixType, class VectorType, typename DataType>
-   GemslrLevelClass<MatrixType, VectorType, DataType>::GemslrLevelClass(GemslrLevelClass<MatrixType, VectorType, DataType> &&str)
+   GemslrLevelClass<MatrixType, VectorType, DataType>::GemslrLevelClass(GemslrLevelClass<MatrixType, VectorType, DataType> &&str) : GemslrLevelClass()
    {
-      int i;
-      
-      this->_lrc                             = str._lrc;str._lrc = 0;
-      this->_ncomps                          = str._ncomps;str._ncomps = 0;
-      
-      if(str._B_solver)
-      {
-         PARGEMSLR_MALLOC( this->_B_solver, this->_ncomps, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
-         switch(str._B_solver[0]->GetSolverType())
-         {
-            case kSolverIlu:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, IluClass<MatrixType, VectorType, DataType>);
-                  
-                  IluClass<MatrixType, VectorType, DataType> &ilu1 = *(IluClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  IluClass<MatrixType, VectorType, DataType> &ilu2 = *(IluClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  ilu2 = ilu1;
-                  PARGEMSLR_FREE(str._B_solver[i], kMemoryHost);
-               }
-               
-               break;
-            }
-            case kSolverGemslr:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, GemslrClass<MatrixType, VectorType, DataType>);
-                  
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr1 = *(GemslrClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr2 = *(GemslrClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  gemslr2 = gemslr1;
-                  PARGEMSLR_FREE(str._B_solver[i], kMemoryHost);
-               }
-               
-               break;
-            }
-            default:
-            {
-               PARGEMSLR_ERROR("Unknown B solver type, copy failed.");
-            }
-         }
-         PARGEMSLR_FREE(str._B_solver, kMemoryHost);
-      }
-      
-      /* no B_preconditioner yet */
-      this->_B_precond = NULL;
-      
-      this->_B_mat_v.resize(str._B_mat_v.size());
-      for(i = 0 ; i < this->_ncomps ;  i++)
-      {
-         this->_B_mat_v[i] = str._B_mat_v[i];
-         str._B_mat_v[i].Clear();
-      }
-      std::vector<MatrixType >().swap(str._B_mat_v);
-      
-      this->_y_temp = std::move(str._y_temp);
-      this->_z_temp = std::move(str._z_temp);
-      this->_v_temp = std::move(str._v_temp);
-      this->_w_temp = std::move(str._w_temp);
-      this->_xlr_temp = std::move(str._xlr_temp);
-      this->_xlr1_temp = std::move(str._xlr1_temp);
-      this->_xlr2_temp = std::move(str._xlr2_temp);
-      
-      this->_E_mat = std::move(str._E_mat);
-      this->_F_mat = std::move(str._F_mat);
-      this->_C_mat = std::move(str._C_mat);
-      this->_D_mat = std::move(str._D_mat);
-      this->_EBFC = std::move(str._EBFC);
-      this->_Hk = std::move(str._Hk);
-      this->_Wk = std::move(str._Wk);
-      this->_WHk = std::move(str._WHk);
+      *this = std::move(str);
    }
    template precond_gemslrlevel_csr_seq_float::GemslrLevelClass(precond_gemslrlevel_csr_seq_float &&str);
    template precond_gemslrlevel_csr_seq_double::GemslrLevelClass(precond_gemslrlevel_csr_seq_double &&str);
@@ -601,65 +451,17 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    GemslrLevelClass<MatrixType, VectorType, DataType>& GemslrLevelClass<MatrixType, VectorType, DataType>::operator=(const GemslrLevelClass<MatrixType, VectorType, DataType> &str)
    {
+      if(this == &str)
+      {
+         return *this;
+      }
+      
       this->Clear();
       
-      int i;
-      
-      this->_lrc                             = str._lrc;
-      this->_ncomps                          = str._ncomps;
-      
-      if(str._B_solver)
-      {
-         PARGEMSLR_MALLOC( this->_B_solver, this->_ncomps, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
-         switch(str._B_solver[0]->GetSolverType())
-         {
-            case kSolverIlu:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, IluClass<MatrixType, VectorType, DataType>);
-                  
-                  IluClass<MatrixType, VectorType, DataType> &ilu1 = *(IluClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  IluClass<MatrixType, VectorType, DataType> &ilu2 = *(IluClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  ilu2 = ilu1;
-                  
-               }
-               
-               break;
-            }
-            case kSolverGemslr:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, GemslrClass<MatrixType, VectorType, DataType>);
-                  
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr1 = *(GemslrClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr2 = *(GemslrClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  gemslr2 = gemslr1;
-                  
-               }
-               
-               break;
-            }
-            default:
-            {
-               PARGEMSLR_ERROR("Unknown B solver type, copy failed.");
-            }
-         }
-      }
-      
-      /* no B_preconditioner yet */
-      this->_B_precond = NULL;
-      
-      this->_B_mat_v.resize(str._B_mat_v.size());
-      for(i = 0 ; i < this->_ncomps ;  i++)
-      {
-         this->_B_mat_v[i] = str._B_mat_v[i];
-      }
+      this->_lrc = str._lrc;
+      this->_ncomps = str._ncomps;
+      this->_B_mat_v = str._B_mat_v;
+      this->_B_solver = GemslrCopyBSolvers<MatrixType, VectorType, DataType>(str._B_solver, this->_B_mat_v, this->_ncomps);
       
       this->_y_temp = str._y_temp;
       this->_z_temp = str._z_temp;
@@ -673,6 +475,7 @@ namespace pargemslr
       this->_F_mat = str._F_mat;
       this->_C_mat = str._C_mat;
       this->_D_mat = str._D_mat;
+      
       this->_EBFC = str._EBFC;
       this->_Hk = str._Hk;
       this->_Wk = str._Wk;
@@ -688,68 +491,19 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    GemslrLevelClass<MatrixType, VectorType, DataType>& GemslrLevelClass<MatrixType, VectorType, DataType>::operator=(GemslrLevelClass<MatrixType, VectorType, DataType> &&str)
    {
+      if(this == &str)
+      {
+         return *this;
+      }
+      
       this->Clear();
       
-      int i;
-      
-      this->_lrc                             = str._lrc;str._lrc = 0;
-      this->_ncomps                          = str._ncomps;str._ncomps = 0;
-      
-      if(str._B_solver)
-      {
-         PARGEMSLR_MALLOC( this->_B_solver, this->_ncomps, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
-         switch(str._B_solver[0]->GetSolverType())
-         {
-            case kSolverIlu:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, IluClass<MatrixType, VectorType, DataType>);
-                  
-                  IluClass<MatrixType, VectorType, DataType> &ilu1 = *(IluClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  IluClass<MatrixType, VectorType, DataType> &ilu2 = *(IluClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  ilu2 = ilu1;
-                  PARGEMSLR_FREE(str._B_solver[i], kMemoryHost);
-               }
-               
-               break;
-            }
-            case kSolverGemslr:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, GemslrClass<MatrixType, VectorType, DataType>);
-                  
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr1 = *(GemslrClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr2 = *(GemslrClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  gemslr2 = gemslr1;
-                  PARGEMSLR_FREE(str._B_solver[i], kMemoryHost);
-               }
-               
-               break;
-            }
-            default:
-            {
-               PARGEMSLR_ERROR("Unknown B solver type, copy failed.");
-            }
-         }
-         PARGEMSLR_FREE(str._B_solver, kMemoryHost);
-      }
-      
-      /* no B_preconditioner yet */
-      this->_B_precond = NULL;
-      
-      this->_B_mat_v.resize(str._B_mat_v.size());
-      for(i = 0 ; i < this->_ncomps ;  i++)
-      {
-         this->_B_mat_v[i] = str._B_mat_v[i];
-         str._B_mat_v[i].Clear();
-      }
-      std::vector<MatrixType >().swap(str._B_mat_v);
+      /* the B solvers point to the matrices in _B_mat_v, both are taken over at the same address */
+      std::swap(this->_lrc, str._lrc);
+      std::swap(this->_ncomps, str._ncomps);
+      std::swap(this->_B_solver, str._B_solver);
+      std::swap(this->_B_precond, str._B_precond);
+      this->_B_mat_v.swap(str._B_mat_v);
       
       this->_y_temp = std::move(str._y_temp);
       this->_z_temp = std::move(str._z_temp);
@@ -760,9 +514,10 @@ namespace pargemslr
       this->_xlr2_temp = std::move(str._xlr2_temp);
       
       this->_E_mat = std::move(str._E_mat);
-      this->_E_mat = std::move(str._E_mat);
+      this->_F_mat = std::move(str._F_mat);
       this->_C_mat = std::move(str._C_mat);
       this->_D_mat = std::move(str._D_mat);
+      
       this->_EBFC = std::move(str._EBFC);
       this->_Hk = std::move(str._Hk);
       this->_Wk = std::move(str._Wk);
@@ -944,32 +699,9 @@ namespace pargemslr
    template precond_gemslr_csr_seq_complexd::GemslrClass();
    
    template <class MatrixType, class VectorType, typename DataType>
-   GemslrClass<MatrixType, VectorType, DataType>::GemslrClass(const GemslrClass<MatrixType, VectorType, DataType> &precond) : SolverClass<MatrixType, VectorType, DataType>(precond)
+   GemslrClass<MatrixType, VectorType, DataType>::GemslrClass(const GemslrClass<MatrixType, VectorType, DataType> &precond) : GemslrClass()
    {
-      int i;
-      this->_n = precond._n;
-      this->_gemslr_setups = precond._gemslr_setups;
-      this->_inner_iters_matrix = precond._inner_iters_matrix;
-      this->_inner_iters_precond = precond._inner_iters_precond;
-      this->_inner_iters_solver = precond._inner_iters_solver;
-      this->_nlev_max = precond._nlev_max;
-      this->_nlev_used = precond._nlev_used;
-      this->_location = precond._location;
-      
-      this->_lev_ptr_v = precond._lev_ptr_v;
-      this->_dom_ptr_v2.resize(this->_nlev_used);
-      this->_levs_v.resize(this->_nlev_used);
-      for(i = 0 ; i < this->_nlev_used ; i ++)
-      {
-         this->_levs_v[i] = precond._levs_v[i];
-         this->_dom_ptr_v2[i] = precond._dom_ptr_v2[i];
-      }
-      
-      this->_pperm = precond._pperm;
-      this->_qperm = precond._qperm;
-      this->_x_temp = precond._x_temp;
-      this->_rhs_temp = precond._rhs_temp;
-      
+      *this = precond;
    }
    template precond_gemslr_csr_seq_float::GemslrClass(const precond_gemslr_csr_seq_float &precond);
    template precond_gemslr_csr_seq_double::GemslrClass(const precond_gemslr_csr_seq_double &precond);
@@ -977,34 +709,9 @@ namespace pargemslr
    template precond_gemslr_csr_seq_complexd::GemslrClass(const precond_gemslr_csr_seq_complexd &precond);
    
    template <class MatrixType, class VectorType, typename DataType>
-   GemslrClass<MatrixType, VectorType, DataType>::GemslrClass(GemslrClass<MatrixType, VectorType, DataType> &&precond) : SolverClass<MatrixType, VectorType, DataType>(std::move(precond))
+   GemslrClass<MatrixType, VectorType, DataType>::GemslrClass(GemslrClass<MatrixType, VectorType, DataType> &&precond) : GemslrClass()
    {
-      int i;
-      this->_n = precond._n;precond._n = 0;
-      this->_gemslr_setups = precond._gemslr_setups;precond._gemslr_setups.SetDefault();
-      this->_inner_iters_matrix = std::move(precond._inner_iters_matrix);
-      this->_inner_iters_precond = std::move(precond._inner_iters_precond);
-      this->_inner_iters_solver = std::move(precond._inner_iters_solver);
-      this->_nlev_max = precond._nlev_max;precond._nlev_max = 0;
-      this->_nlev_used = precond._nlev_used;precond._nlev_used = 0;
-      this->_location = precond._location;precond._location = 0;
-      
-      this->_lev_ptr_v = std::move(precond._lev_ptr_v);
-      this->_dom_ptr_v2.resize(this->_nlev_used);
-      this->_levs_v.resize(this->_nlev_used);
-      for(i = 0 ; i < this->_nlev_used ; i ++)
-      {
-         this->_levs_v[i] = std::move(precond._levs_v[i]);
-         this->_dom_ptr_v2[i] = std::move(precond._dom_ptr_v2[i]);
-      }
-      std::vector<IntVectorClass<int> >().swap(precond._dom_ptr_v2);      
-      std::vector<GemslrLevelClass< MatrixType, VectorType, DataType> >().swap(precond._levs_v);      
-      
-      this->_pperm = std::move(precond._pperm);
-      this->_qperm = std::move(precond._qperm);
-      this->_x_temp = std::move(precond._x_temp);
-      this->_rhs_temp = std::move(precond._rhs_temp);
-      
+      *this = std::move(precond);
    }
    template precond_gemslr_csr_seq_float::GemslrClass(precond_gemslr_csr_seq_float &&precond);
    template precond_gemslr_csr_seq_double::GemslrClass(precond_gemslr_csr_seq_double &&precond);
@@ -1014,32 +721,34 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    GemslrClass<MatrixType, VectorType, DataType>& GemslrClass<MatrixType, VectorType, DataType>::operator=(const GemslrClass<MatrixType, VectorType, DataType> &precond)
    {
-      int i;
+      if(this == &precond)
+      {
+         return *this;
+      }
+      
       this->Clear();
+      
       SolverClass<MatrixType, VectorType, DataType>::operator=(precond);
       
       this->_n = precond._n;
       this->_gemslr_setups = precond._gemslr_setups;
-      this->_inner_iters_matrix = precond._inner_iters_matrix;
-      this->_inner_iters_precond = precond._inner_iters_precond;
-      this->_inner_iters_solver = precond._inner_iters_solver;
       this->_nlev_max = precond._nlev_max;
       this->_nlev_used = precond._nlev_used;
       this->_location = precond._location;
       
       this->_lev_ptr_v = precond._lev_ptr_v;
-      this->_dom_ptr_v2.resize(this->_nlev_used);
-      this->_levs_v.resize(this->_nlev_used);
-      for(i = 0 ; i < this->_nlev_used ; i ++)
-      {
-         this->_levs_v[i] = precond._levs_v[i];
-         this->_dom_ptr_v2[i] = precond._dom_ptr_v2[i];
-      }
-      
+      this->_dom_ptr_v2 = precond._dom_ptr_v2;
+      this->_levs_v = precond._levs_v;
       this->_pperm = precond._pperm;
       this->_qperm = precond._qperm;
       this->_x_temp = precond._x_temp;
       this->_rhs_temp = precond._rhs_temp;
+      
+      this->_inner_iters_matrix = precond._inner_iters_matrix;
+      this->_inner_iters_precond = precond._inner_iters_precond;
+      this->_inner_iters_solver = precond._inner_iters_solver;
+      
+      this->UpdateSelfPointers();
       
       return *this;
    }
@@ -1051,34 +760,34 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    GemslrClass<MatrixType, VectorType, DataType>& GemslrClass<MatrixType, VectorType, DataType>::operator=(GemslrClass<MatrixType, VectorType, DataType> &&precond)
    {
-      int i;
+      if(this == &precond)
+      {
+         return *this;
+      }
+      
       this->Clear();
+      
       SolverClass<MatrixType, VectorType, DataType>::operator=(std::move(precond));
       
       this->_n = precond._n;precond._n = 0;
       this->_gemslr_setups = precond._gemslr_setups;precond._gemslr_setups.SetDefault();
-      this->_inner_iters_matrix = std::move(precond._inner_iters_matrix);
-      this->_inner_iters_precond = std::move(precond._inner_iters_precond);
-      this->_inner_iters_solver = std::move(precond._inner_iters_solver);
       this->_nlev_max = precond._nlev_max;precond._nlev_max = 0;
       this->_nlev_used = precond._nlev_used;precond._nlev_used = 0;
-      this->_location = precond._location;precond._location = 0;
+      this->_location = precond._location;precond._location = kMemoryHost;
       
       this->_lev_ptr_v = std::move(precond._lev_ptr_v);
-      this->_dom_ptr_v2.resize(this->_nlev_used);
-      this->_levs_v.resize(this->_nlev_used);
-      for(i = 0 ; i < this->_nlev_used ; i ++)
-      {
-         this->_levs_v[i] = std::move(precond._levs_v[i]);
-         this->_dom_ptr_v2[i] = std::move(precond._dom_ptr_v2[i]);
-      }
-      std::vector<IntVectorClass<int> >().swap(precond._dom_ptr_v2);      
-      std::vector<GemslrLevelClass< MatrixType, VectorType, DataType> >().swap(precond._levs_v);      
-      
+      this->_dom_ptr_v2 = std::move(precond._dom_ptr_v2);
+      this->_levs_v = std::move(precond._levs_v);
       this->_pperm = std::move(precond._pperm);
       this->_qperm = std::move(precond._qperm);
       this->_x_temp = std::move(precond._x_temp);
       this->_rhs_temp = std::move(precond._rhs_temp);
+      
+      this->_inner_iters_matrix = std::move(precond._inner_iters_matrix);
+      this->_inner_iters_precond = std::move(precond._inner_iters_precond);
+      this->_inner_iters_solver = std::move(precond._inner_iters_solver);
+      
+      this->UpdateSelfPointers();
       
       return *this;
    }
@@ -1086,6 +795,29 @@ namespace pargemslr
    template precond_gemslr_csr_seq_double& precond_gemslr_csr_seq_double::operator=(precond_gemslr_csr_seq_double &&precond);
    template precond_gemslr_csr_seq_complexs& precond_gemslr_csr_seq_complexs::operator=(precond_gemslr_csr_seq_complexs &&precond);
    template precond_gemslr_csr_seq_complexd& precond_gemslr_csr_seq_complexd::operator=(precond_gemslr_csr_seq_complexd &&precond);
+   
+   template <class MatrixType, class VectorType, typename DataType>
+   int GemslrClass<MatrixType, VectorType, DataType>::UpdateSelfPointers()
+   {
+      for(size_t i = 0 ; i < this->_levs_v.size() ; i ++)
+      {
+         this->_levs_v[i]._EBFC.UpdateGemslr(*this);
+      }
+      
+      if(this->_inner_iters_solver.IsReady())
+      {
+         this->_inner_iters_matrix.UpdateGemslr(*this);
+         this->_inner_iters_precond.UpdateMatrixP(&(this->_inner_iters_matrix));
+         this->_inner_iters_solver.UpdateMatrixP(&(this->_inner_iters_matrix));
+         this->_inner_iters_solver.SetPreconditioner(this->_inner_iters_precond);
+      }
+      
+      return PARGEMSLR_SUCCESS;
+   }
+   template int precond_gemslr_csr_seq_float::UpdateSelfPointers();
+   template int precond_gemslr_csr_seq_double::UpdateSelfPointers();
+   template int precond_gemslr_csr_seq_complexs::UpdateSelfPointers();
+   template int precond_gemslr_csr_seq_complexd::UpdateSelfPointers();
    
    template <class MatrixType, class VectorType, typename DataType>
    GemslrClass<MatrixType, VectorType, DataType>::~GemslrClass()

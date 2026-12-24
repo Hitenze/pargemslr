@@ -447,6 +447,18 @@ namespace pargemslr
       }
       
       /**
+       * @brief   Point to another copy of the matrix of a solver that is already set up.
+       * @details Point to another copy of the matrix of a solver that is already set up. The setup stays valid, unlike in SetMatrixP.
+       * @param [in]   matrix The copy of the matrix.
+       * @return     Return error message.
+       */
+      int UpdateMatrixP( MatrixType *matrix)
+      {
+         this->_matrix = matrix;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
        * @brief   Set the preconditioner for the current solver.
        * @details Set the preconditioner for the current solver.
        * @param   [in]   precond The preconditioner.

@@ -33,8 +33,12 @@ namespace pargemslr
    {
       if(vec._hold_data)
       {
-         PARGEMSLR_MALLOC( this->_data, vec._maxlength, vec._location, T);
-         PARGEMSLR_MEMCPY( this->_data, vec._data, vec._length, vec._location, vec._location, T);
+         this->_data = NULL;
+         if(vec._maxlength > 0)
+         {
+            PARGEMSLR_MALLOC( this->_data, vec._maxlength, vec._location, T);
+            PARGEMSLR_MEMCPY( this->_data, vec._data, vec._length, vec._location, vec._location, T);
+         }
          this->_hold_data = true;
       }
       else
@@ -74,8 +78,12 @@ namespace pargemslr
       ParallelLogClass::operator=(vec);
       if(vec._hold_data)
       {
-         PARGEMSLR_MALLOC( this->_data, vec._maxlength, vec._location, T);
-         PARGEMSLR_MEMCPY( this->_data, vec._data, vec._length, vec._location, vec._location, T);
+         this->_data = NULL;
+         if(vec._maxlength > 0)
+         {
+            PARGEMSLR_MALLOC( this->_data, vec._maxlength, vec._location, T);
+            PARGEMSLR_MEMCPY( this->_data, vec._data, vec._length, vec._location, vec._location, T);
+         }
          this->_hold_data = true;
       }
       else

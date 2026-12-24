@@ -66,6 +66,8 @@ pargemslr_add_test_executable(partial_ilut_check parallel
   partial_ilut_check.cpp)
 pargemslr_add_test_executable(default_options_check parallel
   default_options_check.cpp)
+pargemslr_add_test_executable(copy_move_check parallel
+  copy_move_check.cpp)
 
 pargemslr_add_test_executable(inputs_seq_check sequential
   inputs_check.cpp
@@ -181,6 +183,8 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(partial_ilut 1 partial_ilut_check)
   pargemslr_add_mpi_test(default_options_r1 1 default_options_check)
   pargemslr_add_mpi_test(default_options_r3 3 default_options_check)
+  pargemslr_add_mpi_test(copy_move_r1 1 copy_move_check)
+  pargemslr_add_mpi_test(copy_move_r3 3 copy_move_check)
 
   if(NOT PARGEMSLR_ENABLE_DEBUG_CHECKS)
     function(pargemslr_add_driver_error_test name ranks target dir)

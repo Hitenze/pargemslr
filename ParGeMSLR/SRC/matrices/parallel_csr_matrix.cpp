@@ -38,84 +38,31 @@ namespace pargemslr
       /* do nothing */
    }
    
-   CommunicationHelperClass::CommunicationHelperClass(const CommunicationHelperClass &comm_helper)
+   CommunicationHelperClass::CommunicationHelperClass(const CommunicationHelperClass &comm_helper) : CommunicationHelperClass()
    {
-      if(comm_helper._is_waiting)
-      {
-         PARGEMSLR_ERROR("Copy a communication helper that is working. Communication helper might be changed after this job, please use move instead.");
-      }
-      this->_location_send = comm_helper._location_send;
-      this->_location_recv = comm_helper._location_recv;
-      this->_buff_unit_size = comm_helper._buff_unit_size;
-      this->CreateHostBuffer(this->_buff_unit_size);
-#ifdef PARGEMSLR_CUDA
-      this->_buff_d_unit_size = comm_helper._buff_d_unit_size;
-      this->CreateDeviceBuffer(this->_buff_d_unit_size);
-#endif
-      this->_n_in = comm_helper._n_in;
-      this->_n_out = comm_helper._n_out;
-      this->_send_to_v = comm_helper._send_to_v;
-      this->_recv_from_v = comm_helper._recv_from_v;
-      this->_send_idx_v2 = comm_helper._send_idx_v2;
-      this->_recv_idx_v2 = comm_helper._recv_idx_v2;
-      this->_idx_helper_v2 = comm_helper._idx_helper_v2;
-      /* not working, no need to copy the requrest array */
-      vector<MPI_Request>().swap(this->_requests_v);
-      this->_is_ready = comm_helper._is_ready;
-      this->_is_waiting = comm_helper._is_waiting;
-      this->_is_nbhd_built = comm_helper._is_nbhd_built;
+      *this = comm_helper;
    }
    
-   CommunicationHelperClass::CommunicationHelperClass(CommunicationHelperClass &&comm_helper)
+   CommunicationHelperClass::CommunicationHelperClass(CommunicationHelperClass &&comm_helper) : CommunicationHelperClass()
    {
-      this->_location_send = comm_helper._location_send;
-      comm_helper._location_send = kMemoryHost;
-      this->_location_recv = comm_helper._location_recv;
-      comm_helper._location_recv = kMemoryHost;
-      this->_buff_unit_size = comm_helper._buff_unit_size;
-      comm_helper._buff_unit_size = 0;
-      this->_send_buff_v2.swap(comm_helper._send_buff_v2);
-      this->_recv_buff_v2.swap(comm_helper._recv_buff_v2);
-#ifdef PARGEMSLR_CUDA
-      this->_buff_d_unit_size = comm_helper._buff_d_unit_size;
-      comm_helper._buff_d_unit_size = 0;
-      this->_send_buff_v2_d.swap(comm_helper._send_buff_v2_d);
-      this->_recv_buff_v2_d.swap(comm_helper._recv_buff_v2_d);
-#endif
-      this->_n_in = comm_helper._n_in;
-      comm_helper._n_in = 0;
-      this->_n_out = comm_helper._n_out;
-      comm_helper._n_out = 0;
-      this->_send_to_v = std::move(comm_helper._send_to_v);
-      this->_recv_from_v = std::move(comm_helper._recv_from_v);
-      this->_send_idx_v2 = std::move(comm_helper._send_idx_v2);
-      this->_recv_idx_v2 = std::move(comm_helper._recv_idx_v2);
-      this->_idx_helper_v2 = std::move(comm_helper._idx_helper_v2);
-      /* not working, no need to copy the requrest array */
-      this->_requests_v.swap(comm_helper._requests_v);
-      this->_is_ready = comm_helper._is_ready;
-      comm_helper._is_ready = false;
-      this->_is_waiting = comm_helper._is_waiting;
-      comm_helper._is_waiting = false;
-      this->_is_nbhd_built = comm_helper._is_nbhd_built;
-      comm_helper._is_nbhd_built = false;
+      *this = std::move(comm_helper);
    }
    
    CommunicationHelperClass& CommunicationHelperClass::operator= (const CommunicationHelperClass &comm_helper)
    {
+      if(this == &comm_helper)
+      {
+         return *this;
+      }
+      
       this->Clear();
       if(comm_helper._is_waiting)
       {
          PARGEMSLR_ERROR("Using operator = on a communication helper that is working. Communication helper might be changed after this job, please use move instead.");
       }
+      parallel_log::operator=(comm_helper);
       this->_location_send = comm_helper._location_send;
       this->_location_recv = comm_helper._location_recv;
-      this->_buff_unit_size = comm_helper._buff_unit_size;
-      this->CreateHostBuffer(this->_buff_unit_size);
-#ifdef PARGEMSLR_CUDA
-      this->_buff_d_unit_size = comm_helper._buff_d_unit_size;
-      this->CreateDeviceBuffer(this->_buff_d_unit_size);
-#endif
       this->_n_in = comm_helper._n_in;
       this->_n_out = comm_helper._n_out;
       this->_send_to_v = comm_helper._send_to_v;
@@ -123,6 +70,11 @@ namespace pargemslr
       this->_send_idx_v2 = comm_helper._send_idx_v2;
       this->_recv_idx_v2 = comm_helper._recv_idx_v2;
       this->_idx_helper_v2 = comm_helper._idx_helper_v2;
+      /* the size of the buffers depends on _send_idx_v2 and _recv_idx_v2 */
+      this->CreateHostBuffer(comm_helper._buff_unit_size);
+#ifdef PARGEMSLR_CUDA
+      this->CreateDeviceBuffer(comm_helper._buff_d_unit_size);
+#endif
       /* not working, no need to copy the requrest array */
       vector<MPI_Request>().swap(this->_requests_v);
       this->_is_ready = comm_helper._is_ready;
@@ -133,7 +85,13 @@ namespace pargemslr
    
    CommunicationHelperClass& CommunicationHelperClass::operator= (CommunicationHelperClass &&comm_helper)
    {
+      if(this == &comm_helper)
+      {
+         return *this;
+      }
+      
       this->Clear();
+      parallel_log::operator=(std::move(comm_helper));
       this->_location_send = comm_helper._location_send;
       comm_helper._location_send = kMemoryHost;
       this->_location_recv = comm_helper._location_recv;
@@ -1145,6 +1103,14 @@ namespace pargemslr
       this->_trans_matvec_working_vec = mat._trans_matvec_working_vec;
       this->_comm_helper = mat._comm_helper;
       this->_trans_comm_helper = mat._trans_comm_helper;
+      if(this->_comm_helper._is_ready)
+      {
+         /* the communicator of mat is freed together with mat */
+         MPI_Comm comm;
+         int np, myid;
+         this->GetMpiInfo(np, myid, comm);
+         this->_comm_helper._commref = comm;
+      }
       this->_separator_ndom = mat._separator_ndom;
       this->_separator_domi = mat._separator_domi;
    }
@@ -1205,6 +1171,14 @@ namespace pargemslr
       this->_trans_matvec_working_vec = mat._trans_matvec_working_vec;
       this->_comm_helper = mat._comm_helper;
       this->_trans_comm_helper = mat._trans_comm_helper;
+      if(this->_comm_helper._is_ready)
+      {
+         /* the communicator of mat is freed together with mat */
+         MPI_Comm comm;
+         int np, myid;
+         this->GetMpiInfo(np, myid, comm);
+         this->_comm_helper._commref = comm;
+      }
       this->_separator_ndom = mat._separator_ndom;
       this->_separator_domi = mat._separator_domi;
       return *this;
