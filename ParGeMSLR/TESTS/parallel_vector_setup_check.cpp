@@ -2,6 +2,19 @@
 #include <cstdio>
 #include <unistd.h>
 
+/* count the communicators that are not freed */
+static int num_comms = 0;
+extern "C" int MPI_Comm_dup(MPI_Comm comm, MPI_Comm *newcomm)
+{
+   num_comms++;
+   return PMPI_Comm_dup(comm, newcomm);
+}
+extern "C" int MPI_Comm_free(MPI_Comm *comm)
+{
+   num_comms--;
+   return PMPI_Comm_free(comm);
+}
+
 static int CheckVector(const char *label,
                        const pargemslr::ParallelVectorClass<double> &vec,
                        int local_n,
@@ -167,6 +180,30 @@ int main(int argc, char **argv)
          else
          {
             exit_code |= CheckVector("Setup(n_local, location, setzero, parlog)", vec, local_n, expected_start, expected_global, rank);
+         }
+      }
+
+      /* set up again, also from itself */
+      {
+         const int num_before = num_comms;
+         {
+            pargemslr::ParallelVectorClass<double> vec;
+            for(int i = 0; i < 5; i++)
+            {
+               vec.Setup(local_n + i, parlog);
+               vec.Setup(local_n, true, vec);
+            }
+            const int check_err = CheckVector("Setup of the same vector", vec, local_n, expected_start, expected_global, rank);
+            exit_code |= check_err;
+            if(AllRanksOk(check_err == 0, comm))
+            {
+               exit_code |= CheckZeroNorm("Setup of the same vector", vec, rank);
+            }
+         }
+         if(num_comms != num_before)
+         {
+            std::fprintf(stderr, "rank %d %d communicators left after repeated Setup\n", rank, num_comms - num_before);
+            exit_code = 1;
          }
       }
 

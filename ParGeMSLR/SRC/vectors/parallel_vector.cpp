@@ -198,8 +198,12 @@ namespace pargemslr
       
       parlog.GetMpiInfo(np, myid, comm);
       
+      /* duplicate first, parlog can be this vector */
+      MPI_Comm newcomm;
+      PARGEMSLR_MPI_CALL( (MPI_Comm_dup(comm, &newcomm)) );
+      parallel_log::Clear();
       PARGEMSLR_MALLOC(this->_comm, 1, kMemoryHost, MPI_Comm);
-      PARGEMSLR_MPI_CALL( (MPI_Comm_dup(comm, this->_comm)) );
+      *(this->_comm) = newcomm;
       this->_size = np;
       this->_rank = myid;
       
