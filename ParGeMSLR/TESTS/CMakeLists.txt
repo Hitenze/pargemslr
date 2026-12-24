@@ -78,6 +78,8 @@ pargemslr_add_test_executable(solver_setup_check parallel
   solver_setup_check.cpp)
 pargemslr_add_test_executable(sub_communicator_check parallel
   sub_communicator_check.cpp)
+pargemslr_add_test_executable(init_mpi_check parallel
+  init_mpi_check.cpp)
 
 pargemslr_add_test_executable(inputs_seq_check sequential
   inputs_check.cpp
@@ -208,6 +210,7 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(solver_setup_r3 3 solver_setup_check)
   pargemslr_add_mpi_test(sub_communicator_r3 3 sub_communicator_check)
   pargemslr_add_mpi_test(sub_communicator_r4 4 sub_communicator_check)
+  pargemslr_add_mpi_test(init_mpi_r2 2 init_mpi_check)
 
   if(NOT PARGEMSLR_ENABLE_DEBUG_CHECKS)
     function(pargemslr_add_driver_error_test name ranks target dir)

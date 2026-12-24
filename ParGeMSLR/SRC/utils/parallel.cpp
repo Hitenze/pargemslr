@@ -341,6 +341,12 @@ namespace pargemslr
    int PargemslrInitMpi(MPI_Comm comm)
    {
       int size, rank;
+      /* if this is not null, we have called the init */
+      if(parallel_log::_gcomm != NULL)
+      {
+         return PARGEMSLR_ERROR_DOUBLE_INIT_FREE;
+      }
+      
       /* We do not directly use MPI_COMM_WORLD */
       PARGEMSLR_MALLOC( parallel_log::_gcomm, 1, kMemoryHost, MPI_Comm);
       PARGEMSLR_MPI_CALL( MPI_Comm_dup(comm, parallel_log::_gcomm) );

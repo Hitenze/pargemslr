@@ -520,7 +520,8 @@ namespace pargemslr
    
    /**
     * @brief   Initilize MPI data struct with MPI_Comm.
-    * @details Initilize MPI data struct with MPI_Comm. The ParGEMSLR package will duplicate this MPI_Comm.
+    * @details Initilize MPI data struct with MPI_Comm. The ParGEMSLR package will duplicate this MPI_Comm. \n
+    *          A second call returns PARGEMSLR_ERROR_DOUBLE_INIT_FREE and keeps the first MPI_Comm, call PargemslrFinalizeMpi before a new one.
     * @param [in]   comm The comm for ParGEMSLR, typically should be MPI_COMM_WORLD.
     * @return           Return error message.                                                         
     */
