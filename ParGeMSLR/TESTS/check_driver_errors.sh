@@ -18,6 +18,7 @@ echo "not a matrix" > text.mtx
 : > empty.mtx
 printf '%s\n3 3 3\n1 1 2\n2 9 2\n3 3 2\n' "${header}" > index.mtx
 printf '%s\n4 6 4\n1 1 2\n2 2 2\n3 3 2\n4 5 1\n' "${header}" > rectangular.mtx
+printf '%s\n900 1 2\n1 1 1\n901 1 1\n' "${header}" > range.mtx
 printf '%s\n0 0 0\n' "${header}" > size0.mtx
 printf '%s\n5 1 2\n1 1 1\n5 1 1\n' "${header}" > short.mtx
 
@@ -45,7 +46,7 @@ for name in missing truncated text empty index rectangular size0; do
   printf '1\n%s.mtx\n0 .\n' "${name}" > matfile
   check "${name} matrix" "Error reading matrix file ${name}.mtx"
 done
-for name in missing truncated text empty short; do
+for name in missing truncated text empty short range; do
   printf '1\n%s\n1 %s.mtx\n' "${matrix}" "${name}" > matfile
   check "${name} right-hand side" "Error reading vector file ${name}.mtx"
 done
