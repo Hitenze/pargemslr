@@ -84,6 +84,8 @@ pargemslr_add_test_executable(failed_setup_check parallel
   failed_setup_check.cpp)
 pargemslr_add_test_executable(dense_size_check parallel
   dense_size_check.cpp)
+pargemslr_add_test_executable(bad_files_check parallel
+  bad_files_check.cpp)
 
 pargemslr_add_test_executable(inputs_seq_check sequential
   inputs_check.cpp
@@ -306,6 +308,8 @@ if(BUILD_TESTING)
     pargemslr_add_mpi_test(failed_setup_r3 3 failed_setup_check)
     pargemslr_add_mpi_test(dense_size_r1 1 dense_size_check)
     pargemslr_add_mpi_test(dense_size_r3 3 dense_size_check)
+    pargemslr_add_mpi_test(bad_files_r1 1 bad_files_check)
+    pargemslr_add_mpi_test(bad_files_r3 3 bad_files_check)
   endif()
 
   pargemslr_add_solver_test(sequential_cpu_laplacian 1 1

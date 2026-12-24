@@ -16,6 +16,7 @@
 #include <complex>
 #include <limits>
 #include <limits.h>
+#include <memory>
 
 #ifdef PARGEMSLR_CUDA
 #include <cuda_runtime.h>
@@ -181,6 +182,7 @@ namespace pargemslr
       {
          return PARGEMSLR_ERROR_IO_ERROR;
       }
+      std::unique_ptr<FILE, int(*)(FILE*)> closer(f, fclose);
 
       if (mm_read_banner(f, &matcode) != 0)
       {
@@ -213,7 +215,6 @@ namespace pargemslr
       if( !mm_is_general(matcode) && M != N )
       {
          printf("Symmetric but not square.\n");
-         fclose(f);
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 
@@ -242,7 +243,6 @@ namespace pargemslr
          if( I < idxout || I >= M + idxout || J < idxout || J >= N + idxout )
          {
             PARGEMSLR_ERROR("Index out of range in MM file.");
-            fclose(f);
             return PARGEMSLR_ERROR_IO_ERROR;
          }
          coo.PushBack( I, J, val);
@@ -258,8 +258,6 @@ namespace pargemslr
             }
          }
       }
-
-      if (f !=stdin) fclose(f);
 
       return PARGEMSLR_SUCCESS;
    }
@@ -278,6 +276,7 @@ namespace pargemslr
       {
          return PARGEMSLR_ERROR_IO_ERROR;
       }
+      std::unique_ptr<FILE, int(*)(FILE*)> closer(f, fclose);
 
       if (mm_read_banner(f, &matcode) != 0)
       {
@@ -309,7 +308,6 @@ namespace pargemslr
       if( !mm_is_general(matcode) && M != N )
       {
          printf("Symmetric but not square.\n");
-         fclose(f);
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 
@@ -341,7 +339,6 @@ namespace pargemslr
          if( I < idxout || I >= M + idxout || J < idxout || J >= N + idxout )
          {
             PARGEMSLR_ERROR("Index out of range in MM file.");
-            fclose(f);
             return PARGEMSLR_ERROR_IO_ERROR;
          }
          coo.PushBack( I, J, val);
@@ -357,8 +354,6 @@ namespace pargemslr
             }
          }
       }
-
-      if (f !=stdin) fclose(f);
 
       return PARGEMSLR_SUCCESS;
    }
@@ -377,6 +372,7 @@ namespace pargemslr
       {
          return PARGEMSLR_ERROR_IO_ERROR;
       }
+      std::unique_ptr<FILE, int(*)(FILE*)> closer(f, fclose);
 
       if (mm_read_banner(f, &matcode) != 0)
       {
@@ -407,7 +403,6 @@ namespace pargemslr
       if( !mm_is_general(matcode) && M != N )
       {
          printf("Symmetric but not square.\n");
-         fclose(f);
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 
@@ -438,7 +433,6 @@ namespace pargemslr
             if( I < idxout || I >= M + idxout || J < idxout || J >= N + idxout )
             {
                PARGEMSLR_ERROR("Index out of range in MM file.");
-               fclose(f);
                return PARGEMSLR_ERROR_IO_ERROR;
             }
             coo.PushBack( I, J, complexs(valr, vali));
@@ -474,7 +468,6 @@ namespace pargemslr
             if( I < idxout || I >= M + idxout || J < idxout || J >= N + idxout )
             {
                PARGEMSLR_ERROR("Index out of range in MM file.");
-               fclose(f);
                return PARGEMSLR_ERROR_IO_ERROR;
             }
             coo.PushBack( I, J, complexs(valr, 0.0));
@@ -496,8 +489,6 @@ namespace pargemslr
          }
       }
 
-      if (f !=stdin) fclose(f);
-
       return PARGEMSLR_SUCCESS;
    }
 
@@ -515,6 +506,7 @@ namespace pargemslr
       {
          return PARGEMSLR_ERROR_IO_ERROR;
       }
+      std::unique_ptr<FILE, int(*)(FILE*)> closer(f, fclose);
 
       if (mm_read_banner(f, &matcode) != 0)
       {
@@ -545,7 +537,6 @@ namespace pargemslr
       if( !mm_is_general(matcode) && M != N )
       {
          printf("Symmetric but not square.\n");
-         fclose(f);
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 
@@ -576,7 +567,6 @@ namespace pargemslr
             if( I < idxout || I >= M + idxout || J < idxout || J >= N + idxout )
             {
                PARGEMSLR_ERROR("Index out of range in MM file.");
-               fclose(f);
                return PARGEMSLR_ERROR_IO_ERROR;
             }
             coo.PushBack( I, J, complexd(valr, vali));
@@ -611,7 +601,6 @@ namespace pargemslr
             if( I < idxout || I >= M + idxout || J < idxout || J >= N + idxout )
             {
                PARGEMSLR_ERROR("Index out of range in MM file.");
-               fclose(f);
                return PARGEMSLR_ERROR_IO_ERROR;
             }
             coo.PushBack( I, J, complexd(valr, 0.0));
@@ -632,8 +621,6 @@ namespace pargemslr
             }
          }
       }
-
-      if (f !=stdin) fclose(f);
 
       return PARGEMSLR_SUCCESS;
    }

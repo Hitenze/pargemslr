@@ -11,6 +11,7 @@
 
 #include <iostream>
 #include <complex>
+#include <memory>
 
 #ifdef PARGEMSLR_CUDA
 #include <cuda_runtime.h>
@@ -1061,6 +1062,7 @@ namespace pargemslr
       {
          return PARGEMSLR_ERROR_IO_ERROR;
       }
+      std::unique_ptr<FILE, int(*)(FILE*)> closer(f, fclose);
 
       if (mm_read_banner(f, &matcode) != 0)
       {
@@ -1112,8 +1114,6 @@ namespace pargemslr
          }
          vec[I] = val;
       }
-
-      if (f !=stdin) fclose(f);
        
       return PARGEMSLR_SUCCESS;
    }
@@ -1132,6 +1132,7 @@ namespace pargemslr
       {
          return PARGEMSLR_ERROR_IO_ERROR;
       }
+      std::unique_ptr<FILE, int(*)(FILE*)> closer(f, fclose);
 
       if (mm_read_banner(f, &matcode) != 0)
       {
@@ -1183,8 +1184,6 @@ namespace pargemslr
          }
          vec[I] = val;
       }
-
-      if (f !=stdin) fclose(f);
        
       return PARGEMSLR_SUCCESS;
    }
@@ -1203,6 +1202,7 @@ namespace pargemslr
       {
          return PARGEMSLR_ERROR_IO_ERROR;
       }
+      std::unique_ptr<FILE, int(*)(FILE*)> closer(f, fclose);
 
       if (mm_read_banner(f, &matcode) != 0)
       {
@@ -1271,8 +1271,6 @@ namespace pargemslr
             vec[I] = complexs(valr, 0.0);
          }
       }
-
-      if (f !=stdin) fclose(f);
        
       return PARGEMSLR_SUCCESS;
    }
@@ -1291,6 +1289,7 @@ namespace pargemslr
       {
          return PARGEMSLR_ERROR_IO_ERROR;
       }
+      std::unique_ptr<FILE, int(*)(FILE*)> closer(f, fclose);
 
       if (mm_read_banner(f, &matcode) != 0)
       {
@@ -1359,8 +1358,6 @@ namespace pargemslr
             vec[I] = complexd(valr, 0.0);
          } 
       }
-
-      if (f !=stdin) fclose(f);
        
       return PARGEMSLR_SUCCESS;
    }
