@@ -1807,7 +1807,12 @@ namespace pargemslr
        * 2: Arnoldi and get result
        *------------------------*/
       
-      PARGEMSLR_LOCAL_TIME_CALL(PARGEMSLR_BUILDTIME_ARNOLDI, PargemslrSubSpaceIteration<VectorType>( level_str._EBFC, neig_c, maxits, V, H, RealDataType()));
+      PARGEMSLR_LOCAL_TIME_CALL(PARGEMSLR_BUILDTIME_ARNOLDI, neig_c = PargemslrSubSpaceIteration<VectorType>( level_str._EBFC, neig_c, maxits, V, H, RealDataType()));
+      
+      if(neig_c == 0)
+      {
+         return 0;
+      }
       
       /* free of V and H are handled inside */
       PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_BUILD_RES, err = this->SetupLowRankBuildLowRank(x, rhs, V, H, neig_c, neig_k, level));

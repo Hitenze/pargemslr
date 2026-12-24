@@ -35,6 +35,25 @@ using namespace std;
 
 namespace pargemslr
 {
+   /* false if the host matrix has Inf or NaN */
+   template <typename T>
+   static bool DenseMatrixIsFinite( DenseMatrixClass<T> &H)
+   {
+      typedef typename std::conditional<PargemslrIsDoublePrecision<T>::value, double, float>::type RealDataType;
+      int i, j;
+      for(j = 0 ; j < H.GetNumColsLocal() ; j ++)
+      {
+         for(i = 0 ; i < H.GetNumRowsLocal() ; i ++)
+         {
+            if(!(PargemslrAbs(H(i, j)) <= std::numeric_limits<RealDataType>::max()))
+            {
+               return false;
+            }
+         }
+      }
+      return true;
+   }
+   
    template <class VectorType, class MatrixType, typename DataType, typename RealDataType>
    int PargemslrSubSpaceIteration( MatrixType &A, int k, int its, DenseMatrixClass<DataType> &V, DenseMatrixClass<DataType> &H, RealDataType tol)
    {
@@ -146,6 +165,12 @@ namespace pargemslr
             }
             H1.SetupPtr( (ComplexValueClass<RealDataType>*)(H.GetData()), H.GetNumRowsLocal(), H.GetNumColsLocal(), H.GetLeadingDimension(), location);
 
+            if(!DenseMatrixIsFinite(H1))
+            {
+               PARGEMSLR_WARNING("Subspace iteration got Inf or NaN, no low-rank correction on this level.");
+               return 0;
+            }
+
             /* Schur of H => H1(H) and Q1 */
 
             H1.Schur(Qc, w);
@@ -165,6 +190,12 @@ namespace pargemslr
                PARGEMSLR_MPI_CALL( PargemslrMpiAllreduceInplace( H_host.GetData(), k*k, MPI_SUM, comm) );
             }
             H1.SetupPtr( (ComplexValueClass<RealDataType>*)(H_host.GetData()), H_host.GetNumRowsLocal(), H_host.GetNumColsLocal(), H_host.GetLeadingDimension(), kMemoryHost);
+
+            if(!DenseMatrixIsFinite(H1))
+            {
+               PARGEMSLR_WARNING("Subspace iteration got Inf or NaN, no low-rank correction on this level.");
+               return 0;
+            }
 
             /* Schur of H => H1(H) and Q1 */
             H1.Schur(Qc, w);
@@ -194,6 +225,12 @@ namespace pargemslr
             }
             H1.SetupPtr( (RealDataType*)(H.GetData()), H.GetNumRowsLocal(), H.GetNumColsLocal(), H.GetLeadingDimension(), location);
 
+            if(!DenseMatrixIsFinite(H1))
+            {
+               PARGEMSLR_WARNING("Subspace iteration got Inf or NaN, no low-rank correction on this level.");
+               return 0;
+            }
+
             /* Schur of H => H1(H) and Q1 */
 
             H1.Schur(Qr, wr, wi);
@@ -214,6 +251,12 @@ namespace pargemslr
                PARGEMSLR_MPI_CALL( PargemslrMpiAllreduceInplace( H_host.GetData(), k*k, MPI_SUM, comm) );
             }
             H1.SetupPtr( (RealDataType*)(H_host.GetData()), H_host.GetNumRowsLocal(), H_host.GetNumColsLocal(), H_host.GetLeadingDimension(), kMemoryHost);
+
+            if(!DenseMatrixIsFinite(H1))
+            {
+               PARGEMSLR_WARNING("Subspace iteration got Inf or NaN, no low-rank correction on this level.");
+               return 0;
+            }
 
             /* Schur of H => H1(H) and Q1 */
             H1.Schur(Qr, wr, wi);
@@ -246,7 +289,7 @@ namespace pargemslr
       Q.Clear();
       B.Clear();
 
-      return PARGEMSLR_SUCCESS;
+      return k;
    }
    template int PargemslrSubSpaceIteration<SequentialVectorClass<float> >( precond_gemslrebfc_csr_seq_float &A, int k, int its, DenseMatrixClass<float> &V, DenseMatrixClass<float> &H, float tol);
    template int PargemslrSubSpaceIteration<SequentialVectorClass<double> >( precond_gemslrebfc_csr_seq_double &A, int k, int its, DenseMatrixClass<double> &V, DenseMatrixClass<double> &H, double tol);
