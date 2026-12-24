@@ -30,7 +30,7 @@ cd build && ctest --output-on-failure
 
 - The code is C++11 and is compiled for `float`, `double`, `complexs` and `complexd`. New template
   functions need the explicit instantiations at the end of their definition.
-- New source files go into both `ParGeMSLR/CMakeLists.txt` and `ParGeMSLR/makefile`.
+- New source files go into `ParGeMSLR/CMakeLists.txt`.
 - A new option needs its place in the parameter array and its default (`SRC/utils/utils.hpp`,
   `utils.cpp`), the readers of the drivers (`TESTS/*/io*.cpp`), the C interface
   (`SRC/interface/pargemslr_c.cpp`) and `docs/options.md`.

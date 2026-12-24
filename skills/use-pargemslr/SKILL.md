@@ -18,13 +18,14 @@ cmake --build build --parallel 4
 cd build && ctest --output-on-failure
 ```
 
-- Set all three options. The defaults are no optimization, generic BLAS and slow dense kernels.
+- Set both `PARGEMSLR` options. The defaults are the generic BLAS and slow dense kernels.
 - Use a single-threaded OpenBLAS (`libopenblas-serial-dev` on Ubuntu).
 - METIS and ParMETIS are not needed.
 - Open MPI may refuse to run more ranks than cores: add `--oversubscribe` to `mpirun`, and
   `-DMPIEXEC_PREFLAGS=--oversubscribe` to CMake for `ctest`. As root, for example in a container, it
   also needs `OMPI_ALLOW_RUN_AS_ROOT=1` and `OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1` in the environment.
-- Read `BUILDING.md` for MKL, OpenMP, CUDA and the makefiles.
+- Read `BUILDING.md` for MKL, OpenMP, CUDA and macOS. There are no makefiles since version 2.0;
+  `docs/upgrade.md` has the CMake option for each variable of the old `makefile.in`.
 
 ## Pick the way in
 

@@ -37,7 +37,8 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
 cmake --build build --parallel
 ```
 
-[Building](BUILDING.md) covers MKL, OpenMP, CUDA and the makefiles.
+[Building](BUILDING.md) covers MKL, OpenMP, CUDA and macOS. If you have used version 1.0 with its
+makefiles, read [Upgrade from 1.0](docs/upgrade.md).
 
 ## Example
 

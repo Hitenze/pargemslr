@@ -1,7 +1,8 @@
 # Building ParGeMSLR
 
-Use CMake from the repository root with a separate build directory. The
-[makefiles](#makefiles) are also supported.
+Use CMake from the repository root with a separate build directory. The makefiles
+of version 1.0 are gone, [Upgrade from 1.0](docs/upgrade.md#build) has the CMake
+option for each of their variables.
 
 ## Requirements
 
@@ -9,10 +10,7 @@ Use CMake from the repository root with a separate build directory. The
 - A C++11 compiler and MPI C++ implementation.
 - BLAS and LAPACK.
 - CUDA Toolkit when `PARGEMSLR_ENABLE_CUDA=ON`.
-- ParMETIS is not required. ParGeMSLR has a built-in graph partitioner. Only
-  `PARGEMSLR_ENABLE_PARMETIS=ON` (for comparison runs) needs a 64-bit-index
-  ParMETIS build; if it is not under `ParGeMSLR/parmetis`, pass its prefix with
-  `-DParMETIS_ROOT=/path/to/parmetis`.
+- ParMETIS is [optional](#parmetis). ParGeMSLR has a built-in graph partitioner.
 
 ## CPU Build
 
@@ -25,13 +23,19 @@ cd build && ctest --output-on-failure
 ```
 
 - `PARGEMSLR_ENABLE_OPENBLAS` selects OpenBLAS. Without it CMake looks for the
-  generic BLAS and LAPACK.
+  generic BLAS and LAPACK, on macOS for Accelerate. `-DBLA_VENDOR=<name>` selects
+  another library, with the names of CMake's
+  [FindBLAS](https://cmake.org/cmake/help/latest/module/FindBLAS.html).
+- For a library that is not in a system directory add
+  `-DCMAKE_PREFIX_PATH=/path/to/library`.
 - `PARGEMSLR_ENABLE_BLAS` uses BLAS in the dense kernels. It is off by default,
   and the setup is then much slower.
 - Prefer a single-threaded OpenBLAS, for example `libopenblas-serial-dev` on
   Ubuntu. ParGeMSLR runs one MPI rank per core or its own OpenMP threads.
-- Set `CMAKE_BUILD_TYPE`. It has no default, and an empty one gives a build
-  without optimization.
+- `CMAKE_BUILD_TYPE` is `Release` if it is not set.
+- To change an option, run `cmake` again with the new value and build. Everything
+  that depends on it is compiled again. Use a new build directory for another
+  compiler or another copy of a library, because CMake keeps the paths it found.
 
 Enable OpenMP with `-DPARGEMSLR_ENABLE_OPENMP=ON`. For oneAPI MKL:
 
@@ -43,7 +47,32 @@ cmake -S . -B build-mkl -DCMAKE_BUILD_TYPE=Release \
   -DPARGEMSLR_ENABLE_OPENMP=ON
 ```
 
-MKL and OpenBLAS are mutually exclusive.
+MKL and OpenBLAS are mutually exclusive. MKL must be 2025.3 or older, version 2026.0
+removed the `mkl_dcsrmv` functions that ParGeMSLR calls.
+
+### macOS
+
+Leave out `PARGEMSLR_ENABLE_OPENBLAS`, the BLAS and LAPACK are then those of
+Accelerate. For OpenMP with the compiler of Apple install `libomp` and add its
+path:
+
+```bash
+cmake -S . -B build -DPARGEMSLR_ENABLE_BLAS=ON \
+  -DPARGEMSLR_ENABLE_OPENMP=ON -DOpenMP_ROOT="$(brew --prefix libomp)"
+```
+
+### ParMETIS
+
+`PARGEMSLR_ENABLE_PARMETIS=ON` replaces the built-in partitioner by METIS and
+ParMETIS, for comparison. It needs ParMETIS with 64-bit integers and reals:
+
+```bash
+ParGeMSLR/build_parmetis.sh     # download and build ParMETIS 4.0.3 in ParGeMSLR/parmetis
+cmake -S . -B build-parmetis -DPARGEMSLR_ENABLE_PARMETIS=ON
+```
+
+Set `-DParMETIS_ROOT=/path/to/parmetis` for a copy in another place, an install or
+the source directory of a build.
 
 ## CUDA Build
 
@@ -71,8 +100,9 @@ cmake --build build-hypre --parallel
 cd build-hypre && ctest -R hypre --output-on-failure
 ```
 
-Bundled CUDA hypre follows the existing `buildhypre.sh` baseline and disables
-Umpire. Add `PARGEMSLR_ENABLE_CUDA=ON` and the CUDA architecture options above
+The bundled hypre is built without Umpire. Its other options, such as
+`HYPRE_ENABLE_UNIFIED_MEMORY` and `HYPRE_ENABLE_GPU_AWARE_MPI`, can be set in the
+same command. Add `PARGEMSLR_ENABLE_CUDA=ON` and the CUDA architecture options above
 to test host and device execution.
 
 To consume an installed hypre v3 package instead:
@@ -84,7 +114,8 @@ cmake -S . -B build-hypre-system \
   -DHYPRE_DIR=/path/to/lib/cmake/HYPRE
 ```
 
-The system package must provide `HYPRE::HYPRE` and enable MPI. A CUDA
+The system package must be installed with CMake, because the `configure` of hypre
+does not write the package files. It must enable MPI. A CUDA
 ParGeMSLR build also requires a CUDA-enabled hypre package. Long-double and
 complex-scalar hypre builds are not supported.
 
@@ -103,7 +134,7 @@ their options and the install.
 | `PARGEMSLR_ENABLE_BLAS` | `OFF` | Use BLAS in the dense kernels. |
 | `PARGEMSLR_ENABLE_OPENMP` | `OFF` | Enable OpenMP. |
 | `PARGEMSLR_ENABLE_CUDA` | `OFF` | Enable CUDA. |
-| `PARGEMSLR_ENABLE_PARMETIS` | `OFF` | Use METIS/ParMETIS instead of the built-in graph partitioner, for comparison. Needs `ParMETIS_ROOT`. |
+| `PARGEMSLR_ENABLE_PARMETIS` | `OFF` | Use METIS/ParMETIS instead of the built-in graph partitioner, for comparison. |
 | `PARGEMSLR_ENABLE_HYPRE` | `OFF` | Build the hypre interface. |
 | `PARGEMSLR_ENABLE_MFEM` | `OFF` | Build the MFEM interface, needs the hypre interface and `MFEM_DIR`. |
 | `PARGEMSLR_ENABLE_PETSC` | `OFF` | Build the PETSc interface, PETSc is found with pkg-config. |
@@ -114,26 +145,3 @@ their options and the install.
 
 Set `BUILD_TESTING=OFF` for a library-only build. Build directories and CMake
 generated files are ignored by Git.
-
-## Makefiles
-
-`ParGeMSLR/makefile.in` has the compilers, the BLAS and LAPACK paths and the
-options. Edit it or set the options on the command line, with the same values
-for the library and the drivers:
-
-```bash
-cd ParGeMSLR
-make -j USING_OPENBLAS=1 USING_BLAS=1 DEBUG_MODE=0
-cd TESTS/parallel
-make USING_OPENBLAS=1 USING_BLAS=1 DEBUG_MODE=0
-mpirun -np 2 ./driver_gen_gemslr_par.ex
-```
-
-`DEBUG_MODE` is 1 by default, with slow checks of the memory and the arguments.
-The other options are `USING_MKL`, `USING_OPENMP`, `USING_CUDA` and
-`USING_PARMETIS`. For the hypre interface see
-[`TESTS/hypre/README`](ParGeMSLR/TESTS/hypre/README).
-
-`METIS_PATH` is only used with `USING_PARMETIS=1`. `./build.sh` downloads and
-builds ParMETIS, then builds the library with it. Give the drivers
-`USING_PARMETIS=1` too.
