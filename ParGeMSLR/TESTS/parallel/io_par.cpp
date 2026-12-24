@@ -148,6 +148,14 @@ int any_rank_failed(int err)
    return failed;
 }
 
+bool ranks_differ(int err)
+{
+   int max_err, min_err;
+   MPI_Allreduce(&err, &max_err, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
+   MPI_Allreduce(&err, &min_err, 1, MPI_INT, MPI_MIN, MPI_COMM_WORLD);
+   return max_err != min_err;
+}
+
 int read_double_laplacian_param(int &nmats, int **nx, int **ny, int **nz, double **shift, double **alphax, double **alphay, double **alphaz, const char *filename, bool fromfile)
 {
    int i;

@@ -34,6 +34,9 @@ int dummy_comm();
 /* the same nonzero value on all ranks if err is not 0 on one of them */
 int any_rank_failed(int err);
 
+/* true on all ranks if err is not the same everywhere */
+bool ranks_differ(int err);
+
 /* read laplacian params */
 int read_double_laplacian_param(int &nmats, int **nx, int **ny, int **nz, double **shift, double **alphax, double **alphay, double **alphaz, const char *filename, bool fromfile);
 

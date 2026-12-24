@@ -215,6 +215,22 @@ if(BUILD_TESTING)
     pargemslr_add_driver_error_test(driver_errors_parz_r2 2 driver_gen_gemslrz_par parallel)
   endif()
 
+  foreach(driver IN ITEMS gen_gemslr gen_gemslrz laplacian_gemslr laplacian_gemslrz)
+    add_test(NAME driver_inputs_${driver}
+      COMMAND
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_driver_inputs.sh"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs"
+        "${CMAKE_CURRENT_SOURCE_DIR}/parallel/Matrices/gr_30_30.mtx" --
+        ${MPIEXEC_EXECUTABLE}
+        ${MPIEXEC_NUMPROC_FLAG} 3
+        ${MPIEXEC_PREFLAGS}
+        $<TARGET_FILE:driver_${driver}_par>)
+    set_tests_properties(driver_inputs_${driver} PROPERTIES
+      ENVIRONMENT "OMP_NUM_THREADS=1;MKL_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1"
+      PROCESSORS 3
+      TIMEOUT 120)
+  endforeach()
+
   pargemslr_add_mpi_test(inputs_seq 1 inputs_seq_check
     "${CMAKE_CURRENT_SOURCE_DIR}/sequential/inputs"
     "${CMAKE_CURRENT_SOURCE_DIR}/sequential/inputs_ilut")

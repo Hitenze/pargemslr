@@ -77,13 +77,14 @@ int main (int argc, char *argv[])
     * - - - - - - - - - - - - - - - */
    
    /* read from file "input" when necessary */
+   int input_err = PARGEMSLR_SUCCESS;
    if(PargemslrReadInputArg("fromfile", infile, argc, argv))
    {
       if(myid == 0)
       {
          PARGEMSLR_PRINT("Reading setup from file %s\n",infile);
       }
-      read_inputs_from_file( infile, params);
+      input_err = read_inputs_from_file( infile, params);
    }
    else
    {
@@ -91,7 +92,16 @@ int main (int argc, char *argv[])
       {
          PARGEMSLR_PRINT("Reading setup from file \"inputs\"\n");
       }
-      read_inputs_from_file( "inputs", params);
+      input_err = read_inputs_from_file( "inputs", params);
+   }
+   if(ranks_differ(input_err))
+   {
+      if(myid == 0)
+      {
+         PARGEMSLR_PRINT("Setup file error, not the same on all MPI ranks\n");
+      }
+      PargemslrFinalize();
+      return -1;
    }
    
    if(PargemslrReadInputArg("outfile", outfile, argc, argv))
