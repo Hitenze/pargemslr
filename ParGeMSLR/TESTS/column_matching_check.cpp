@@ -198,7 +198,14 @@ static int CheckSolve(ParallelCsrMatrixClass<T> &A, int precond_option, int matc
    precond.SetNumLevels(2);
    precond.SetNumSubdomains(4);
    precond.SetIluDropTolB(1e-3);
-   if(precond.SetMatchingOption(7) == PARGEMSLR_SUCCESS || precond.SetMatchingOption(matching) != PARGEMSLR_SUCCESS)
+#ifndef PARGEMSLR_DEBUG
+   /* the debug build stops here */
+   if(precond.SetMatchingOption(7) == PARGEMSLR_SUCCESS)
+   {
+      return 1;
+   }
+#endif
+   if(precond.SetMatchingOption(matching) != PARGEMSLR_SUCCESS)
    {
       return 1;
    }

@@ -217,6 +217,8 @@ static int CheckReader()
       std::fprintf(stderr, "Reader did not add up repeated entries\n");
       nfail++;
    }
+#ifndef PARGEMSLR_DEBUG
+   /* the debug build stops at a bad index */
    const char *bad[] = {"3 1", "1 3", "0 1", "1 0", "-4 1"};
    for(const char *ij : bad)
    {
@@ -231,6 +233,7 @@ static int CheckReader()
          nfail++;
       }
    }
+#endif
    std::remove(name);
    return nfail;
 }
