@@ -17,7 +17,7 @@ printf '1\n8 8 8 0.0 0.0 0.1 0.0 0.1 0.0 0.1 0.0\n' > good/lapfile_complex
 cp good/* missing
 cp good/* damaged
 cp "${inputs}" good/inputs
-echo "wrong option" > damaged/inputs
+echo "wrong" > damaged/inputs
 
 # each rank runs in the directory of its own
 cat > run.sh <<'EOF'

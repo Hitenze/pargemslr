@@ -273,7 +273,7 @@ namespace pargemslr
       /* allocate the return buffer */
       *pout = (char*)malloc(sizeof(char)*(strlen(p_read)+1));
       p_write = *pout;                                   
-      while (' ' != *p_read) 
+      while (*p_read != '\0' && !isspace((unsigned char)*p_read))
       {
          /* convert to upper */           
          *p_write = toupper(*p_read);                       
