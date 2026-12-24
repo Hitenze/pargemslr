@@ -53,7 +53,8 @@ the backward sweep recovers the interior unknowns. See [1] and [2].
 | `ESCHUR` | The Schur complement of the top level is formed explicitly with a partial ILUT, using the rows that each rank already has. A low-rank correction can be added, and the lower levels are GeMSLR. |
 | `BJ` | Block Jacobi with an ILU or a local GeMSLR on each rank. |
 
-`ESCHUR` needs more than one rank. With one rank it switches to `GEMSLR`.
+`ESCHUR` needs more than one rank. With one rank it switches to `GEMSLR`. When the ranks are not coupled
+at all there is no Schur complement, and it is the same as `BJ`.
 
 By default the Schur complement of the top level is solved with a few steps of an inner FGMRES
 (`inner_iteration`). The preconditioner is then not a fixed operator, and the outer solver must be

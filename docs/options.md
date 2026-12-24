@@ -12,7 +12,7 @@
 | From | How |
 |---|---|
 | Drivers | an `inputs` file with one option per line, and the [command line](usage.md#command-line) for some of them |
-| C++ | `SetWithParameterArray`, then setters such as `SetIluDropTolB`. Without the array the classes start with [other defaults](usage.md#calling-the-library-from-c). |
+| C++ | `SetWithParameterArray`, then setters such as `SetIluDropTolB`. Options that are not set have the default of the list below. |
 | C, hypre, MFEM, PETSc | the names of the list below, see [Interfaces](../ParGeMSLR/INTERFACES/README.md#options) |
 
 In an `inputs` file the line number decides which option is read, and the text after the values is

@@ -46,8 +46,9 @@ mpirun -np 4 ../../../build/ParGeMSLR/TESTS/parallel/driver_gen_gemslr_par.ex \
 `inputs_bj_ilu` is a second example with block Jacobi.
 
 If a problem file, a matrix or a right-hand side cannot be read, the driver prints an error and stops
-with a nonzero exit code. With a wrong options file most drivers go on, only
-`driver_laplacian_gemslr_par.ex` stops:
+with a nonzero exit code. The parallel drivers also stop when only some of the ranks can read the
+options file. When it is wrong on all ranks most drivers go on, only `driver_laplacian_gemslr_par.ex`
+stops:
 
 - `Can't open file.`: the run goes on with the library defaults, which are block Jacobi and at most
   100 iterations.
@@ -197,8 +198,7 @@ error 0, 5 iterations, relative residual 8.05e-09
 - `float`, `double`, `complexs` and `complexd` matrices are supported.
 - Call `SetWithParameterArray` before the setters of single options, because it sets every option.
 - The setters also work without the parameter array. The other options then have the defaults of the
-  classes, and some of these are not the defaults of the array. For example, `ParallelGemslrClass`
-  starts with GeMSLR and rank 50.
+  array.
 - The defaults of the array are not the values of the `inputs` file. [Options](options.md#list-of-options)
   has both, and the table below has the entries to set first.
 - `PargemslrInit` calls `MPI_Init`. In a program that has already done so, use
