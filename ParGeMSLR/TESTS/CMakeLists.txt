@@ -70,6 +70,8 @@ pargemslr_add_test_executable(copy_move_check parallel
   copy_move_check.cpp)
 pargemslr_add_test_executable(gemslr_edge_cases_check parallel
   gemslr_edge_cases_check.cpp)
+pargemslr_add_test_executable(repeated_setup_check parallel
+  repeated_setup_check.cpp)
 
 pargemslr_add_test_executable(inputs_seq_check sequential
   inputs_check.cpp
@@ -190,6 +192,8 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(gemslr_edge_cases_r1 1 gemslr_edge_cases_check)
   pargemslr_add_mpi_test(gemslr_edge_cases_r3 3 gemslr_edge_cases_check)
   pargemslr_add_mpi_test(gemslr_edge_cases_r4 4 gemslr_edge_cases_check)
+  pargemslr_add_mpi_test(repeated_setup_r1 1 repeated_setup_check)
+  pargemslr_add_mpi_test(repeated_setup_r4 4 repeated_setup_check)
 
   if(NOT PARGEMSLR_ENABLE_DEBUG_CHECKS)
     function(pargemslr_add_driver_error_test name ranks target dir)

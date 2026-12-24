@@ -1340,6 +1340,13 @@ namespace pargemslr
          return err;
       }
       
+      /* the setup can change the C solve option, the next one starts from the option of the user again */
+      struct RestoreOption
+      {
+         int &_option, _saved;
+         ~RestoreOption() { this->_option = this->_saved; }
+      } restore_option = { this->_gemslr_setups._level_setups._C_solve_option, this->_gemslr_setups._level_setups._C_solve_option };
+      
       /* update the solver precision, leave this interface for half precision */
       this->_solver_precision = x.GetPrecision();
       
