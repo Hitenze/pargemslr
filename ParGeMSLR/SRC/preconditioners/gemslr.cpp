@@ -726,6 +726,7 @@ namespace pargemslr
       this->_n                                  = 0;
       this->_nlev_max                           = 0;
       this->_nlev_used                          = 0;
+      this->_gemslr_setups._solve_phase_setup   = kGemslrPhaseSetup;
       
       return PARGEMSLR_SUCCESS;
    }
@@ -762,14 +763,14 @@ namespace pargemslr
          return PARGEMSLR_SUCCESS;
       }
       
+      /* free what is left of the last setup */
+      this->ClearSetup();
+      
       if(!this->_matrix)
       {
          PARGEMSLR_ERROR("Call GeMSLR setup without matrix.");
          return PARGEMSLR_ERROR_INVALED_PARAM;
       }
-      
-      /* free what is left of the last setup */
-      this->ClearSetup();
       
       int location = this->_matrix->GetDataLocation();
       if(location == kMemoryDevice)
@@ -2618,6 +2619,12 @@ namespace pargemslr
    int GemslrClass<MatrixType, VectorType, DataType>::Solve( VectorType &x, VectorType &rhs)
    {
       /* Wrapper */
+      
+      if(this->_gemslr_setups._solve_phase_setup != kGemslrPhaseSolve)
+      {
+         PARGEMSLR_ERROR("Solve without setup.");
+         return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
+      }
       
       /* note that we are solving the equation with Apq, we need to apply the permutation 
        * Ax = b => PAQQ'x = Pb, we are solving with Q'x

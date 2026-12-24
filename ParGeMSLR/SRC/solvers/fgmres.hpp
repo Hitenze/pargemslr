@@ -279,7 +279,7 @@ namespace pargemslr
          typedef DataType T;
          
          /* Declare variables */
-         int            n_local, i, j, k;
+         int            n_local, i, j, k, err = PARGEMSLR_SUCCESS;
          T              one, zero, mone;
          RealDataType   normb, EPSILON, normr, tolr, t, gam;
          bool           breakdown;
@@ -410,10 +410,10 @@ namespace pargemslr
                if(this->_preconditioner)
                {
 #ifdef PARGEMSLR_TIMING
-                  PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_PRECOND, (this->_preconditioner->Solve(z, v)));
+                  PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_PRECOND, (err = PargemslrMax(err, this->_preconditioner->Solve(z, v))));
                   PARGEMSLR_TIME_CALL( comm, PARGEMSLR_ITERTIME_AMV, (this->_matrix->MatVec( 'N', one, z, zero, w)));
 #else
-                  this->_preconditioner->Solve(z, v);
+                  err = PargemslrMax(err, this->_preconditioner->Solve(z, v));
                   this->_matrix->MatVec( 'N', one, z, zero, w);
 #endif
                }
@@ -580,7 +580,7 @@ namespace pargemslr
          z.Clear();
          w.Clear();
          
-         return PARGEMSLR_SUCCESS;
+         return err;
       }
       
       /**

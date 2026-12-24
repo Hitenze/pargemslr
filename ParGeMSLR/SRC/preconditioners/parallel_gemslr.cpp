@@ -980,6 +980,7 @@ namespace pargemslr
       this->_n                                  = 0;
       this->_nlev_max                           = 0;
       this->_nlev_used                          = 0;
+      this->_gemslr_setups._solve_phase_setup   = kGemslrPhaseSetup;
       
       return PARGEMSLR_SUCCESS;
    }
@@ -1338,14 +1339,14 @@ namespace pargemslr
          return PARGEMSLR_SUCCESS;
       }
       
+      /* free what is left of the last setup */
+      this->ClearSetup();
+      
       if(!this->_matrix)
       {
          PARGEMSLR_ERROR("Call GeMSLR setup without matrix.");
          return PARGEMSLR_ERROR_INVALED_PARAM;
       }
-      
-      /* free what is left of the last setup */
-      this->ClearSetup();
       
       int np, myid;
       MPI_Comm comm;
@@ -5361,6 +5362,12 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::Solve( VectorType &x, VectorType &rhs)
    {
+      if(this->_gemslr_setups._solve_phase_setup != kGemslrPhaseSolve)
+      {
+         PARGEMSLR_ERROR("Solve without setup.");
+         return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
+      }
+      
       if(this->_matching.NeedsTransform())
       {
          typename ParallelMatchingClass<MatrixType, VectorType, DataType>::GuardClass guard(this->_matching, this->_matrix);

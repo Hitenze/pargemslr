@@ -81,12 +81,18 @@ namespace pargemslr
       
       PARGEMSLR_CHKERR(nrhs < 0 || ldx < n || ldrhs < n);
       
+      if(!(this->_ready))
+      {
+         PARGEMSLR_ERROR("Solve without setup.");
+         return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
+      }
+      
       if(n == 0 || nrhs == 0)
       {
          return PARGEMSLR_SUCCESS;
       }
       
-      bool blocked = this->_ready && this->_location == kMemoryHost &&
+      bool blocked = this->_location == kMemoryHost &&
                      (this->_option == kIluOptionILUT || this->_option == kIluOptionILUK);
 #ifdef PARGEMSLR_OPENMP
       /* level scheduling and the polynomial solve store the factors in another order */
