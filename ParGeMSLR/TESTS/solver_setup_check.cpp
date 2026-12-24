@@ -73,12 +73,57 @@ static void CheckZeroVectors(parallel_log &parlog)
    }
 }
 
+/* the setters take all documented values and refuse others */
+static void CheckSetters(parallel_log &parlog)
+{
+   typedef GemslrClass<CsrMatrixClass<double>, SequentialVectorClass<double>, double> LocalPrecond;
+   Precond precond;
+   LocalPrecond local;
+   bool ok = true;
+   for(int option = 0; option <= kIluReorderingNd; option++)
+   {
+      ok = ok && !precond.SetPermutationOption(option) && !precond.SetBPermutationOption(option) && !local.SetPermutationOption(option) && !local.SetBPermutationOption(option);
+   }
+   for(int option = 0; option <= kGemslrCSolveBJILUK2; option++)
+   {
+      ok = ok && !precond.SetPreconditionerOptionC(option) && (option > kGemslrCSolveBJILUK || !local.SetPreconditionerOptionC(option));
+   }
+   Check(ok, "setters take the documented values");
+#ifdef NDEBUG
+   /* prints the error, asserts without NDEBUG */
+   Check(precond.SetPermutationOption(99) && precond.SetPreconditionerOptionC(99) && precond.SetPreconditionerOptionB(99) &&
+         local.SetPermutationOption(99) && local.SetPreconditionerOptionC(99), "setters refuse other values");
+#endif
+
+   /* the low-rank correction of BJILUT2 is off again with BJILUT */
+   Problem p(16, parlog);
+   int rank[3];
+   for(int k = 0; k < 3; k++)
+   {
+      double params[PARGEMSLR_IO_SIZE];
+      DefaultParams(params);
+      params[PARGEMSLR_IO_PRECOND_GLOBAL_PRECOND] = kGemslrGlobalPrecondGeMSLR;
+      params[PARGEMSLR_IO_PREPOSS_NLEV_GLOBAL] = 3;
+      params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND3] = k == 0 ? kGemslrCSolveBJILUT : kGemslrCSolveBJILUT2;
+      pargemslr_global::_mersenne_twister_engine.seed(0);
+      Precond precond2;
+      precond2.SetWithParameterArray(params);
+      if(k == 1) precond2.SetPreconditionerOptionC(kGemslrCSolveBJILUT);
+      precond2.SetMatrix(p.A);
+      Check(precond2.Setup(p.x, p.b) == PARGEMSLR_SUCCESS, "setup with BJILUT");
+      rank[k] = precond2._levs_v.back()._lrc;
+   }
+   Check(rank[0] == 0 && rank[1] == 0, "BJILUT has no low-rank correction");
+   Check(parallel_log::_gsize == 1 || rank[2] > 0, "BJILUT2 has a low-rank correction");
+}
+
 int main(int argc, char **argv)
 {
    PargemslrInit(&argc, &argv);
    {
       parallel_log parlog;
       CheckZeroVectors(parlog);
+      CheckSetters(parlog);
       if(parallel_log::_grank == 0) printf(nfail ? "solver setup check failed\n" : "solver setup check passed\n");
    }
    PargemslrFinalize();

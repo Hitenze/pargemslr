@@ -62,15 +62,22 @@ int main (int argc, char *argv[])
     *----------------------------------------*/
    
    /* should we read from input file? */
+   int input_err;
    if(!PargemslrReadInputArg("fromfile", infile, argc, argv))
    {
       printf("Reading setup from file \"inputs\"\n");
-      PARGEMSLR_FIRM_CHKERR(read_inputs_from_file("inputs", params));
+      input_err = read_inputs_from_file("inputs", params);
    }
    else
    {
       printf("Reading setup from file %s\n",infile);
-      PARGEMSLR_FIRM_CHKERR(read_inputs_from_file(infile, params));
+      input_err = read_inputs_from_file(infile, params);
+   }
+   if(input_err != PARGEMSLR_SUCCESS)
+   {
+      /* with NDEBUG go on, the options that were not read keep the defaults */
+      printf("Err value: %d\n", input_err);
+      assert(input_err == PARGEMSLR_SUCCESS);
    }
    
    if(PargemslrReadInputArg("outfile", outfile, argc, argv))

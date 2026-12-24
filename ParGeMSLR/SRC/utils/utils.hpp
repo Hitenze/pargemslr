@@ -17,7 +17,7 @@
 #include <cassert>
 #include "cuda_compat.hpp"
 
-#define PARGEMSLR_FIRM_CHKERR(ierr) {{if(ierr){printf("Err value: %d on MPI rank %d\n",ierr, parallel_log::_grank);assert(!(ierr));};}}
+#define PARGEMSLR_FIRM_CHKERR(ierr) {{if(ierr){printf("Err value: %d on MPI rank %d\n",ierr, parallel_log::_grank);assert(!(ierr));return PARGEMSLR_ERROR_INVALED_OPTION;};}}
 
 #ifdef PARGEMSLR_DEBUG
    #define PARGEMSLR_ERROR(message) {printf("Error: %s on MPI rank %d\n", message, parallel_log::_grank);assert(0);}

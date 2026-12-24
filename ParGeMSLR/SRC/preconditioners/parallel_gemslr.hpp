@@ -1776,19 +1776,8 @@ namespace pargemslr
          this->_gemslr_setups._level_setups._B_solve_option1                 = params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND1];
          this->_gemslr_setups._level_setups._B_solve_option1_levels          = params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND1_LEVEL];
          this->_gemslr_setups._level_setups._B_solve_option2                 = params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND2];
-         this->_gemslr_setups._level_setups._C_solve_option                  = params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND3];
+         this->SetCSolveOption((int)params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND3]);
          this->_gemslr_setups._level_setups._B_smooth_option1                = params[PARGEMSLR_IO_PRECOND_LOCAL_SMOOTHER1];
-         
-         if(this->_gemslr_setups._level_setups._C_solve_option == kGemslrCSolveBJILUK2)
-         {
-            this->_gemslr_setups._level_setups._C_solve_option = kGemslrCSolveBJILUK;
-            this->_gemslr_setups._level_setups._C_lr_pslr = true;
-         }
-         if(this->_gemslr_setups._level_setups._C_solve_option == kGemslrCSolveBJILUT2)
-         {
-            this->_gemslr_setups._level_setups._C_solve_option = kGemslrCSolveBJILUT;
-            this->_gemslr_setups._level_setups._C_lr_pslr = true;
-         }
          
          this->_gemslr_setups._level_setups._B_ilu_tol_setup                 = params[PARGEMSLR_IO_ILU_DROPTOL_B_GLOBAL];
          this->_gemslr_setups._level_setups._C_ilu_tol_setup                 = params[PARGEMSLR_IO_ILU_DROPTOL_C_GLOBAL];
@@ -1885,8 +1874,8 @@ namespace pargemslr
       }
       
       /** 
-       * @brief   Set the global permutation option. 0: No; 1: RCM; 2: AMD.
-       * @details Set the global permutation option. 0: No; 1: RCM; 2: AMD.
+       * @brief   Set the global permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
+       * @details Set the global permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
        * @param   [in]   option The new option.
        * @return     Return error message.
        */
@@ -1894,14 +1883,14 @@ namespace pargemslr
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
          PARGEMSLR_FIRM_CHKERR(option < 0);
-         PARGEMSLR_FIRM_CHKERR(option > 2);
+         PARGEMSLR_FIRM_CHKERR(option > kIluReorderingNd);
          this->_gemslr_setups._perm_option_setup = option;
          return PARGEMSLR_SUCCESS;
       }
       
       /** 
-       * @brief   Set the B part permutation option. 0: No; 1: RCM; 2: AMD.
-       * @details Set the B part permutation option. 0: No; 1: RCM; 2: AMD.
+       * @brief   Set the B part permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
+       * @details Set the B part permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
        * @param   [in]   option The new option.
        * @return     Return error message.
        */
@@ -1909,7 +1898,7 @@ namespace pargemslr
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
          PARGEMSLR_FIRM_CHKERR(option < 0);
-         PARGEMSLR_FIRM_CHKERR(option > 2);
+         PARGEMSLR_FIRM_CHKERR(option > kIluReorderingNd);
          this->_gemslr_setups._perm_option_B_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2251,7 +2240,7 @@ namespace pargemslr
       int         SetLowRankFactorTopLevel(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_rank_factor1_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2266,7 +2255,7 @@ namespace pargemslr
       int         SetLowRankFactorOtherLevels(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_rank_factor2_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2281,7 +2270,7 @@ namespace pargemslr
       int         SetLowRankFactorA(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_rank_factorA_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2296,7 +2285,7 @@ namespace pargemslr
       int         SetBLowRankFactorTopLevel(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_rank_factor1_B_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2311,7 +2300,7 @@ namespace pargemslr
       int         SetBLowRankFactorOtherLevels(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_rank_factor2_B_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2401,7 +2390,7 @@ namespace pargemslr
       int         SetLowRankArnoldiFactorTopLevel(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_arnoldi_factor1_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2446,7 +2435,7 @@ namespace pargemslr
       int         SetBLowRankArnoldiFactorTopLevel(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_arnoldi_factor1_B_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2461,7 +2450,7 @@ namespace pargemslr
       int         SetBLowRankArnoldiFactorOtherLevels(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_arnoldi_factor2_B_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2957,6 +2946,14 @@ namespace pargemslr
          return PARGEMSLR_SUCCESS;
       }
       
+      /* BJILUT2 and BJILUK2 are block Jacobi with a low-rank correction */
+      void        SetCSolveOption(int option)
+      {
+         auto &setups = this->_gemslr_setups._level_setups;
+         setups._C_lr_pslr = option == kGemslrCSolveBJILUT2 || option == kGemslrCSolveBJILUK2;
+         setups._C_solve_option = option == kGemslrCSolveBJILUT2 ? (int)kGemslrCSolveBJILUT : option == kGemslrCSolveBJILUK2 ? (int)kGemslrCSolveBJILUK : option;
+      }
+      
       /** 
        * @brief   Set last level preconditioner.
        * @details Set last level preconditioner.
@@ -2968,8 +2965,8 @@ namespace pargemslr
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
          PARGEMSLR_FIRM_CHKERR(option < 0);
-         PARGEMSLR_FIRM_CHKERR(option > 1);
-         this->_gemslr_setups._level_setups._C_solve_option = option;
+         PARGEMSLR_FIRM_CHKERR(option > kGemslrCSolveBJILUK2);
+         this->SetCSolveOption(option);
          return PARGEMSLR_SUCCESS;
       }
       
