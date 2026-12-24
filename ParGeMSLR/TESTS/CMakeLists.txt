@@ -54,6 +54,8 @@ pargemslr_add_test_executable(parallel_gemslr_block_check parallel
   parallel_gemslr_block_check.cpp)
 pargemslr_add_test_executable(parallel_gemslr_setup_check parallel
   parallel_gemslr_setup_check.cpp)
+pargemslr_add_test_executable(ilu_setup_check parallel
+  ilu_setup_check.cpp)
 pargemslr_add_test_executable(ilu_solve_state_check parallel
   ilu_solve_state_check.cpp)
 pargemslr_add_test_executable(duplicate_entries_check parallel
@@ -180,6 +182,7 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(parallel_gemslr_block_r1 1 parallel_gemslr_block_check)
   pargemslr_add_mpi_test(parallel_gemslr_block_r4 4 parallel_gemslr_block_check)
   pargemslr_add_mpi_test(parallel_gemslr_setup 2 parallel_gemslr_setup_check)
+  pargemslr_add_mpi_test(ilu_setup 1 ilu_setup_check)
   pargemslr_add_mpi_test(ilu_solve_state 1 ilu_solve_state_check)
   pargemslr_add_mpi_test(duplicate_entries 1 duplicate_entries_check)
   pargemslr_add_mpi_test(distributed_csr_r1 1 distributed_csr_check)

@@ -666,6 +666,8 @@ namespace pargemslr
       
       /* the supernodal ILU makes its own nested dissection ordering */
       bool use_supernodal = this->UseSupernodal();
+      /* the factorizations scale the complex shift by the average |a_ii|, keep the option itself */
+      const auto complex_shift = this->_complex_shift;
       this->_supernodal_used = false;
       
       /* build the local permutation (for example RCM) */
@@ -689,6 +691,7 @@ namespace pargemslr
             if(use_supernodal)
             {
                err = this->SetupILUTSupernodal( x, rhs);
+               this->_complex_shift = complex_shift;
                if(err == PARGEMSLR_SUCCESS)
                {
                   this->_supernodal_used = true;
@@ -739,6 +742,8 @@ namespace pargemslr
          }
       }
       
+      this->_complex_shift = complex_shift;
+
       /* setup the solve buffer */
       int solve_size = (this->_option == kIluOptionPartialILUT) ? this->_nB : this->_n;
       if(this->_x_temp.GetLengthLocal() != solve_size)
