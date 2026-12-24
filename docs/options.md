@@ -129,10 +129,10 @@ These belong to the drivers and `FlexGmresClass`. The interfaces use the solver 
 |---|---|---|---|---|---|
 | `lr_arnoldi_option1`, `lr_arnoldi_option2`, `lr_arnoldi_option_a` | 20, 21, 22 | `STD`, `TR`, `SUB` | `TR` each | `TR`, `TR`, `STD` | [Algorithm](methods.md#low-rank-correction) on the top level, on the other levels, and for A: Arnoldi, thick-restart Arnoldi or subspace iteration. |
 | `lr_rank1`, `lr_rank2`, `lr_rank_a` | 23 | integer | `32`, `32`, `0` | `100`, `50`, `0` | Rank of the correction. `0` turns it off. |
-| `lr_tol_eig1`, `lr_tol_eig2`, `lr_tol_eig_a` | 24 | real | `1e-03` each | `1e-09`, `1e-09`, `0` | `TR`: an eigenvalue has converged below this residual. |
-| `lr_rank_factor1`, `lr_rank_factor2`, `lr_rank_factor_a` | 25 | real | `1.0` each | `1.0`, `1.0`, `0` | The setup computes rank × factor eigenvalues and keeps the best ones. |
-| `lr_arnoldi_factor1`, `lr_arnoldi_factor2`, `lr_arnoldi_factor_a` | 26 | real | `2.0` each | `2.0`, `2.0`, `0` | Arnoldi steps in a cycle, divided by the number of eigenvalues. |
-| `lr_maxits1`, `lr_maxits2`, `lr_maxits_a` | 27 | integer | `10` each | `3`, `3`, `0` | Maximum number of restarts (`TR`) or iterations (`SUB`). |
+| `lr_tol_eig1`, `lr_tol_eig2`, `lr_tol_eig_a` | 24 | real | `1e-03` each | `1e-09` each | `TR`: an eigenvalue has converged below this residual. |
+| `lr_rank_factor1`, `lr_rank_factor2`, `lr_rank_factor_a` | 25 | real | `1.0` each | `1.0` each | The setup computes rank × factor eigenvalues and keeps the best ones. |
+| `lr_arnoldi_factor1`, `lr_arnoldi_factor2`, `lr_arnoldi_factor_a` | 26 | real | `2.0` each | `2.0` each | Arnoldi steps in a cycle, divided by the number of eigenvalues. |
+| `lr_maxits1`, `lr_maxits2`, `lr_maxits_a` | 27 | integer | `10` each | `3` each | Maximum number of restarts (`TR`) or iterations (`SUB`). |
 | `lr_block_size` | | integer | | `0` | [Block size](#low-rank-setup-with-blocks-of-vectors) of the setup. It is not in the `inputs` files. |
 
 "For A" is an extra correction around the whole preconditioner. It is off by default.

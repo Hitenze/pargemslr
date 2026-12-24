@@ -111,6 +111,10 @@ namespace pargemslr
       params[PARGEMSLR_IO_LR_MAXITS1_LOCAL] = 3;
       params[PARGEMSLR_IO_LR_MAXITS2_GLOBAL] = 3;
       params[PARGEMSLR_IO_LR_MAXITS2_LOCAL] = 3;
+      params[PARGEMSLR_IO_LR_RANK_FACTORA] = 1.0;
+      params[PARGEMSLR_IO_LR_ARNOLDI_FACTORA] = 2.0;
+      params[PARGEMSLR_IO_LR_TOL_EIGA] = 1e-09;
+      params[PARGEMSLR_IO_LR_MAXITSA] = 3;
       params[PARGEMSLR_IO_LR_TR_FACTOR] = 0.25;
       params[PARGEMSLR_IO_LR_TOL_ORTH] = 1e-14;
       params[PARGEMSLR_IO_LR_TOL_REORTH] = 1/sqrt(2.0);

@@ -193,6 +193,41 @@ static void CheckNewPreconditioner(parallel_log &parlog)
 #endif
 }
 
+/* the rank alone turns on the low-rank correction of A, with the array and with the setters */
+static void CheckLowRankA(parallel_log &parlog)
+{
+   Problem p(8, parlog);
+   for(int option : {(int)kGemslrLowrankNoRestart, (int)kGemslrLowrankThickRestart, (int)kGemslrLowrankSubspaceIteration})
+   {
+      double norm[2], local[2];
+      for(int k = 0; k < 2; k++)
+      {
+         Precond precond;
+         if(k == 0)
+         {
+            double params[PARGEMSLR_IO_SIZE];
+            PargemslrSetDefaultParameterArray(params);
+            params[PARGEMSLR_IO_LR_ARNOLDI_OPTIONA] = option;
+            params[PARGEMSLR_IO_LR_RANK_A] = 20;
+            precond.SetWithParameterArray(params);
+         }
+         else
+         {
+            precond.SetLowRankOptionA(option);
+            precond.SetLowRankA(20);
+         }
+         precond.SetPrintOption(-1);
+         precond.SetMatrix(p.A);
+         pargemslr_global::_mersenne_twister_engine.seed(0);
+         Check(precond.Setup(p.x, p.b) == PARGEMSLR_SUCCESS && precond.Solve(p.x, p.b) == PARGEMSLR_SUCCESS, "low-rank correction of A");
+         Check(precond._lev_A[0]._lrc > 0 && precond._lev_A[0]._lrc <= 20, "rank of the low-rank correction of A");
+         p.x.Norm2(norm[k]);
+         local[k] = p.x[0];
+      }
+      Check(norm[0] == norm[1] && local[0] == local[1], "low-rank correction of A with the array and with the setters");
+   }
+}
+
 #ifndef PARGEMSLR_DEBUG
 /* a setup step that fails on one rank is an error on all of them, and the next setup can work */
 static void CheckSetupErrors(parallel_log &parlog)
@@ -263,6 +298,7 @@ int main(int argc, char **argv)
       parallel_log parlog;
       CheckZeroVectors(parlog);
       CheckSetters(parlog);
+      CheckLowRankA(parlog);
       CheckScaledRhs<double>(parlog, {1.0, 1e-10, 1e-18, 1e-100, 1e+20, 0.0});
       CheckScaledRhs<float>(parlog, {1.0, 1e-05, 1e-10, 1e+10, 0.0});
       CheckNewPreconditioner(parlog);

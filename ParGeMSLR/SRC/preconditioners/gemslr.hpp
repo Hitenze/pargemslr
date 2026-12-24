@@ -689,7 +689,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_rank_factorA_setup = 0.0;
+                                 float>::type _lr_rank_factorA_setup = 1.0;
       
       /** 
        * @brief   Set the target number of low-rank terms we keep on the top level.
@@ -731,7 +731,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_arnoldi_factorA_setup = 0.0;
+                                 float>::type _lr_arnoldi_factorA_setup = 2.0;
       
       /** 
        * @brief   Set the maximum number of restart if thick-restart Arnoldi is used on the top level.
@@ -749,7 +749,7 @@ namespace pargemslr
        * @brief   Set the maximum number of restart if thick-restart Arnoldi is used on A.
        * @details Set the maximum number of restart if thick-restart Arnoldi is used on A.
        */
-      int                                    _lr_maxitsA_setup = 0;
+      int                                    _lr_maxitsA_setup = 3;
       
       /**
        * @brief   The block size of the low-rank setup, 1 for the single-vector versions.
@@ -790,7 +790,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_tol_eigA_setup = 0.0;
+                                 float>::type _lr_tol_eigA_setup = 1e-09;
       
       /** 
        * @brief   Choose the B solve option on the first several levels.

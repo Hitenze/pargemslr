@@ -515,6 +515,13 @@ static void TestOptions(MPI_Comm comm, const char *inputs_parallel, const char *
    Check(PargemslrOptionGetDescription(count, NULL, NULL, NULL) == PARGEMSLR_C_ERR_ARGUMENT, "description out of range", comm);
    Check(!PargemslrSolverGetOption(solver, "print_level", value, sizeof(value)) && !strcmp(value, "0"), "no output by default", comm);
 
+   for(const char *option : {"lr_rank_factor", "lr_arnoldi_factor", "lr_tol_eig", "lr_maxits"})
+   {
+      Check(!PargemslrSolverGetOption(solver, (std::string(option) + "1").c_str(), value, sizeof(value)) &&
+            !PargemslrSolverGetOption(solver, (std::string(option) + "_a").c_str(), value2, sizeof(value2)) && !strcmp(value, value2),
+            "same low-rank defaults for the whole matrix", comm);
+   }
+
    Check(PargemslrSolverSetOption(solver, "no_such_option", "1") == PARGEMSLR_C_ERR_OPTION, "unknown option", comm);
    Check(PargemslrSolverSetOption(solver, "nlev_global", "0") == PARGEMSLR_C_ERR_OPTION, "nlev 0", comm);
    Check(PargemslrSolverSetOption(solver, "nlev_global", "2.5") == PARGEMSLR_C_ERR_OPTION, "nlev 2.5", comm);
