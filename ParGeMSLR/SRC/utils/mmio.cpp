@@ -98,6 +98,37 @@ int mm_is_valid(MM_typecode matcode)
     return 1;
 }
 
+/* read a whole line, keep the first size-1 characters */
+static char *mm_read_line(char *line, int size, FILE *f)
+{
+    int c, n = 0;
+    while ((c = getc(f)) != EOF)
+    {
+        if (n < size - 1)
+            line[n++] = (char)c;
+        if (c == '\n')
+            break;
+    }
+    line[n] = '\0';
+    return n > 0 ? line : NULL;
+}
+
+/* move to the next character that is not blank, skip the comment lines */
+static void mm_skip_comments(FILE *f)
+{
+    int c;
+    while ((c = getc(f)) != EOF)
+    {
+        if (c == '%')
+            while ((c = getc(f)) != EOF && c != '\n');
+        else if (!isspace(c))
+        {
+            ungetc(c, f);
+            return;
+        }
+    }
+}
+
 int mm_read_banner(FILE *f, MM_typecode *matcode)
 {
     char line[MM_MAX_LINE_LENGTH];
@@ -111,10 +142,10 @@ int mm_read_banner(FILE *f, MM_typecode *matcode)
 
     mm_clear_typecode(matcode);  
 
-    if (fgets(line, MM_MAX_LINE_LENGTH, f) == NULL) 
+    if (mm_read_line(line, MM_MAX_LINE_LENGTH, f) == NULL) 
         return MM_PREMATURE_EOF;
 
-    if (sscanf(line, "%s %s %s %s %s", banner, mtx, crd, data_type, 
+    if (sscanf(line, "%63s %63s %63s %63s %63s", banner, mtx, crd, data_type, 
         storage_scheme) != 5)
         return MM_PREMATURE_EOF;
 
@@ -202,7 +233,7 @@ int mm_read_mtx_crd_size(FILE *f, int *M, int *N, int *nz )
     /* now continue scanning until you reach the end-of-comments */
     do 
     {
-        if (fgets(line,MM_MAX_LINE_LENGTH,f) == NULL) 
+        if (mm_read_line(line,MM_MAX_LINE_LENGTH,f) == NULL) 
             return MM_PREMATURE_EOF;
     }while (line[0] == '%');
 
@@ -213,8 +244,9 @@ int mm_read_mtx_crd_size(FILE *f, int *M, int *N, int *nz )
     else
     do
     { 
+        mm_skip_comments(f);
         num_items_read = fscanf(f, "%d %d %d", M, N, nz); 
-        if (num_items_read == EOF) return MM_PREMATURE_EOF;
+        if (num_items_read == EOF || num_items_read == 0) return MM_PREMATURE_EOF;
     }
     while (num_items_read != 3);
 
@@ -232,7 +264,7 @@ int mm_read_mtx_array_size(FILE *f, int *M, int *N)
     /* now continue scanning until you reach the end-of-comments */
     do 
     {
-        if (fgets(line,MM_MAX_LINE_LENGTH,f) == NULL) 
+        if (mm_read_line(line,MM_MAX_LINE_LENGTH,f) == NULL) 
             return MM_PREMATURE_EOF;
     }while (line[0] == '%');
 
@@ -243,8 +275,9 @@ int mm_read_mtx_array_size(FILE *f, int *M, int *N)
     else /* we have a blank line */
     do
     { 
+        mm_skip_comments(f);
         num_items_read = fscanf(f, "%d %d", M, N); 
-        if (num_items_read == EOF) return MM_PREMATURE_EOF;
+        if (num_items_read == EOF || num_items_read == 0) return MM_PREMATURE_EOF;
     }
     while (num_items_read != 2);
 

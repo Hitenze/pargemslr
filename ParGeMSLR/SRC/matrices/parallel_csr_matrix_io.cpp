@@ -630,13 +630,13 @@ namespace pargemslr
             vals.push_back( val);
             if(mirror && row != col)
             {
-               if(header[kMMSymmetry] == 'H')
-               {
-                  entry[1] = -entry[1];
-               }
-               else if(header[kMMSymmetry] == 'K')
+               /* the imaginary part of a real file stays +0 */
+               if(header[kMMSymmetry] == 'K')
                {
                   entry[0] = -entry[0];
+               }
+               if(nvals == 2 && header[kMMSymmetry] != 'S')
+               {
                   entry[1] = -entry[1];
                }
                SetEntry( val, entry);

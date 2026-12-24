@@ -5148,7 +5148,7 @@ namespace pargemslr
       
       int                     err = 0, i, row, col;
       T                       val;
-      int                     nrow_global = 0, ncol_global = 0, nnz_global = 0, nrow_local = 0, nrow_extra, ncol_local;
+      int                     nrow_global = 0, ncol_global = 0, nnz_global = 0, nrow_local = 0, nrow_extra, ncol_local, ncol_extra;
       int                     init_guess, offd_init_guess, domr, domc;
       vector_int              nrow_locals, nrow_disps, ncol_locals, ncol_disps;
       
@@ -5208,18 +5208,14 @@ namespace pargemslr
          nrow_local = nrow_global / np;
          nrow_extra = nrow_global % np;
          ncol_local = ncol_global / np;
+         ncol_extra = ncol_global % np;
          
          nrow_disps[0] = 0;
          ncol_disps[0] = 0;
-         for(i = 0 ; i < nrow_extra ; i ++)
+         for(i = 0 ; i < np ; i ++)
          {
-            nrow_locals[i] = nrow_local + 1;
-            ncol_locals[i] = ncol_local + 1;
-         }
-         for(i = nrow_extra ; i < np ; i ++)
-         {
-            nrow_locals[i] = nrow_local;
-            ncol_locals[i] = ncol_local;
+            nrow_locals[i] = i < nrow_extra ? nrow_local + 1 : nrow_local;
+            ncol_locals[i] = i < ncol_extra ? ncol_local + 1 : ncol_local;
          }
          for(i = 0 ; i < np ; i ++)
          {

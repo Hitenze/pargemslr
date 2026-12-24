@@ -108,9 +108,13 @@ static int CheckGood(const char *type, bool is_complex, parallel_log &parlog)
       std::string what = std::string(type) + " " + field + " " + symmetry + " " + std::to_string(n);
       nfail += Compare<T>(what.c_str(), MakeFile(n, field, symmetry, k % 2, k < 2 ? "\n" : "\r\n", k != 1), k % 2, parlog);
    }
-   if(is_complex)
+   for(const char *symmetry : {"hermitian", "skew-symmetric"})
    {
-      nfail += Compare<T>("hermitian", MakeFile(60, "complex", "hermitian", 1, "\n", true), 1, parlog);
+      for(const char *field : fields)
+      {
+         if(!is_complex && std::strcmp(field, "complex") == 0) continue;
+         nfail += Compare<T>((std::string(type) + " " + field + " " + symmetry).c_str(), MakeFile(60, field, symmetry, 1, "\n", true), 1, parlog);
+      }
    }
    return nfail;
 }
@@ -170,8 +174,11 @@ static int CheckOdd(parallel_log &parlog)
    nfail += Compare<double>("one long line", head + "3 3 2\n1 1 1\n2 " + std::string(200000, ' ') + "2 2" + std::string(200000, ' ') + "\n", 1, parlog);
    nfail += Compare<double>("no space before the sign", head + "3 3 2\n1 1-1.5\n3 2+2\n", 1, parlog);
    nfail += Compare<double>("rows in one block", head + "8 8 4\n8 1 1\n8 2 2\n8 1 3\n8 8 4\n", 1, parlog);
-   /* otherwise the column partitions differ: ReadFromSingleMMFile takes the remainder of the rows for both */
-   if(8 % np == 0) nfail += Compare<double>("rectangular", head + "8 16 4\n8 1 1\n1 16 2\n3 9 3\n8 8 4\n", 1, parlog);
+   nfail += Compare<double>("rectangular", head + "8 16 4\n8 1 1\n1 16 2\n3 9 3\n8 8 4\n", 1, parlog);
+   nfail += Compare<double>("wide", head + "3 11 3\n1 11 1\n2 4 2\n3 9 3\n", 1, parlog);
+   nfail += Compare<double>("tall", head + "11 3 3\n11 1 1\n4 2 2\n9 3 3\n", 1, parlog);
+   nfail += Compare<double>("long comments", "%%MatrixMarket matrix coordinate real general" + std::string(3000, ' ') + "\n%" + std::string(5000, 'c') + "\n%" + std::string(1500, '1') + "\n%\n2 2 1\n1 2 3\n", 1, parlog);
+   nfail += Compare<double>("comments after an empty line", head + "\n% a\n\n  \n% b\n2 2 1\n1 2 3\n", 1, parlog);
    nfail += Compare<double>("upper case", "%%MatrixMarket MATRIX Coordinate REAL General\n2 2 1\n1 2 0x1p-3\n", 1, parlog);
    return nfail;
 }
@@ -206,6 +213,27 @@ static int CheckDamaged(parallel_log &parlog)
          if(myid == 0) std::fprintf(stderr, "damaged file accepted: %s\n", text.substr(0, 120).c_str());
          nfail++;
       }
+   }
+   /* the header readers of ReadFromSingleMMFile */
+   const std::string bad_header[] = {
+      "%%MatrixMarket " + std::string(5000, 'a') + " coordinate real general\n2 2 1\n1 1 1\n", std::string(10000, 'x'),
+      "%%MatrixMarket matrix coordinate real symmetric\n2 3 1\n2 1 1\n", head + "x\n", head + "\n\nx x x\n", head + "%" + std::string(5000, 'c') };
+   for(const std::string &text : bad_header)
+   {
+      ParallelCsrMatrixClass<double> A;
+      WriteFile(text);
+      if(!AllTrue(A.ReadFromSingleMMFile(name, 1, parlog) == PARGEMSLR_ERROR_IO_ERROR))
+      {
+         if(myid == 0) std::fprintf(stderr, "damaged header accepted: %s\n", text.substr(0, 120).c_str());
+         nfail++;
+      }
+   }
+   WriteFile("%%MatrixMarket matrix coordinate real general\n%" + std::string(5000, 'c') + "\n3 1 2\n1 1 5\n3 1 7\n");
+   vector_seq_double v;
+   if(!AllTrue(v.ReadFromMMFile(name, 1) == PARGEMSLR_SUCCESS && v.GetLengthLocal() == 3 && v[0] == 5.0 && v[1] == 0.0 && v[2] == 7.0))
+   {
+      if(myid == 0) std::fprintf(stderr, "vector with a long comment\n");
+      nfail++;
    }
    if(myid == 0) std::remove(name);
    MPI_Barrier(comm);
