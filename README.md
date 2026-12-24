@@ -19,7 +19,8 @@ precondition the solvers of hypre, MFEM and PETSc.
 </picture>
 
 > [!NOTE]
-> Version 2.0 is under development. The stable release is on the `main` branch.
+> Version 2.0 is under development. The stable release is
+> [version 1.0.0](https://github.com/Hitenze/pargemslr/releases/tag/v1.0.0).
 
 ## Installation
 
@@ -30,7 +31,7 @@ sudo apt install g++ cmake libopenmpi-dev openmpi-bin libopenblas-serial-dev
 ```
 
 ```bash
-git clone -b interface https://github.com/Hitenze/pargemslr.git
+git clone https://github.com/Hitenze/pargemslr.git
 cd pargemslr
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DPARGEMSLR_ENABLE_OPENBLAS=ON -DPARGEMSLR_ENABLE_BLAS=ON
