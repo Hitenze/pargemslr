@@ -1109,36 +1109,6 @@ namespace pargemslr
        */
       GemslrLevelSetupStruct();
       
-      /** 
-       * @brief   Set to default value.
-       * @details Set to default value.
-       */
-      void                                   SetDefault();
-      
-      /** 
-       * @brief   The copy constructor, set the default values.
-       * @details The copy constructor, set the default values.
-       */
-      GemslrLevelSetupStruct(const GemslrLevelSetupStruct<DataType> &str);
-      
-      /** 
-       * @brief   The move constructor, set the default values.
-       * @details The move constructor, set the default values.
-       */
-      GemslrLevelSetupStruct(GemslrLevelSetupStruct<DataType> &&str);
-      
-      /** 
-       * @brief   The operator =.
-       * @details The operator =.
-       */
-      GemslrLevelSetupStruct<DataType>& operator=(const GemslrLevelSetupStruct<DataType> &str);
-      
-      /** 
-       * @brief   The operator =.
-       * @details The operator =.
-       */
-      GemslrLevelSetupStruct<DataType>& operator=(GemslrLevelSetupStruct<DataType> &&str);
-      
    };
    
    /**
@@ -1522,30 +1492,6 @@ namespace pargemslr
        * @details Set the default values.
        */
       void                 SetDefault();
-      
-      /** 
-       * @brief   The copy constructor.
-       * @details The copy constructor.
-       */
-      GemslrSetupStruct(const GemslrSetupStruct<DataType> &str);
-      
-      /** 
-       * @brief   The move constructor.
-       * @details The move constructor.
-       */
-      GemslrSetupStruct(GemslrSetupStruct<DataType> &&str);
-      
-      /** 
-       * @brief   The operator=.
-       * @details The operator=.
-       */
-      GemslrSetupStruct<DataType>& operator=(const GemslrSetupStruct<DataType> &str);
-      
-      /** 
-       * @brief   The operator=.
-       * @details The operator=.
-       */
-      GemslrSetupStruct<DataType>& operator=(GemslrSetupStruct<DataType> &&str);
       
    };
    
