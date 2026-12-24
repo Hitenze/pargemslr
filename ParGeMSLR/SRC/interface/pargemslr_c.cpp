@@ -592,6 +592,17 @@ namespace
          return failed_code;
       }
 
+      /* all ranks must have the same options, the print level is the one of rank 0 */
+      bool SameOptions()
+      {
+         std::vector<double> root(this->_params, this->_params + PARGEMSLR_IO_SIZE);
+         MPI_Bcast(root.data(), PARGEMSLR_IO_SIZE, MPI_DOUBLE, 0, this->_comm);
+         this->_params[PARGEMSLR_IO_GENERAL_PRINT_LEVEL] = root[PARGEMSLR_IO_GENERAL_PRINT_LEVEL];
+         int same = std::equal(root.begin(), root.end(), this->_params) ? 1 : 0;
+         MPI_Allreduce(MPI_IN_PLACE, &same, 1, MPI_INT, MPI_MIN, this->_comm);
+         return same == 1;
+      }
+
       int CheckPartition(const PargemslrMatrix &matrix)
       {
          if(matrix.nrow_local < 0 || matrix.ncol_offd < 0)
@@ -641,6 +652,12 @@ namespace
          this->_location_c = matrix.location;
          this->_location = LibraryLocation(matrix.location);
          this->_nrow = matrix.nrow_local;
+
+         /* the ranks would wait for each other with different options */
+         if(!this->SameOptions())
+         {
+            return this->Error(PARGEMSLR_C_ERR_OPTION, "the options are not the same on all ranks");
+         }
 
          /* the row starts are collective, check them after the local checks agree */
          int err = this->AgreeOnError(this->CheckPartition(matrix));

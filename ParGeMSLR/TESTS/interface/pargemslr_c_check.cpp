@@ -362,6 +362,18 @@ static void TestErrors(MPI_Comm comm)
    /* the solver still works after the errors */
    Check(!SetupCode(good, solver), "setup after errors", comm);
    Check(!PargemslrSolverApply(solver, b.data(), x.data(), PARGEMSLR_C_HOST), "apply after errors", comm);
+
+   /* other options on one rank are an error, the print level is the one of rank 0 */
+   if(np > 1)
+   {
+      if(last) { PargemslrSolverSetOption(solver, "nlev_global", "3"); }
+      Check(SetupCode(good, solver) == PARGEMSLR_C_ERR_OPTION, "different options on the ranks", comm);
+      PargemslrSolverSetOption(solver, "nlev_global", "3");
+      PargemslrSolverSetOption(solver, "print_level", myid == 0 ? "1" : "0");
+      Check(!SetupCode(good, solver) && !PargemslrSolverApply(solver, b.data(), x.data(), PARGEMSLR_C_HOST), "output of one rank", comm);
+      PargemslrSolverSetOption(solver, "print_level", "0");
+      Check(!SetupCode(good, solver), "setup without output", comm);
+   }
    if(good.nloc > 0)
    {
       Check(PargemslrSolverApply(solver, NULL, x.data(), PARGEMSLR_C_HOST) == PARGEMSLR_C_ERR_ARGUMENT, "apply without b", comm);
