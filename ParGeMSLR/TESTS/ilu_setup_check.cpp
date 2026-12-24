@@ -102,6 +102,32 @@ static void CheckMemoryGrowth()
    }
 }
 
+#ifndef PARGEMSLR_DEBUG
+/* an unknown reordering is an error, also after the supernodal ILU declined */
+static void CheckSetupError()
+{
+   matrix_csr_double A;
+   A.Laplacian(16, 16, 16, 0.0, 0.0, 0.0, 0.0);
+   for(int option : {(int)kIluOptionILUT, (int)kIluOptionILUK})
+   {
+      for(double droptol : {1e-02, 1e-05})
+      {
+         precond_ilu_csr_seq_double ilu;
+         vector_seq_double x, b;
+         ilu.SetMatrix(A);
+         ilu.SetOption(option);
+         ilu.SetDropTolerance(droptol);
+         ilu.SetMaxNnzPerRow(10);
+         ilu.SetSupernodalFallback(true);
+         ilu.SetPermutationOption(99);
+         Check(ilu.Setup(x, b) == PARGEMSLR_ERROR_INVALED_OPTION && !ilu.IsReady(), "unknown reordering");
+         ilu.SetPermutationOption(kIluReorderingRcm);
+         Check(ilu.Setup(x, b) == PARGEMSLR_SUCCESS && ilu.IsReady(), "setup after an error");
+      }
+   }
+}
+#endif
+
 int main(int argc, char **argv)
 {
    PargemslrInit(&argc, &argv);
@@ -110,6 +136,9 @@ int main(int argc, char **argv)
    CheckMemoryGrowth<float>();
    CheckMemoryGrowth<double>();
    CheckMemoryGrowth<complexd>();
+#ifndef PARGEMSLR_DEBUG
+   CheckSetupError();
+#endif
    PargemslrFinalize();
    if(nfail == 0) printf("ILU setup check passed\n");
    return nfail > 0;

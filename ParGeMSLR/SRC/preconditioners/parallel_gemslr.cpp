@@ -1411,22 +1411,25 @@ namespace pargemslr
                /* set up the level structure.
                 * For BJ, this is only a single level structure.
                 */
-               this->SetupPermutation();
+               err = this->SetupPermutation();
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
                
                /* In the step, setup the B solver
                 * also move B_mat and B_solver to the device when necessary
                 */
 #ifdef PARGEMSLR_TIMING
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_ILUT, this->SetupBSolve( x, rhs));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_ILUT, err = this->SetupBSolve( x, rhs));
 #else
-               this->SetupBSolve( x, rhs);
+               err = this->SetupBSolve( x, rhs);
 #endif
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
 
 #ifdef PARGEMSLR_TIMING
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_LRC, this->SetupLowRank( x, rhs));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_LRC, err = this->SetupLowRank( x, rhs));
 #else
-               this->SetupLowRank( x, rhs);
+               err = this->SetupLowRank( x, rhs);
 #endif
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
                
                break;
             }
@@ -1456,24 +1459,27 @@ label_mlev_global:
                /* the setup phase should be on the host 
                 * after this step, we can move the permutation onto the device when necessary
                 */
-               this->SetupPermutation();
+               err = this->SetupPermutation();
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
             
                /* In the step, setup the B solver
                 * also move B_mat and B_solver to the device when necessary
                 */
 #ifdef PARGEMSLR_TIMING
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_ILUT, this->SetupBSolve( x, rhs));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_ILUT, err = this->SetupBSolve( x, rhs));
 #else
-               this->SetupBSolve( x, rhs);
+               err = this->SetupBSolve( x, rhs);
 #endif
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
                /* In the step, setup the low_rank
                 * also move E_mat and F_mat to the device when necessary
                 */
 #ifdef PARGEMSLR_TIMING
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_LRC, this->SetupLowRank( x, rhs));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_LRC, err = this->SetupLowRank( x, rhs));
 #else
-               this->SetupLowRank( x, rhs);
+               err = this->SetupLowRank( x, rhs);
 #endif
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
 
                break;
             }
@@ -1494,22 +1500,25 @@ label_mlev_global:
                /* block Jacobi ILU */
                 
                /* Currently the same BJ */
-               this->SetupPermutation();
+               err = this->SetupPermutation();
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
                
                /* In the step, setup the B solver
                 * also move B_mat and B_solver to the device when necessary
                 */
 #ifdef PARGEMSLR_TIMING
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_ILUT, this->SetupBSolve( x, rhs));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_ILUT, err = this->SetupBSolve( x, rhs));
 #else
-               this->SetupBSolve( x, rhs);
+               err = this->SetupBSolve( x, rhs);
 #endif
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
 
 #ifdef PARGEMSLR_TIMING
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_LRC, this->SetupLowRank( x, rhs));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_LRC, err = this->SetupLowRank( x, rhs));
 #else
-               this->SetupLowRank( x, rhs);
+               err = this->SetupLowRank( x, rhs);
 #endif
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
                break;
             }
             case kGemslrGlobalPrecondESMSLR:
@@ -1519,7 +1528,9 @@ label_esmslr_local:
                /* step 1: set permutation 
                 * after this step, the level structure is ready except for the top level
                 */
-               if(this->SetupPermutation() == PARGEMSLR_RETURN_PARILU_NO_INTERIOR)
+               err = this->SetupPermutation();
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
+               if(err == PARGEMSLR_RETURN_PARILU_NO_INTERIOR)
                {
                   /* input DD is not good, switch to GeMSLR */
                   this->_global_precond_option_effective = kGemslrGlobalPrecondGeMSLR;
@@ -1535,16 +1546,18 @@ label_esmslr_local:
                 * including the partial ILU on the top level
                 */
 #ifdef PARGEMSLR_TIMING
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_ILUT, this->SetupBSolve( x, rhs));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_ILUT, err = this->SetupBSolve( x, rhs));
 #else
-               this->SetupBSolve( x, rhs);
+               err = this->SetupBSolve( x, rhs);
 #endif
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
                
 #ifdef PARGEMSLR_TIMING
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_LRC, this->SetupLowRank( x, rhs));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_LRC, err = this->SetupLowRank( x, rhs));
 #else
-               this->SetupLowRank( x, rhs);
+               err = this->SetupLowRank( x, rhs);
 #endif
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
 
                break;
             }
@@ -1565,7 +1578,9 @@ label_esmslr_local:
                /* the setup phase should be on the host 
                 * after this step, we can move the permutation onto the device when necessary
                 */
-               if(this->SetupPermutation() == PARGEMSLR_RETURN_PARILU_NO_INTERIOR)
+               err = this->SetupPermutation();
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
+               if(err == PARGEMSLR_RETURN_PARILU_NO_INTERIOR)
                {
                   /* partition fail, switch to global option */
                   this->_global_precond_option_effective = kGemslrGlobalPrecondGeMSLR;
@@ -1581,18 +1596,20 @@ label_esmslr_local:
                 * also move B_mat and B_solver to the device when necessary
                 */
 #ifdef PARGEMSLR_TIMING
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_ILUT, this->SetupBSolve( x, rhs));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_ILUT, err = this->SetupBSolve( x, rhs));
 #else
-               this->SetupBSolve( x, rhs);
+               err = this->SetupBSolve( x, rhs);
 #endif
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
                /* In the step, setup the low_rank
                 * also move E_mat and F_mat to the device when necessary
                 */
 #ifdef PARGEMSLR_TIMING
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_LRC, this->SetupLowRank( x, rhs));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_LRC, err = this->SetupLowRank( x, rhs));
 #else
-               this->SetupLowRank( x, rhs);
+               err = this->SetupLowRank( x, rhs);
 #endif
+               PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
                break;
             }
             default:
@@ -2072,10 +2089,11 @@ perm_gemslr_global:
          {
             /* Now building the level structure by extracting E, B, F, and C matrices */
 #ifdef PARGEMSLR_TIMING
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_STRUCTURE, this->SetupPermutationBuildLevelStructure( *this->_matrix, 0, map_v, mapptr_v));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_STRUCTURE, perr = this->SetupPermutationBuildLevelStructure( *this->_matrix, 0, map_v, mapptr_v));
 #else
-            this->SetupPermutationBuildLevelStructure( *this->_matrix, 0, map_v, mapptr_v);
+            perr = this->SetupPermutationBuildLevelStructure( *this->_matrix, 0, map_v, mapptr_v);
 #endif
+            PARGEMSLR_RETURN_ON_ERROR(perr);
             break;
          }
          case kGemslrGlobalPrecondESMSLR:
@@ -2084,10 +2102,11 @@ perm_gemslr_global:
             
             /* Now building the level structure by extracting E, B, F, and C matrices */
 #ifdef PARGEMSLR_TIMING
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_STRUCTURE, this->SetupPermutationBuildLevelStructure( this->_levs_v[0]._C_mat, 1, map_v, mapptr_v));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_STRUCTURE, perr = this->SetupPermutationBuildLevelStructure( this->_levs_v[0]._C_mat, 1, map_v, mapptr_v));
 #else
-            this->SetupPermutationBuildLevelStructure( this->_levs_v[0]._C_mat, 1, map_v, mapptr_v);
+            perr = this->SetupPermutationBuildLevelStructure( this->_levs_v[0]._C_mat, 1, map_v, mapptr_v);
 #endif
+            PARGEMSLR_RETURN_ON_ERROR(perr);
       
             /* now update the level pointer and domain pointer */
             this->_lev_ptr_v[0] = 0;
@@ -2137,10 +2156,11 @@ perm_gemslr_global:
             
             /* Now building the level structure by extracting E, B, F, and C matrices */
 #ifdef PARGEMSLR_TIMING
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_STRUCTURE, this->SetupPermutationBuildLevelStructure( *this->_matrix, 0, map_v, mapptr_v));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_STRUCTURE, perr = this->SetupPermutationBuildLevelStructure( *this->_matrix, 0, map_v, mapptr_v));
 #else
-            this->SetupPermutationBuildLevelStructure( *this->_matrix, 0, map_v, mapptr_v);
+            perr = this->SetupPermutationBuildLevelStructure( *this->_matrix, 0, map_v, mapptr_v);
 #endif
+            PARGEMSLR_RETURN_ON_ERROR(perr);
       
             break;
          }
@@ -3727,7 +3747,7 @@ perm_gemslr_global:
        * 
        * remaining things: E, F, matrices and the low-rank correction.
        */
-      int         level, option;
+      int         level, option, err = PARGEMSLR_SUCCESS;
       int         level_shift;
       
       /* Last level options:
@@ -3742,22 +3762,22 @@ perm_gemslr_global:
          {
             case kGemslrCSolveILUT:
             {
-               this->SetupBSolveILUT( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUT( x, rhs, level));
                break;
             }
             case kGemslrCSolveILUK:
             {
-               this->SetupBSolveILUK( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUK( x, rhs, level));
                break;
             }
             case kGemslrCSolveBJILUT:
             {
-               this->SetupBSolveILUT( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUT( x, rhs, level));
                break;
             }
             case kGemslrCSolveBJILUK:
             {
-               this->SetupBSolveILUK( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUK( x, rhs, level));
                break;
             }
             default:
@@ -3780,17 +3800,17 @@ perm_gemslr_global:
          {
             case kGemslrBSolveILUT:
             {
-               this->SetupBSolveILUT( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUT( x, rhs, level));
                break;
             }
             case kGemslrBSolveILUK:
             {
-               this->SetupBSolveILUK( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUK( x, rhs, level));
                break;
             }
             case kGemslrBSolveGemslr:
             {
-               this->SetupBSolveGemslr( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveGemslr( x, rhs, level));
                break;
             }
             default:
@@ -3820,7 +3840,8 @@ perm_gemslr_global:
             /* setup the top level with Partial ILU */
             
             /* form the S mat with partial ILU */ 
-            this->SetupPartialILUT(x, rhs);
+            const int perr = this->SetupPartialILUT(x, rhs);
+            PARGEMSLR_RETURN_ON_ERROR(perr);
             break;
          }
          case kGemslrGlobalPrecondPSLR:
@@ -3852,17 +3873,17 @@ perm_gemslr_global:
          {
             case kGemslrBSolveILUT:
             {
-               this->SetupBSolveILUT( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUT( x, rhs, level));
                break;
             }
             case kGemslrBSolveILUK:
             {
-               this->SetupBSolveILUK( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUK( x, rhs, level));
                break;
             }
             case kGemslrBSolveGemslr:
             {
-               this->SetupBSolveGemslr( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveGemslr( x, rhs, level));
                break;
             }
             default:
@@ -3873,7 +3894,7 @@ perm_gemslr_global:
          }
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_par_float::SetupBSolve( ParallelVectorClass<float> &x, ParallelVectorClass<float> &rhs);
@@ -3888,7 +3909,7 @@ perm_gemslr_global:
       typedef DataType T;
       
       /* B solver/preconditioner setup with ILU */
-      int         i, ncomp;
+      int         i, ncomp, err = PARGEMSLR_SUCCESS;
       /* not going to need those in the setup */
       SequentialVectorClass<T>  dummyx, dummyrhs;
       
@@ -3905,7 +3926,7 @@ perm_gemslr_global:
       PARGEMSLR_MALLOC( level_str._B_solver, ncomp, kMemoryHost, SolverClass<CsrMatrixClass<T>, SequentialVectorClass<T>, DataType>*);
 
 #ifdef PARGEMSLR_OPENMP
-#pragma omp parallel for private(i) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
+#pragma omp parallel for private(i) reduction(max:err) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
 #endif
       for(i = 0 ; i < ncomp ; i ++)
       {
@@ -3960,14 +3981,14 @@ perm_gemslr_global:
          ilup->SetPermutationOption(kIluReorderingNo);
          
          /* setup the solver */
-         ilup->Setup(dummyx, dummyrhs);
+         err = PargemslrMax(err, ilup->Setup(dummyx, dummyrhs));
          
          /* TODO: currently the setup phase is host only, we first setup and move the preconditioner later */
          ilup->SetSolveLocation(this->_location);
          level_str._B_mat_v[i].MoveData(this->_location);
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_par_float::SetupBSolveILUT( ParallelVectorClass<float> &x, ParallelVectorClass<float> &rhs, int level);
@@ -3983,7 +4004,7 @@ perm_gemslr_global:
       typedef  DataType T;
       
       /* B solver/preconditioner setup with ILU */
-      int         i, ncomp;
+      int         i, ncomp, err = PARGEMSLR_SUCCESS;
       /* not going to need those in the setup */
       SequentialVectorClass<T>  dummyx, dummyrhs;
       
@@ -3996,7 +4017,7 @@ perm_gemslr_global:
       PARGEMSLR_MALLOC( level_str._B_solver, ncomp, kMemoryHost, SolverClass<CsrMatrixClass<T>, SequentialVectorClass<T>, DataType>*);
 
 #ifdef PARGEMSLR_OPENMP
-#pragma omp parallel for private(i) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
+#pragma omp parallel for private(i) reduction(max:err) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
 #endif
       for(i = 0 ; i < ncomp ; i ++)
       {
@@ -4031,14 +4052,14 @@ perm_gemslr_global:
          ilup->SetPermutationOption(kIluReorderingNo);
          
          /* setup the solver */
-         ilup->Setup(dummyx, dummyrhs);
+         err = PargemslrMax(err, ilup->Setup(dummyx, dummyrhs));
          
          /* TODO: currently the setup phase is host only, we first setup and move the preconditioner later */
          ilup->SetSolveLocation(this->_location);
          level_str._B_mat_v[i].MoveData(this->_location);
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_par_float::SetupBSolveILUK( ParallelVectorClass<float> &x, ParallelVectorClass<float> &rhs, int level);
@@ -4054,7 +4075,7 @@ perm_gemslr_global:
       typedef DataType T;
       
       /* B solver/preconditioner setup with ILU */
-      int         i, ncomp;
+      int         i, ncomp, err = PARGEMSLR_SUCCESS;
       /* not going to need those in the setup */
       SequentialVectorClass<T>  dummyx, dummyrhs;
       
@@ -4067,7 +4088,7 @@ perm_gemslr_global:
       PARGEMSLR_MALLOC( level_str._B_solver, ncomp, kMemoryHost, SolverClass<CsrMatrixClass<T>, SequentialVectorClass<T>, DataType>*);
 
 #ifdef PARGEMSLR_OPENMP
-#pragma omp parallel for private(i) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
+#pragma omp parallel for private(i) reduction(max:err) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
 #endif
       for(i = 0 ; i < ncomp ; i ++)
       {
@@ -4082,14 +4103,14 @@ perm_gemslr_global:
          this->SetLocalGemslr(*gemslrp);
          
          /* setup the solver */
-         gemslrp->Setup(dummyx, dummyrhs);
+         err = PargemslrMax(err, gemslrp->Setup(dummyx, dummyrhs));
          
          /* TODO: currently the setup phase is host only, we first setup and move the preconditioner later */
          gemslrp->SetSolveLocation(this->_location);
          level_str._B_mat_v[i].MoveData(this->_location);
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_par_float::SetupBSolveGemslr( ParallelVectorClass<float> &x, ParallelVectorClass<float> &rhs, int level);
@@ -8112,7 +8133,8 @@ perm_gemslr_global:
       ilup->SetNB(nLU);
       
       /* now setup */
-      ilup->Setup(dummyx, dummyrhs);
+      int err = this->AgreeOnError(ilup->Setup(dummyx, dummyrhs));
+      PARGEMSLR_RETURN_ON_ERROR(err);
       
       /* now parepare the global S */
       

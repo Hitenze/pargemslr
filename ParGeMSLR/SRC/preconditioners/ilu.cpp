@@ -671,9 +671,11 @@ namespace pargemslr
       this->_supernodal_used = false;
       
       /* build the local permutation (for example RCM) */
+      int err = PARGEMSLR_SUCCESS;
       if(!use_supernodal)
       {
-         this->SetupPermutation( x, rhs);
+         err = this->SetupPermutation( x, rhs);
+         PARGEMSLR_RETURN_ON_ERROR(err);
       }
       
       /* start the real factorization */
@@ -687,7 +689,7 @@ namespace pargemslr
                PARGEMSLR_WARNING("ILUT only works on the host memory. Moving data to the host.");
                this->_matrix->MoveData(kMemoryHost);
             }
-            int err = PARGEMSLR_ILU_SUPERNODAL_DECLINED;
+            err = PARGEMSLR_ILU_SUPERNODAL_DECLINED;
             if(use_supernodal)
             {
                err = this->SetupILUTSupernodal( x, rhs);
@@ -706,9 +708,10 @@ namespace pargemslr
                /* lfil would cut the factors a lot, the row-based ILUT is faster */
                if(use_supernodal)
                {
-                  this->SetupPermutation( x, rhs);
+                  err = this->SetupPermutation( x, rhs);
+                  PARGEMSLR_RETURN_ON_ERROR(err);
                }
-               this->SetupILUT( x, rhs);
+               err = this->SetupILUT( x, rhs);
             }
             break;
          }
@@ -720,7 +723,7 @@ namespace pargemslr
                PARGEMSLR_WARNING("ILUK only works on the host memory. Moving data to the host.");
                this->_matrix->MoveData(kMemoryHost);
             }
-            this->SetupILUK( x, rhs);
+            err = this->SetupILUK( x, rhs);
             break;
          }
          case kIluOptionPartialILUT:
@@ -731,7 +734,7 @@ namespace pargemslr
                PARGEMSLR_WARNING("ILUT only works on the host memory. Moving data to the host.");
                this->_matrix->MoveData(kMemoryHost);
             }
-            this->SetupPartialILUT( x, rhs);
+            err = this->SetupPartialILUT( x, rhs);
             break;
          }
          default:
@@ -743,6 +746,7 @@ namespace pargemslr
       }
       
       this->_complex_shift = complex_shift;
+      PARGEMSLR_RETURN_ON_ERROR(err);
 
       /* setup the solve buffer */
       int solve_size = (this->_option == kIluOptionPartialILUT) ? this->_nB : this->_n;

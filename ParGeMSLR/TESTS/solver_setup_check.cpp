@@ -193,6 +193,69 @@ static void CheckNewPreconditioner(parallel_log &parlog)
 #endif
 }
 
+#ifndef PARGEMSLR_DEBUG
+/* a setup step that fails on one rank is an error on all of them, and the next setup can work */
+static void CheckSetupErrors(parallel_log &parlog)
+{
+   Problem p(8, parlog);
+   const int bad = 99;
+   const struct { int slot, global_precond; bool one_rank; } cases[] = {
+      {PARGEMSLR_IO_PRECOND_LOCAL_REPCOND1, kGemslrGlobalPrecondBJ, true},
+      {PARGEMSLR_IO_PRECOND_LOCAL_REPCOND1, kGemslrGlobalPrecondGeMSLR, false},
+      {PARGEMSLR_IO_PRECOND_LOCAL_REPCOND2, kGemslrGlobalPrecondESMSLR, false},
+      {PARGEMSLR_IO_PRECOND_LOCAL_REPCOND3, kGemslrGlobalPrecondGeMSLR, false},
+      {PARGEMSLR_IO_PREPOSS_PARTITION_GLOBAL, kGemslrGlobalPrecondGeMSLR, false},
+      {PARGEMSLR_IO_ILU_PERM_OPTION_GLOBAL, kGemslrGlobalPrecondGeMSLR, false},
+      {PARGEMSLR_IO_LR_ARNOLDI_OPTION1_GLOBAL, kGemslrGlobalPrecondGeMSLR, false},
+      {PARGEMSLR_IO_PRECOND_GLOBAL_PRECOND, bad, false}};
+   for(const auto &c : cases)
+   {
+      double params[PARGEMSLR_IO_SIZE];
+      DefaultParams(params);
+      params[PARGEMSLR_IO_PRECOND_GLOBAL_PRECOND] = c.global_precond;
+      params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND1_LEVEL] = 1;
+      const double good = c.global_precond == bad ? kGemslrGlobalPrecondBJ : params[c.slot];
+      if(!c.one_rank || parallel_log::_grank == parallel_log::_gsize - 1) params[c.slot] = bad;
+      Precond precond;
+      precond.SetWithParameterArray(params);
+      precond.SetMatrix(p.A);
+      Solver solver;
+      solver.SetPrintOption(-1);
+      solver.SetMatrix(p.A);
+      solver.SetPreconditioner(precond);
+      char what[100];
+      snprintf(what, sizeof(what), "error of parameter %d", c.slot);
+      Check(solver.Setup(p.x, p.b) == PARGEMSLR_ERROR_INVALED_OPTION && !precond.IsReady(), what);
+      params[c.slot] = good;
+      precond.SetWithParameterArray(params);
+      Check(solver.Setup(p.x, p.b) == PARGEMSLR_SUCCESS && precond.Solve(p.x, p.b) == PARGEMSLR_SUCCESS, "setup after an error");
+   }
+
+   if(parallel_log::_grank != 0) return;
+   matrix_csr_double A;
+   A.Laplacian(6, 6, 6, 0.0, 0.0, 0.0, 0.0);
+   vector_seq_double x, b;
+   x.Setup(A.GetNumRowsLocal(), true);
+   b.Setup(A.GetNumRowsLocal(), true);
+   for(int slot : {PARGEMSLR_IO_PRECOND_LOCAL_REPCOND1, PARGEMSLR_IO_PRECOND_LOCAL_REPCOND2, PARGEMSLR_IO_PRECOND_LOCAL_REPCOND3,
+                   PARGEMSLR_IO_PREPOSS_PARTITION_GLOBAL, PARGEMSLR_IO_ILU_PERM_OPTION_GLOBAL, PARGEMSLR_IO_LR_ARNOLDI_OPTION2_GLOBAL})
+   {
+      double params[PARGEMSLR_IO_SIZE];
+      DefaultParams(params);
+      params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND1_LEVEL] = 1;
+      params[slot] = bad;
+      GemslrClass<matrix_csr_double, vector_seq_double, double> precond;
+      precond.SetWithParameterArray(params);
+      precond.SetMatrix(A);
+      if(precond.Setup(x, b) != PARGEMSLR_ERROR_INVALED_OPTION || precond.IsReady())
+      {
+         nfail++;
+         printf("FAIL sequential error of parameter %d\n", slot);
+      }
+   }
+}
+#endif
+
 int main(int argc, char **argv)
 {
    PargemslrInit(&argc, &argv);
@@ -203,6 +266,9 @@ int main(int argc, char **argv)
       CheckScaledRhs<double>(parlog, {1.0, 1e-10, 1e-18, 1e-100, 1e+20, 0.0});
       CheckScaledRhs<float>(parlog, {1.0, 1e-05, 1e-10, 1e+10, 0.0});
       CheckNewPreconditioner(parlog);
+#ifndef PARGEMSLR_DEBUG
+      CheckSetupErrors(parlog);
+#endif
       if(parallel_log::_grank == 0) printf(nfail ? "solver setup check failed\n" : "solver setup check passed\n");
    }
    PargemslrFinalize();

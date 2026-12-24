@@ -479,10 +479,6 @@ namespace pargemslr
          PARGEMSLR_FREE(this->_B_precond, kMemoryHost);
       }
       
-      for(i = 0 ; i < this->_ncomps ;  i++)
-      {
-         this->_B_mat_v[i].Clear();
-      }
       std::vector<MatrixType >().swap(this->_B_mat_v);
       this->_y_temp.Clear();
       this->_z_temp.Clear();
@@ -797,18 +793,21 @@ namespace pargemslr
       /* first setup the permutation, this is host only 
        * after this function, permutation array could be on the device when necessary
        */
-      this->SetupPermutation();
+      int err = this->SetupPermutation();
+      PARGEMSLR_RETURN_ON_ERROR(err);
       
       /* now setup the B solver
        * note that for the device code, B, E, F,
        * and B solver should be on the device
        */
-      PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_ILUT, this->SetupBSolve( x, rhs));
+      PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_ILUT, err = this->SetupBSolve( x, rhs));
+      PARGEMSLR_RETURN_ON_ERROR(err);
       
       /* finally setup the low-rank term
        * we can have this on the device
        */
-      PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_LRC, this->SetupLowRank( x, rhs));
+      PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_LRC, err = this->SetupLowRank( x, rhs));
+      PARGEMSLR_RETURN_ON_ERROR(err);
       
       /* move the matrix back */
       this->_matrix->MoveData(location);
@@ -880,6 +879,7 @@ namespace pargemslr
    int GemslrClass<MatrixType, VectorType, DataType>::SetupPermutation()
    {
       /* Wrapper of the permutation part of GeMSLR */
+      int         err = PARGEMSLR_SUCCESS;
       vector_int  map_v, mapptr_v;
       
       /* First step is to get the map vector
@@ -891,13 +891,15 @@ namespace pargemslr
          case kGemslrPartitionRKway:
          {
             /* Recursive KWay, use all levels */
-            PARGEMSLR_LOCAL_FIRM_TIME_CALL( PARGEMSLR_BUILDTIME_PARTITION, this->SetupPermutationRKway( this->_nlev_max, this->_nlev_used, map_v, mapptr_v));
+            PARGEMSLR_LOCAL_FIRM_TIME_CALL( PARGEMSLR_BUILDTIME_PARTITION, err = this->SetupPermutationRKway( this->_nlev_max, this->_nlev_used, map_v, mapptr_v));
+            PARGEMSLR_RETURN_ON_ERROR(err);
             break;
          }
          case kGemslrPartitionND:
          {
             /* Recursive KWay, use all levels */
-            PARGEMSLR_LOCAL_FIRM_TIME_CALL( PARGEMSLR_BUILDTIME_PARTITION, this->SetupPermutationND( this->_nlev_max, this->_nlev_used, map_v, mapptr_v));
+            PARGEMSLR_LOCAL_FIRM_TIME_CALL( PARGEMSLR_BUILDTIME_PARTITION, err = this->SetupPermutationND( this->_nlev_max, this->_nlev_used, map_v, mapptr_v));
+            PARGEMSLR_RETURN_ON_ERROR(err);
             this->_nlev_used = this->_nlev_max;
             break;
          }
@@ -909,7 +911,8 @@ namespace pargemslr
       }
       
       /* Now building the level structure by extracting E, B, F, and C matrices */
-      PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_STRUCTURE, this->SetupPermutationBuildLevelStructure( map_v, mapptr_v));
+      PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_STRUCTURE, err = this->SetupPermutationBuildLevelStructure( map_v, mapptr_v));
+      PARGEMSLR_RETURN_ON_ERROR(err);
       
       /* De allocation */
       map_v.Clear();
@@ -1385,7 +1388,7 @@ namespace pargemslr
        * nlev-1      => C solve
        */
       
-      int         level, option;
+      int         level, option, err = PARGEMSLR_SUCCESS;
       
       /* C solve */
       {
@@ -1396,22 +1399,22 @@ namespace pargemslr
          {
             case kGemslrCSolveILUT:
             {
-               this->SetupBSolveILUT( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUT( x, rhs, level));
                break;
             }
             case kGemslrCSolveILUK:
             {
-               this->SetupBSolveILUK( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUK( x, rhs, level));
                break;
             }
             case kGemslrCSolveBJILUT:
             {
-               this->SetupBSolveILUT( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUT( x, rhs, level));
                break;
             }
             case kGemslrCSolveBJILUK:
             {
-               this->SetupBSolveILUK( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUK( x, rhs, level));
                break;
             }
             default:
@@ -1441,17 +1444,17 @@ namespace pargemslr
          {
             case kGemslrBSolveILUT:
             {
-               this->SetupBSolveILUT( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUT( x, rhs, level));
                break;
             }
             case kGemslrBSolveILUK:
             {
-               this->SetupBSolveILUK( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUK( x, rhs, level));
                break;
             }
             case kGemslrBSolveGemslr:
             {
-               this->SetupBSolveGemslr( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveGemslr( x, rhs, level));
                break;
             }
             default:
@@ -1462,7 +1465,7 @@ namespace pargemslr
          }
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_seq_float::SetupBSolve( SequentialVectorClass<float> &x, SequentialVectorClass<float> &rhs);
@@ -1474,7 +1477,7 @@ namespace pargemslr
    int GemslrClass<MatrixType, VectorType, DataType>::SetupBSolveILUT( VectorType &x, VectorType &rhs, int level)
    {
       /* B solver/preconditioner setup with ILU */
-      int         i, ncomp;
+      int         i, ncomp, err = PARGEMSLR_SUCCESS;
       /* not going to need those in the setup */
       VectorType  dummyx, dummyrhs;
       
@@ -1487,7 +1490,7 @@ namespace pargemslr
       PARGEMSLR_MALLOC( level_str._B_solver, ncomp, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
 
 #ifdef PARGEMSLR_OPENMP
-#pragma omp parallel for private(i) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
+#pragma omp parallel for private(i) reduction(max:err) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
 #endif
       for(i = 0 ; i < ncomp ; i ++)
       {
@@ -1541,7 +1544,7 @@ namespace pargemslr
          ilup->SetPermutationOption(kIluReorderingNo);
          
          /* setup the solver */
-         ilup->Setup(dummyx, dummyrhs);
+         err = PargemslrMax(err, ilup->Setup(dummyx, dummyrhs));
          
          /* TODO: currently the setup phase is host only, we first setup and move the preconditioner later */
          ilup->SetSolveLocation(this->_location);
@@ -1552,7 +1555,7 @@ namespace pargemslr
       level_str._E_mat.MoveData(this->_location);
       level_str._F_mat.MoveData(this->_location);
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_seq_float::SetupBSolveILUT( SequentialVectorClass<float> &x, SequentialVectorClass<float> &rhs, int level);
@@ -1564,7 +1567,7 @@ namespace pargemslr
    int GemslrClass<MatrixType, VectorType, DataType>::SetupBSolveILUK( VectorType &x, VectorType &rhs, int level)
    {
       /* B solver/preconditioner setup with ILU */
-      int         i, ncomp;
+      int         i, ncomp, err = PARGEMSLR_SUCCESS;
       /* not going to need those in the setup */
       VectorType  dummyx, dummyrhs;
       
@@ -1577,7 +1580,7 @@ namespace pargemslr
       PARGEMSLR_MALLOC( level_str._B_solver, ncomp, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
 
 #ifdef PARGEMSLR_OPENMP
-#pragma omp parallel for private(i) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
+#pragma omp parallel for private(i) reduction(max:err) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
 #endif
       for(i = 0 ; i < ncomp ; i ++)
       {
@@ -1611,7 +1614,7 @@ namespace pargemslr
          ilup->SetPermutationOption(kIluReorderingNo);
          
          /* setup the solver */
-         ilup->Setup(dummyx, dummyrhs);
+         err = PargemslrMax(err, ilup->Setup(dummyx, dummyrhs));
          
          /* TODO: currently the setup phase is host only, we first setup and move the preconditioner later */
          ilup->SetSolveLocation(this->_location);
@@ -1623,7 +1626,7 @@ namespace pargemslr
       level_str._E_mat.MoveData(this->_location);
       level_str._F_mat.MoveData(this->_location);
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_seq_float::SetupBSolveILUK( SequentialVectorClass<float> &x, SequentialVectorClass<float> &rhs, int level);
@@ -1635,7 +1638,7 @@ namespace pargemslr
    int GemslrClass<MatrixType, VectorType, DataType>::SetupBSolveGemslr( VectorType &x, VectorType &rhs, int level)
    {
       /* B solver/preconditioner setup with ILU */
-      int         i, ncomp;
+      int         i, ncomp, err = PARGEMSLR_SUCCESS;
       
       /* not going to need those in the setup */
       VectorType  dummyx, dummyrhs;
@@ -1648,7 +1651,7 @@ namespace pargemslr
       PARGEMSLR_MALLOC( level_str._B_solver, ncomp, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
    
 #ifdef PARGEMSLR_OPENMP
-#pragma omp parallel for private(i) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
+#pragma omp parallel for private(i) reduction(max:err) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
 #endif
       for(i = 0 ; i < ncomp ; i ++)
       {
@@ -1663,7 +1666,7 @@ namespace pargemslr
          this->SetLocalGemslr(*gemslrp);
          
          /* setup the solver */
-         gemslrp->Setup(dummyx, dummyrhs);
+         err = PargemslrMax(err, gemslrp->Setup(dummyx, dummyrhs));
          
          /* TODO: currently the setup phase is host only, we first setup and move the preconditioner later */
          gemslrp->SetSolveLocation(this->_location);
@@ -1674,7 +1677,7 @@ namespace pargemslr
       level_str._E_mat.MoveData(this->_location);
       level_str._F_mat.MoveData(this->_location);
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_seq_float::SetupBSolveGemslr( SequentialVectorClass<float> &x, SequentialVectorClass<float> &rhs, int level);

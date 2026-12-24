@@ -2946,6 +2946,17 @@ namespace pargemslr
          return PARGEMSLR_SUCCESS;
       }
       
+      /* the largest error of all ranks, 0 for return values that are no errors */
+      int         AgreeOnError(int err)
+      {
+         int np, myid;
+         MPI_Comm comm;
+         this->_matrix->GetMpiInfo(np, myid, comm);
+         err = err >= PARGEMSLR_ERROR_INVALED_OPTION ? err : PARGEMSLR_SUCCESS;
+         PARGEMSLR_MPI_CALL( MPI_Allreduce( MPI_IN_PLACE, &err, 1, MPI_INT, MPI_MAX, comm) );
+         return err;
+      }
+
       /* BJILUT2 and BJILUK2 are block Jacobi with a low-rank correction */
       void        SetCSolveOption(int option)
       {

@@ -135,8 +135,8 @@ namespace pargemslr
    {
       if(this->_is_waiting)
       {
-         PARGEMSLR_ERROR("Tring to destroy a working communication helper.");
-         return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
+         /* left by a setup that stopped with an error, all messages are posted */
+         PARGEMSLR_MPI_CALL( MPI_Waitall( (int)this->_requests_v.size(), this->_requests_v.data(), MPI_STATUSES_IGNORE) );
       }
       /* call base clear function */
       parallel_log::Clear();
