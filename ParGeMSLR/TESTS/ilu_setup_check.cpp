@@ -57,11 +57,59 @@ static void CheckComplexShift()
    }
 }
 
+/* rows that fill in at the end need much more memory than the first guess */
+template <typename T>
+static void CheckMemoryGrowth()
+{
+   const int n = 60, last = 5;
+   CsrMatrixClass<T> A;
+   A.Setup(n, n, 3 * n);
+   int nnz = 0;
+   auto add = [&](int j, double value)
+   {
+      A.GetJ()[nnz] = j;
+      A.GetData()[nnz++] = T(value);
+   };
+   A.GetI()[0] = 0;
+   for(int i = 0; i < n; i++)
+   {
+      if(i >= n - last) add(0, 1.0);
+      add(i, 2.0);
+      if(i < n - last - 1) add(i + 1, 1.9);
+      A.GetI()[i + 1] = nnz;
+   }
+   A.SetNumNonzeros();
+
+   /* the last one overflows an int in rows times entries per row */
+   for(int max_row_nnz : {n, 100, 100000000})
+   {
+      IluClass<CsrMatrixClass<T>, SequentialVectorClass<T>, T> ilu;
+      ilu.SetMatrix(A);
+      ilu.SetSupernodalOption(kIluSupernodalNever);
+      ilu.SetPermutationOption(kIluReorderingNo);
+      ilu.SetDropTolerance(0.0);
+      ilu.SetMaxNnzPerRow(max_row_nnz);
+      SequentialVectorClass<T> x, b, r;
+      x.Setup(n, true);
+      b.Setup(n, true);
+      for(int i = 0; i < n; i++) b[i] = T(1.0 + i % 7);
+      Check(ilu.Setup(x, b) == PARGEMSLR_SUCCESS && ilu.Solve(x, b) == PARGEMSLR_SUCCESS, "setup of rows that fill in");
+      r = b;
+      A.MatVec('N', T(-1.0), x, T(1.0), r);
+      double norm;
+      r.Norm2(norm);
+      Check(norm < 1e-04, "complete factors of rows that fill in");
+   }
+}
+
 int main(int argc, char **argv)
 {
    PargemslrInit(&argc, &argv);
    CheckComplexShift<complexs>();
    CheckComplexShift<complexd>();
+   CheckMemoryGrowth<float>();
+   CheckMemoryGrowth<double>();
+   CheckMemoryGrowth<complexd>();
    PargemslrFinalize();
    if(nfail == 0) printf("ILU setup check passed\n");
    return nfail > 0;

@@ -2053,7 +2053,7 @@ namespace pargemslr
       A_a = this->_matrix->GetData();
       
       /* guess initial memory */
-      init_nnz = PargemslrMin((int)(n + this->_matrix->GetNumNonzeros() / 2.0), (int)(n * lfil));
+      init_nnz = (int)PargemslrMin(n + this->_matrix->GetNumNonzeros() / 2.0, (double)n * lfil);
       nnzL_max = init_nnz;
       nnzU_max = init_nnz;
       
@@ -2336,7 +2336,7 @@ namespace pargemslr
             nnzL_max2 = nnzL_max;
             while( nnzL > nnzL_max2 )
             {
-               nnzL_max2 = PargemslrMax(nnzL_max+1, (int)(nnzL_max*pargemslr::pargemslr_global::_expand_fact));
+               nnzL_max2 = PargemslrMax(nnzL_max2+1, (int)(nnzL_max2*pargemslr::pargemslr_global::_expand_fact));
             }
             PARGEMSLR_REALLOC(L_j, nnzL_max, nnzL_max2, kMemoryHost, int);
             PARGEMSLR_REALLOC(L_a, nnzL_max, nnzL_max2, kMemoryHost, T);
@@ -2386,7 +2386,7 @@ namespace pargemslr
             nnzU_max2 = nnzU_max;
             while( nnzU > nnzU_max2 )
             {
-               nnzU_max2 = PargemslrMax(nnzU_max+1, (int)(nnzU_max*pargemslr::pargemslr_global::_expand_fact));
+               nnzU_max2 = PargemslrMax(nnzU_max2+1, (int)(nnzU_max2*pargemslr::pargemslr_global::_expand_fact));
             }
             PARGEMSLR_REALLOC(U_j, nnzU_max, nnzU_max2, kMemoryHost, int);
             PARGEMSLR_REALLOC(U_a, nnzU_max, nnzU_max2, kMemoryHost, T);
