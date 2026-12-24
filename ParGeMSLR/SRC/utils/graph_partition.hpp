@@ -3,9 +3,8 @@
 
 /**
  * @file graph_partition.hpp
- * @brief Built-in multilevel graph partitioner used by ParGeMSLR instead of METIS/ParMETIS.
- * @details This is an independent implementation written from the published algorithms
- *          (no METIS or ParMETIS source code was used):
+ * @brief Built-in multilevel graph partitioner.
+ * @details It follows these papers:
  *          - G. Karypis and V. Kumar, "A fast and high quality multilevel scheme for partitioning
  *            irregular graphs", SIAM J. Sci. Comput. 20(1), 1998.
  *            (heavy-edge matching, greedy graph growing, multilevel recursive bisection)

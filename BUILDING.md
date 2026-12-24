@@ -133,3 +133,7 @@ mpirun -np 2 ./driver_gen_gemslr_par.ex
 The other options are `USING_MKL`, `USING_OPENMP`, `USING_CUDA` and
 `USING_PARMETIS`. For the hypre interface see
 [`TESTS/hypre/README`](ParGeMSLR/TESTS/hypre/README).
+
+`METIS_PATH` is only used with `USING_PARMETIS=1`. `./build.sh` downloads and
+builds ParMETIS, then builds the library with it. Give the drivers
+`USING_PARMETIS=1` too.

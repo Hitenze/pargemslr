@@ -2,7 +2,6 @@
  * @file graph_partition.cpp
  * @brief Built-in multilevel graph partitioner for ParGeMSLR (sequential k-way / recursive bisection,
  *        parallel k-way, and top-level nested dissection). See graph_partition.hpp for the references.
- *        Written from the published algorithms; it contains no METIS or ParMETIS code.
  */
 
 #include "graph_partition.hpp"

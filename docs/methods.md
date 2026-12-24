@@ -80,16 +80,14 @@ block products [5].
 - **ILUK:** ILU with a level of fill.
 - **Supernodal ILU:** a multifrontal LU without pivoting [6, 7], which drops whole rows of L and
   columns of U in a supernode [8]. The symbolic part uses elimination trees [9], column counts
-  [10] and relaxed supernodes [11]. It was written from these papers and uses no SuperLU code.
-  [Options](options.md#supernodal-ilu) says when it is used.
+  [10] and relaxed supernodes [11]. [Options](options.md#supernodal-ilu) says when it is used.
 
 None of them pivots for stability. Zeros or very small entries on the diagonal can give a poor
 preconditioner, or one with Inf or NaN. The option [`matching`](options.md#column-matching) then
 permutes the columns first, so that the product of the diagonal entries is as large as possible
 [12, 13], and can scale the matrix with the dual variables of the matching. It uses shortest
-augmenting paths [13, 14] on one rank, as in [15]. The code,
-[`column_matching.cpp`](../ParGeMSLR/SRC/utils/column_matching.cpp), was written from these papers
-and uses no code of HSL (MC64), SuperLU or SuiteSparse.
+augmenting paths [13, 14] on one rank, as in [15]. The code is in
+[`column_matching.cpp`](../ParGeMSLR/SRC/utils/column_matching.cpp).
 
 ## Partitioning and orderings
 

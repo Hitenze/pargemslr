@@ -4,13 +4,12 @@
 /**
  * @file ilu_supernodal.hpp
  * @brief Supernodal threshold ILU for the local B blocks at small drop tolerance.
- * @details Nested dissection of A+A^T (METIS_NodeND), elimination tree and postorder (Liu 1986, 1990),
+ * @details Minimum degree or nested dissection ordering of A+A^T, elimination tree and postorder (Liu 1986, 1990),
  *          column counts (Gilbert, Ng and Peyton 1994; Davis 2006, ch. 4), relaxed supernodes
  *          (Ashcraft and Grimes 1989), multifrontal LU without pivoting (Duff and Reid 1983; Liu 1992).
  *          Dropping follows the supernodal ILUTP of Li and Shao (2011): whole fill rows of L and
- *          columns of U are dropped; entries of A are always kept. Written from these papers; no
- *          third-party code. Output layout matches ILUT in IluClass: A(p,p) ~ L*(D^{-1}+U), new index
- *          k is old index p[k].
+ *          columns of U are dropped; entries of A are always kept. Output layout matches ILUT in
+ *          IluClass: A(p,p) ~ L*(D^{-1}+U), new index k is old index p[k].
  */
 
 #include <vector>

@@ -90,7 +90,7 @@ several values on a line have one name per value, in the order of the line.
 | `b_precond_top` | 3 | `ILUT`, `ILUK`, `GEMSLR` | `ILUT` | `ILUT` | Solver of the B blocks on the top levels. `GEMSLR` is a local GeMSLR on each rank. |
 | `b_precond_top_levels` | 4 | integer | `1` | `1` | Number of levels that use `b_precond_top`. |
 | `b_precond_lower` | 5 | `ILUT`, `ILUK`, `GEMSLR` | `ILUT` | `ILUT` | Solver of the B blocks on the other levels. |
-| `c_precond` | 6 | `ILUT`, `ILUK`, `BJILUT`, `BJILUK`, `BJILUT2`, `BJILUK2` | `BJILUT` | `ILUT` | Solver of the last level: a copy on every rank (`ILUT`, `ILUK`), block Jacobi (`BJ...`), or block Jacobi with power iterations and a low-rank correction (`BJ...2`). |
+| `c_precond` | 6 | `ILUT`, `ILUK`, `BJILUT`, `BJILUK`, `BJILUT2`, `BJILUK2` | `BJILUT` | `ILUT` | Solver of the last level: one ILU of the whole level on one rank (`ILUT`, `ILUK`), block Jacobi (`BJ...`), or block Jacobi with power iterations and a low-rank correction (`BJ...2`). |
 | `c_iter` | 7 | integer | `1` | `3` | Number of these power iterations. |
 | `matching` | | `0`, `1`, `2` | | `0` | [Column matching](#column-matching): put large entries on the diagonal first. It is not in the `inputs` files. |
 | `global_solve` | 32 | `LU`, `U`, `MUL` | `LU` | `LU` | `LU` is the block LU solve, `U` skips the block L solve, `MUL` is a multiplicative solve. |

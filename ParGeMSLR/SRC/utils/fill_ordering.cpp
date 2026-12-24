@@ -1,7 +1,7 @@
 /**
  * @file fill_ordering.cpp
  * @brief Built-in approximate minimum degree and nested dissection orderings. See fill_ordering.hpp for the
- *        papers this follows. Written from the published algorithms; no SuiteSparse, METIS or ParMETIS code.
+ *        papers this follows.
  */
 
 #include "fill_ordering.hpp"

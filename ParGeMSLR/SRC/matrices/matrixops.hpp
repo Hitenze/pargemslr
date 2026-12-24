@@ -1245,7 +1245,7 @@ namespace pargemslr
    
    /**                                                                                                                                                                                                                                                                   
     * @brief   This function computes the ND ordering of a CSR matrix A+trans(A).
-    * @details Built-in nested dissection on the built-in partitioner (no METIS), see utils/fill_ordering.hpp.
+    * @details Built-in nested dissection on the built-in partitioner, see utils/fill_ordering.hpp.
     * 
     * @param [in]       A        The target CSR matrix.  
     * @param [out]      perm     The ND permutation, perm[k] is the old index at position k.  

@@ -4,18 +4,15 @@
 /**
  * @file fill_ordering.hpp
  * @brief Built-in fill-reducing orderings (approximate minimum degree and nested dissection) used for
- *        the local ILU factorizations, replacing the earlier calls to SuiteSparse AMD and METIS_NodeND.
- * @details Independent implementations written from the published algorithms; no code from SuiteSparse
- *          (AMD, CAMD, COLAMD, CSparse), METIS or ParMETIS was used.
- *
- *          Approximate minimum degree (AmdOrder):
+ *        the local ILU factorizations.
+ * @details Approximate minimum degree (AmdOrder):
  *          - P. R. Amestoy, T. A. Davis and I. S. Duff, "An approximate minimum degree ordering algorithm",
  *            SIAM J. Matrix Anal. Appl. 17(4), 886-905, 1996. (quotient graph, approximate external degree
  *            via |Le \ Lp|, element absorption and aggressive absorption, supervariables found by hashing,
  *            mass elimination)
  *          - P. R. Amestoy, T. A. Davis and I. S. Duff, "Algorithm 837: AMD, an approximate minimum degree
  *            ordering algorithm", ACM TOMS 30(3), 381-388, 2004. (removal of dense rows, postordering of the
- *            assembly tree) -- only the algorithm description was used.
+ *            assembly tree)
  *          - A. George and J. W. H. Liu, "The evolution of the minimum degree ordering algorithm",
  *            SIAM Review 31(1), 1-19, 1989. (quotient graph model, supervariables, mass elimination)
  *

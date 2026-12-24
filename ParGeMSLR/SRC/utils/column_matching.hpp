@@ -4,8 +4,7 @@
 /**
  * @file column_matching.hpp
  * @brief Maximum product matching: a column permutation that puts large entries on the diagonal.
- * @details Independent implementation written from the published algorithms; no HSL (MC64), SuperLU or
- *          SuiteSparse code was used.
+ * @details It follows these papers:
  *          - I. S. Duff and J. Koster, "On algorithms for permuting large entries to the diagonal of a sparse
  *            matrix", SIAM J. Matrix Anal. Appl. 22(4), 973-996, 2001. (the matching as a sparse assignment
  *            problem, scaling factors from the dual variables)

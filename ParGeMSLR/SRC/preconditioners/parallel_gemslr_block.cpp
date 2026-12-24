@@ -3,7 +3,7 @@
  * @brief Low-rank setup of the parallel GeMSLR with blocks of vectors.
  * @details Block thick-restart Arnoldi: the Krylov-Schur form of Stewart (SIAM J. Matrix Anal. Appl. 23, 2001)
  *          with blocks as in Zhou and Saad (Numer. Algorithms 47, 2008). Every step applies EB^{-1}FC^{-1} to
- *          a block, so the triangular solves run with several right-hand sides. Written from these papers.
+ *          a block, so the triangular solves run with several right-hand sides.
  */
 
 #include <vector>

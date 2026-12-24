@@ -161,7 +161,7 @@ namespace pargemslr
    {
       /*---------------------------------------------------------------------------
       * Nested dissection ordering of the pattern of A+trans(A) (built-in, see
-      * utils/fill_ordering.hpp; needs no METIS).
+      * utils/fill_ordering.hpp).
       *
       *----------------------------------------------------------------------------
       * Parameters

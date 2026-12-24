@@ -1,3 +1,4 @@
+# build the library with ParMETIS, make alone builds it with the built-in partitioner
 git clone https://github.com/Hitenze/metis_mirror
 mv metis_mirror/parmetis-4.0.3.tar.gz ./
 rm -rf metis_mirror/
@@ -9,4 +10,4 @@ cd parmetis;
 make config;
 make -j;
 cd ..;
-make -j;
+make -j USING_PARMETIS=1;

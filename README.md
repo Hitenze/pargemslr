@@ -87,9 +87,8 @@ If you use ParGeMSLR in your work, please cite
 
 **Graph partitioning and orderings**
 
-ParGeMSLR has its own multilevel graph partitioner, AMD and nested dissection. We wrote
-them from the papers below, without source code of METIS, ParMETIS or SuiteSparse, and
-gratefully acknowledge their authors.
+ParGeMSLR has its own multilevel graph partitioner, AMD and nested dissection. They follow
+the papers below, and we gratefully acknowledge their authors.
 
 - G. Karypis and V. Kumar, A fast and high quality multilevel scheme for partitioning irregular graphs, SIAM J. Sci. Comput., 20(1):359-392, 1998.
 - G. Karypis and V. Kumar, Multilevel k-way partitioning scheme for irregular graphs, J. Parallel Distrib. Comput., 48(1):96-129, 1998.
