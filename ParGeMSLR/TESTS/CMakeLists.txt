@@ -189,6 +189,7 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(copy_move_r3 3 copy_move_check)
   pargemslr_add_mpi_test(gemslr_edge_cases_r1 1 gemslr_edge_cases_check)
   pargemslr_add_mpi_test(gemslr_edge_cases_r3 3 gemslr_edge_cases_check)
+  pargemslr_add_mpi_test(gemslr_edge_cases_r4 4 gemslr_edge_cases_check)
 
   if(NOT PARGEMSLR_ENABLE_DEBUG_CHECKS)
     function(pargemslr_add_driver_error_test name ranks target dir)

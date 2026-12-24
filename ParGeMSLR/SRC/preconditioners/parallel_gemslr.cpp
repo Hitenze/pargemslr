@@ -1856,6 +1856,14 @@ label_esmslr_local:
                   this->_nlev_max++;
                   this->_nlev_used++;
                   
+                  /* the C matrix of the top level must stay in place when the other levels are built */
+                  if(this->_nlev_used > (int)this->_levs_v.size())
+                  {
+                     std::vector<ParallelGemslrLevelClass<MatrixType, VectorType, DataType> > levs_v(this->_nlev_used);
+                     levs_v[0] = std::move(this->_levs_v[0]);
+                     this->_levs_v.swap(levs_v);
+                  }
+                  
                }
             }
             else
