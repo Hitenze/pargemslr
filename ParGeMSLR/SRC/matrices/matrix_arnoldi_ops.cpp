@@ -94,11 +94,19 @@ namespace pargemslr
       void                                               *q_data;
       DenseMatrixClass<RealDataType>                     Qr;
       DenseMatrixClass<ComplexValueClass<RealDataType> > Qc;
-      B.Setup(n, k, location, false);
-      Q.Setup(n, k, location, false);
-
+      int err = B.Setup(n, k, location, false);
+      err = err ? err : Q.Setup(n, k, location, false);
       /* R is on host, store the R of QR, not used */
-      R.Setup(k, k, kMemoryHost, false);
+      err = err ? err : R.Setup(k, k, kMemoryHost, false);
+      if(np > 1)
+      {
+         PARGEMSLR_MPI_CALL( MPI_Allreduce( MPI_IN_PLACE, &err, 1, MPI_INT, MPI_MAX, comm) );
+      }
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         return -err;
+      }
+
       R1.SetupPtr(R, 0, 1, k, k-1);
 
       /* reset the seed */

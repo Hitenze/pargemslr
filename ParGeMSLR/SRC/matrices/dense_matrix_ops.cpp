@@ -4657,7 +4657,7 @@ namespace pargemslr
 
       if(C.GetNumRowsLocal() != m || C.GetNumColsLocal() != n)
       {
-         C.Setup(m, n, A.GetDataLocation(), true);
+         PARGEMSLR_RETURN_ON_ERROR( C.Setup(m, n, A.GetDataLocation(), true));
       }
 
       if( k==0 )
@@ -4782,7 +4782,7 @@ namespace pargemslr
 
       if(C.GetNumRowsLocal() != m || C.GetNumColsLocal() != n)
       {
-         C.Setup(m, n, A.GetDataLocation(), true);
+         PARGEMSLR_RETURN_ON_ERROR( C.Setup(m, n, A.GetDataLocation(), true));
       }
 
       if( k==0 )
@@ -4907,7 +4907,7 @@ namespace pargemslr
 
       if(C.GetNumRowsLocal() != m || C.GetNumColsLocal() != n)
       {
-         C.Setup(m, n, A.GetDataLocation(), true);
+         PARGEMSLR_RETURN_ON_ERROR( C.Setup(m, n, A.GetDataLocation(), true));
       }
 
       if( k==0 )
@@ -5036,7 +5036,7 @@ namespace pargemslr
 
       if(C.GetNumRowsLocal() != m || C.GetNumColsLocal() != n)
       {
-         C.Setup(m, n, A.GetDataLocation(), true);
+         PARGEMSLR_RETURN_ON_ERROR( C.Setup(m, n, A.GetDataLocation(), true));
       }
 
       if( k==0 )

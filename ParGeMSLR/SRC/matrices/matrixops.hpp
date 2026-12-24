@@ -1403,7 +1403,7 @@ namespace pargemslr
     * @param [in,out]   V Matrix holding the final Q.
     * @param [in,out]   H Matrix holding the final R.
     * @param [in]       tol Not yet in used.
-    * @return           return the dimension of the subspace, 0 if H has Inf or NaN.
+    * @return           return the dimension of the subspace, 0 if H has Inf or NaN, or minus the error if the basis is too large.
     */
    template <class VectorType, class MatrixType, typename DataType, typename RealDataType>
    int PargemslrSubSpaceIteration( MatrixType &A, int k, int its, DenseMatrixClass<DataType> &V, DenseMatrixClass<DataType> &H, RealDataType tol);

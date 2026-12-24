@@ -960,7 +960,7 @@ namespace pargemslr
        * @param   [in]   x The initial guess.
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       int SetupLowRankThickRestartNoLock( ParallelVectorClass<DataType> &x, ParallelVectorClass<DataType> &rhs, int level, int option);
       
@@ -1188,7 +1188,7 @@ namespace pargemslr
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
        * @param [in]    option The setup option. GeMSLR, ESMSLR, or PSLR.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       int SetupLowRankSubspaceIteration( VectorType &x, VectorType &rhs, int level, int option);
       
@@ -1199,7 +1199,7 @@ namespace pargemslr
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
        * @param [in]    option The setup option. GeMSLR, ESMSLR, or PSLR.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       int SetupLowRankNoRestart( VectorType &x, VectorType &rhs, int level, int option);
       
@@ -1210,7 +1210,7 @@ namespace pargemslr
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
        * @param [in]    option The setup option. GeMSLR, ESMSLR, or PSLR.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       int SetupLowRankThickRestart( VectorType &x, VectorType &rhs, int level, int option);
       
@@ -1222,7 +1222,7 @@ namespace pargemslr
        * @param   [in]   level The target level.
        * @param   [in]   option The setup option. GeMSLR, ESMSLR, or PSLR.
        * @param   [in]   lr_option The low-rank option, see GemslrLowRankOptionEnum.
-       * @return     Return the rank, or -1 if the block version is off or the level is too small for it.
+       * @return     Return the rank, or -1 if the block version is off or the level is too small for it, or minus the error if the basis is too large.
        */
       int SetupLowRankBlock( VectorType &x, VectorType &rhs, int level, int option, int lr_option);
       

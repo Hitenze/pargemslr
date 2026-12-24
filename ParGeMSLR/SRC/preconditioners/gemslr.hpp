@@ -1729,7 +1729,7 @@ namespace pargemslr
        * @param   [in]   x The initial guess.
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       int SetupLowRankSubspaceIteration( VectorType &x, VectorType &rhs, int level);
       
@@ -1739,7 +1739,7 @@ namespace pargemslr
        * @param   [in]   x The initial guess.
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       int SetupLowRankNoRestart( VectorType &x, VectorType &rhs, int level);
       
@@ -1749,7 +1749,7 @@ namespace pargemslr
        * @param   [in]   x The initial guess.
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       int SetupLowRankThickRestart( VectorType &x, VectorType &rhs, int level);
       
@@ -1759,7 +1759,7 @@ namespace pargemslr
        * @param   [in]   x The initial guess.
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       int SetupLowRankThickRestartNoLock( SequentialVectorClass<DataType> &x, SequentialVectorClass<DataType> &rhs, int level);
       
@@ -1769,7 +1769,7 @@ namespace pargemslr
        * @param   [in]   x The initial guess.
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       template <typename RealDataType>
       int SetupLowRankThickRestartStandard( SequentialVectorClass<RealDataType> &x, SequentialVectorClass<RealDataType> &rhs, int level);
@@ -1780,7 +1780,7 @@ namespace pargemslr
        * @param   [in]   x The initial guess.
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       template <typename RealDataType>
       int SetupLowRankThickRestartStandard( SequentialVectorClass<ComplexValueClass<RealDataType> > &x, SequentialVectorClass<ComplexValueClass<RealDataType> > &rhs, int level);

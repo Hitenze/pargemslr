@@ -223,7 +223,7 @@ namespace pargemslr
       }
       else
       {
-         coo.Setup( M, N, 2*nz);
+         coo.Setup( M, N, (int)PargemslrMin( 2*(long int)nz, (long int)INT_MAX));
       }
 
       /* NOTE: when reading in doubles, ANSI C requires the use of the "l"  */
@@ -319,7 +319,7 @@ namespace pargemslr
       }
       else
       {
-         coo.Setup( M, N, 2*nz);
+         coo.Setup( M, N, (int)PargemslrMin( 2*(long int)nz, (long int)INT_MAX));
       }
 
       /* reseve memory for matrices */
@@ -417,7 +417,7 @@ namespace pargemslr
       }
       else
       {
-         coo.Setup( M, N, 2*nz);
+         coo.Setup( M, N, (int)PargemslrMin( 2*(long int)nz, (long int)INT_MAX));
       }
 
       /* NOTE: when reading in doubles, ANSI C requires the use of the "l"  */
@@ -555,7 +555,7 @@ namespace pargemslr
       }
       else
       {
-         coo.Setup( M, N, 2*nz);
+         coo.Setup( M, N, (int)PargemslrMin( 2*(long int)nz, (long int)INT_MAX));
       }
 
       /* NOTE: when reading in doubles, ANSI C requires the use of the "l"  */

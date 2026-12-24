@@ -6,6 +6,7 @@
 #include "dense_matrix.hpp"
 #include "matrixops.hpp"
 
+#include <climits>
 #include <cstring>
 #ifdef PARGEMSLR_CUDA
 #include <cuda_runtime.h>
@@ -253,6 +254,14 @@ namespace pargemslr
       PARGEMSLR_CHKERR(nrows < 0);
       PARGEMSLR_CHKERR(ncols < 0);
 
+      /* the length of the data and all indices into it are int */
+      if( (long int)nrows * ncols > INT_MAX)
+      {
+         this->Clear();
+         PARGEMSLR_ERROR("Dense matrix with more than 2^31-1 entries.");
+         return PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+
       /* first check if we can use current memory */
       if( location == this->GetDataLocation() && this->IsHoldingData() && this->_ldim * this->_ncols >= nrows * ncols)
       {
@@ -297,6 +306,11 @@ namespace pargemslr
       PARGEMSLR_CHKERR( ldim < nrows);
 
       this->Clear();
+      if( (long int)ldim * ncols > INT_MAX)
+      {
+         PARGEMSLR_ERROR("Dense matrix with more than 2^31-1 entries.");
+         return PARGEMSLR_ERROR_INVALED_PARAM;
+      }
       this->_nrows = nrows;
       this->_ncols = ncols;
       this->_ldim = ldim;

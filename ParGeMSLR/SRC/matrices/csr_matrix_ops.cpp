@@ -170,11 +170,11 @@ namespace pargemslr
                num_threads = PargemslrGetOpenmpMaxNumThreads();
                if(num_threads>1)
                {
-                  PARGEMSLR_CALLOC(y_temp, num_threads * ncols, kMemoryHost, T);
+                  PARGEMSLR_CALLOC(y_temp, (size_t)num_threads * ncols, kMemoryHost, T);
 #pragma omp parallel private(i, j, j1, j2, my_thread_id, xi)
                   {
                      my_thread_id = PargemslrGetOpenmpThreadNum();
-                     T* y_local = y_temp + my_thread_id * ncols;
+                     T* y_local = y_temp + (size_t)my_thread_id * ncols;
 #pragma omp for PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
                      /* sum to local buffer */
                      for (i = 0; i < nrows; i++)
@@ -194,7 +194,7 @@ namespace pargemslr
                      {
                         for(j = 0 ; j < num_threads ; j ++)
                         {
-                           y[i] = y[i] + y_temp[i+j*ncols];
+                           y[i] = y[i] + y_temp[i+(size_t)j*ncols];
                         }
                      }
                   }
@@ -225,11 +225,11 @@ namespace pargemslr
                num_threads = PargemslrGetOpenmpMaxNumThreads();
                if(num_threads>1)
                {
-                  PARGEMSLR_CALLOC(y_temp, num_threads * ncols, kMemoryHost, T);
+                  PARGEMSLR_CALLOC(y_temp, (size_t)num_threads * ncols, kMemoryHost, T);
 #pragma omp parallel private(i, j, j1, j2, my_thread_id, xi)
                   {
                      my_thread_id = PargemslrGetOpenmpThreadNum();
-                     T* y_local = y_temp + my_thread_id * ncols;
+                     T* y_local = y_temp + (size_t)my_thread_id * ncols;
 #pragma omp for PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
                      /* sum to local buffer */
                      for (i = 0; i < nrows; i++)
@@ -249,7 +249,7 @@ namespace pargemslr
                      {
                         for(j = 0 ; j < num_threads ; j ++)
                         {
-                           y[i] = y[i] + y_temp[i+j*ncols];
+                           y[i] = y[i] + y_temp[i+(size_t)j*ncols];
                         }
                      }
                   }
@@ -302,11 +302,11 @@ namespace pargemslr
                num_threads = PargemslrGetOpenmpMaxNumThreads();
                if(num_threads>1)
                {
-                  PARGEMSLR_CALLOC(y_temp, num_threads * ncols, kMemoryHost, T);
+                  PARGEMSLR_CALLOC(y_temp, (size_t)num_threads * ncols, kMemoryHost, T);
 #pragma omp parallel private(i, j, j1, j2, my_thread_id)
                   {
                      my_thread_id = PargemslrGetOpenmpThreadNum();
-                     T* y_local = y_temp + my_thread_id * ncols;
+                     T* y_local = y_temp + (size_t)my_thread_id * ncols;
 #pragma omp for PARGEMSLR_OPENMP_SCHEDULE_STATIC
                      /* sum to local buffer */
                      for (i = 0; i < nrows; i++)
@@ -325,7 +325,7 @@ namespace pargemslr
                      {
                         for(j = 0 ; j < num_threads ; j ++)
                         {
-                           y[i] = y[i] + y_temp[i+j*ncols];
+                           y[i] = y[i] + y_temp[i+(size_t)j*ncols];
                         }
                      }
                   }
@@ -355,11 +355,11 @@ namespace pargemslr
                num_threads = PargemslrGetOpenmpMaxNumThreads();
                if(num_threads>1)
                {
-                  PARGEMSLR_CALLOC(y_temp, num_threads * ncols, kMemoryHost, T);
+                  PARGEMSLR_CALLOC(y_temp, (size_t)num_threads * ncols, kMemoryHost, T);
 #pragma omp parallel private(i, j, j1, j2, my_thread_id)
                   {
                      my_thread_id = PargemslrGetOpenmpThreadNum();
-                     T* y_local = y_temp + my_thread_id * ncols;
+                     T* y_local = y_temp + (size_t)my_thread_id * ncols;
 #pragma omp for PARGEMSLR_OPENMP_SCHEDULE_STATIC
                      /* sum to local buffer */
                      for (i = 0; i < nrows; i++)
@@ -378,7 +378,7 @@ namespace pargemslr
                      {
                         for(j = 0 ; j < num_threads ; j ++)
                         {
-                           y[i] = y[i] + y_temp[i+j*ncols];
+                           y[i] = y[i] + y_temp[i+(size_t)j*ncols];
                         }
                      }
                   }
@@ -842,16 +842,13 @@ namespace pargemslr
       if(num_threads > 1)
       {
          /* create temp buffer */
-         vector_int io_temp_vec, size_temp_vec;
+         size_t ncolsp1 = (size_t)ncols+1;
          int *io_temp, *size_temp;
-         int ncolsp1 = ncols+1;
-         io_temp_vec.Setup(ncolsp1*num_threads,true);
-         size_temp_vec.Setup(ncolsp1*num_threads,true);
-         io_temp = io_temp_vec.GetData();
-         size_temp = size_temp_vec.GetData();
+         PARGEMSLR_CALLOC(io_temp, ncolsp1*num_threads, kMemoryHost, int);
+         PARGEMSLR_CALLOC(size_temp, ncolsp1*num_threads, kMemoryHost, int);
 #pragma omp parallel private(i, j, k)
          {
-            int idx1, idx2;
+            size_t idx1, idx2;
             int my_thread_id = PargemslrGetOpenmpThreadNum();
             int *io_local = io_temp + ncolsp1 * my_thread_id;
             int *size_local = size_temp + ncolsp1 * my_thread_id;
@@ -943,8 +940,8 @@ namespace pargemslr
             }
          }/* openmp ends */
 
-         io_temp_vec.Clear();
-         size_temp_vec.Clear();
+         PARGEMSLR_FREE(io_temp, kMemoryHost);
+         PARGEMSLR_FREE(size_temp, kMemoryHost);
 
          /*---- reshift iao and leave
           * no need of barrier here, io is not used

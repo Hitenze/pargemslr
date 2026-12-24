@@ -123,7 +123,7 @@ namespace pargemslr
        * @param [in] ncols The number fo columns.
        * @param [in] location The location of the data.
        * @param [in] setzero Set to true to use calloc instead of malloc.
-       * @return     Return error message.
+       * @return     Return PARGEMSLR_ERROR_INVALED_PARAM and an empty matrix if nrows*ncols is larger than INT_MAX.
        */
       int            Setup(int nrows, int ncols, int location, bool setzero);
       

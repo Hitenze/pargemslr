@@ -23,7 +23,7 @@ namespace pargemslr
    /**
     * @brief   The real flexgmres solver class.
     * @details The real flexgmres solver class. MatrixType is the type of the matrix, VectorType is the type of the vector, DataType is the data type. \n
-    *          MatrixType required function: SetupVectorPtrStr, Matvec, GetMpiInfo (for PARGEMSLR_TIMING).
+    *          MatrixType required function: SetupVectorPtrStr, Matvec, GetMpiInfo.
     */
    template <class MatrixType, class VectorType, typename DataType>
    class FlexGmresClass: public SolverClass<MatrixType, VectorType, DataType>
@@ -285,12 +285,10 @@ namespace pargemslr
          bool           breakdown;
          T              inormr, hii, hii1;
 
-#ifdef PARGEMSLR_TIMING
          int np, myid;
          MPI_Comm comm;
          
          this->_matrix->GetMpiInfo(np, myid, comm);
-#endif
 
          SequentialVectorClass<T>      c, s, rs;
          VectorType                    v, z, w;
@@ -306,9 +304,14 @@ namespace pargemslr
          n_local              = x.GetLengthLocal();
          
          /* Working matrices to hold the Krylov basis and upper-Hessenberg matrices */
-         V.Setup(n_local, this->_kdim+1, this->_location, true); 
-         Z.Setup(n_local, this->_kdim+1, this->_location, true); 
-         H.Setup(this->_kdim+1, this->_kdim, kMemoryHost, true);
+         err = V.Setup(n_local, this->_kdim+1, this->_location, true);
+         err = err ? err : Z.Setup(n_local, this->_kdim+1, this->_location, true);
+         err = err ? err : H.Setup(this->_kdim+1, this->_kdim, kMemoryHost, true);
+         if(np > 1)
+         {
+            PARGEMSLR_MPI_CALL( MPI_Allreduce( MPI_IN_PLACE, &err, 1, MPI_INT, MPI_MAX, comm) );
+         }
+         PARGEMSLR_RETURN_ON_ERROR(err);
 
          /* Temp vector pointers */
          this->_matrix->SetupVectorPtrStr(v);

@@ -1753,6 +1753,14 @@ namespace pargemslr
                level_str._lrc = 0;
             }
          
+            if(level_str._lrc < 0)
+            {
+               /* the basis does not fit */
+               int err = -level_str._lrc;
+               level_str._lrc = 0;
+               return err;
+            }
+            
             if(level_str._lrc > 0)
             {
                level_str._xlr_temp.Setup(this->_lev_ptr_v[this->_nlev_used]-this->_lev_ptr_v[level+1], this->_location, true);
@@ -1828,9 +1836,9 @@ namespace pargemslr
       
       PARGEMSLR_LOCAL_TIME_CALL(PARGEMSLR_BUILDTIME_ARNOLDI, neig_c = PargemslrSubSpaceIteration<VectorType>( level_str._EBFC, neig_c, maxits, V, H, RealDataType()));
       
-      if(neig_c == 0)
+      if(neig_c <= 0)
       {
-         return 0;
+         return neig_c;
       }
       
       /* free of V and H are handled inside */
@@ -1904,8 +1912,12 @@ namespace pargemslr
        * Note that V can be on the device.
        * H can be on the host.
        */
-      V.Setup( n, neig_c+1, this->_location, true);
-      H.Setup( neig_c+1, neig_c, kMemoryHost, true);
+      err = V.Setup( n, neig_c+1, this->_location, true);
+      err = err ? err : H.Setup( neig_c+1, neig_c, kMemoryHost, true);
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         return -err;
+      }
    
       /* setup init guess */
       v.SetupPtr(V.GetData(), n, V.GetDataLocation() );
@@ -2036,8 +2048,12 @@ namespace pargemslr
        * Note that V can be on the device.
        * H can be on the host.
        */
-      V.Setup( n, maxsteps+1, this->_location, true);
-      H.Setup( maxsteps+1, maxsteps, kMemoryHost, true);
+      err = V.Setup( n, maxsteps+1, this->_location, true);
+      err = err ? err : H.Setup( maxsteps+1, maxsteps, kMemoryHost, true);
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         return -err;
+      }
       
       /* setup init guess */
       v.SetupPtr(V.GetData(), n, V.GetDataLocation() );

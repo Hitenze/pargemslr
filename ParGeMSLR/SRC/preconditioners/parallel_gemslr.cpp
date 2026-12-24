@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <climits>
 #include <vector>
 
 #include <iostream>
@@ -1360,6 +1361,14 @@ namespace pargemslr
       {
          return err;
       }
+      
+      /* the work vector of a level has 7 times its rows */
+      if(this->_matrix->GetNumRowsLocal() > INT_MAX/7)
+      {
+         PARGEMSLR_ERROR("Too many rows on one MPI rank.");
+         err = PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+      PARGEMSLR_RETURN_ON_ERROR(this->AgreeOnError(err));
       
       /* the setup can change the C solve option, the next one starts from the option of the user again */
       struct RestoreOption
@@ -3173,6 +3182,14 @@ perm_gemslr_global:
       F_diags.resize(nlev_used-1);
       F_offds.resize(nlev_used-1);
       
+      /* an off-diagonal block has no more entries than what this rank got */
+      long int nnz_recv = 0;
+      for(i = 0 ; i < np ; i ++)
+      {
+         nnz_recv += mpi_recvsizes[2*i+1];
+      }
+      nnz_recv = PargemslrMin(nnz_recv, (long int)INT_MAX);
+      
       e_starts.Setup(nlev_used-1);
       e_starts2.Setup(nlev_used-1);
       f_starts.Setup(nlev_used-1);
@@ -3220,7 +3237,7 @@ perm_gemslr_global:
             E_diags[levi].Setup( nE, nI, nmax);
             F_diags[levi].Setup( nI, nE, nmax);
             
-            nmax *= (np-1);
+            nmax = (int)PargemslrMin((long int)nmax*(np-1), nnz_recv);
             E_offds[levi].Setup( nE, INT_MAX, nmax);
             F_offds[levi].Setup( nI, INT_MAX, nmax);
             
@@ -3269,7 +3286,7 @@ perm_gemslr_global:
             c_start = level_str._C_mat.GetRowStartGlobal();
             PARGEMSLR_MPI_CALL( PargemslrMpiAllgather( &c_start, 1, c_starts.GetData(), comm) );
             
-            C_offd.Setup( nI, INT_MAX, nI*(np-1));
+            C_offd.Setup( nI, INT_MAX, (int)PargemslrMin((long int)nI*(np-1), nnz_recv));
          }
          
       }
@@ -4240,6 +4257,14 @@ perm_gemslr_global:
             test_v.Plot(parallel_log::_grank,0,6);
             */
             
+            if(level_str._lrc < 0)
+            {
+               /* the basis does not fit */
+               int err = -level_str._lrc;
+               level_str._lrc = 0;
+               return err;
+            }
+            
             if(level_str._lrc > 0)
             {
                level_str._xlr_temp.Setup( level_str._C_mat.GetNumRowsLocal(), 
@@ -4362,6 +4387,14 @@ perm_gemslr_global:
                }
             }
             
+            if(level_str._lrc < 0)
+            {
+               /* the basis does not fit */
+               int err = -level_str._lrc;
+               level_str._lrc = 0;
+               return err;
+            }
+            
             if(level_str._lrc > 0)
             {
                level_str._xlr_temp.Setup( level_str._E_mat.GetNumRowsLocal(), 
@@ -4448,6 +4481,13 @@ perm_gemslr_global:
                }
             }
             
+            if(this->_lev_A[0]._lrc < 0)
+            {
+               int err = -this->_lev_A[0]._lrc;
+               this->_lev_A[0]._lrc = 0;
+               return err;
+            }
+            
             if(this->_lev_A[0]._lrc > 0)
             {
                this->_lev_A[0]._xlr_temp.Setup( this->_matrix->GetNumRowsLocal(), 
@@ -4492,7 +4532,7 @@ perm_gemslr_global:
    {
       /* the block version if asked for, returns -1 when it does not apply */
       int block_rank = this->SetupLowRankBlock( x, rhs, level, option, kGemslrLowrankSubspaceIteration);
-      if(block_rank >= 0)
+      if(block_rank != -1)
       {
          return block_rank;
       }
@@ -4577,9 +4617,9 @@ perm_gemslr_global:
       neig_c = PargemslrSubSpaceIteration<VectorType>( level_str._EBFC, neig_c, maxits, V, H, RealDataType());
 #endif
 
-      if(neig_c == 0)
+      if(neig_c <= 0)
       {
-         return 0;
+         return neig_c;
       }
 
       /* free of V and H are handled inside */
@@ -4597,7 +4637,7 @@ perm_gemslr_global:
    {
       /* the block version if asked for, returns -1 when it does not apply */
       int block_rank = this->SetupLowRankBlock( x, rhs, level, option, kGemslrLowrankNoRestart);
-      if(block_rank >= 0)
+      if(block_rank != -1)
       {
          return block_rank;
       }
@@ -4684,8 +4724,12 @@ perm_gemslr_global:
       tol_reorth  = pargemslr_global::_reorth_tol;
       
       /* create matrix V and H used in Arnoldi */
-      V.Setup( n, neig_c+1, this->_location, true);
-      H.Setup( neig_c+1, neig_c, kMemoryHost, true);
+      err = V.Setup( n, neig_c+1, this->_location, true);
+      err = this->AgreeOnError( err ? err : H.Setup( neig_c+1, neig_c, kMemoryHost, true));
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         return -err;
+      }
    
       /* setup init guess */
       if(level >= 0)
@@ -4742,7 +4786,7 @@ perm_gemslr_global:
    {
       /* the block version if asked for, returns -1 when it does not apply */
       int block_rank = this->SetupLowRankBlock( x, rhs, level, option, kGemslrLowrankThickRestart);
-      if(block_rank >= 0)
+      if(block_rank != -1)
       {
          return block_rank;
       }
@@ -4855,8 +4899,12 @@ perm_gemslr_global:
        * Note that V can be on the device.
        * H can be on the host.
        */
-      V.Setup( n_local, maxsteps+1, this->_location, true);
-      H.Setup( maxsteps+1, maxsteps, kMemoryHost, true);
+      err = V.Setup( n_local, maxsteps+1, this->_location, true);
+      err = this->AgreeOnError( err ? err : H.Setup( maxsteps+1, maxsteps, kMemoryHost, true));
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         return -err;
+      }
       
       /* setup init guess */
       if(level >= 0)

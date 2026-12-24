@@ -1041,8 +1041,12 @@ namespace pargemslr
       
       DenseMatrixClass<DataType> V, H, E;
       VectorType                 v;
-      V.Setup( n, ncol, kMemoryHost, true);
-      H.Setup( ncol, ncol, kMemoryHost, true);
+      err = V.Setup( n, ncol, kMemoryHost, true);
+      err = this->AgreeOnError( err ? err : H.Setup( ncol, ncol, kMemoryHost, true));
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         return -err;
+      }
       level_str._EBFC.SetupVectorPtrStr(v);
       
       /* the first vector as in the single-vector versions, the others random */
