@@ -9,10 +9,28 @@
 #include "../matrices/matrix.hpp"
 #include "../matrices/csr_matrix.hpp"
 #include "../matrices/parallel_csr_matrix.hpp"
+#include "ilu.hpp"
+#include "gemslr.hpp"
 #include "block_jacobi.hpp"
 
 namespace pargemslr
 {
+   /* a new object with the setup of the local preconditioner, NULL if the type is not known here */
+   template <class MatrixType, class VectorType, typename DataType>
+   static SolverClass<MatrixType, VectorType, DataType>* CopyLocalPreconditioner( SolverClass<MatrixType, VectorType, DataType> *precond)
+   {
+      typedef IluClass<MatrixType, VectorType, DataType>    IluType;
+      typedef GemslrClass<MatrixType, VectorType, DataType> GemslrType;
+      if(IluType *ilu = dynamic_cast<IluType*>(precond))
+      {
+         return new IluType(*ilu);
+      }
+      if(GemslrType *gemslr = dynamic_cast<GemslrType*>(precond))
+      {
+         return new GemslrType(*gemslr);
+      }
+      return NULL;
+   }
 	
    template <class ParallelMatrixType, class ParallelVectorType, class LocalMatrixType, class LocalVectorType, typename DataType>
    BlockJacobiClass<ParallelMatrixType, ParallelVectorType, LocalMatrixType, LocalVectorType, DataType>::BlockJacobiClass() : SolverClass<ParallelMatrixType, ParallelVectorType, DataType>()
@@ -40,8 +58,12 @@ namespace pargemslr
    template <class ParallelMatrixType, class ParallelVectorType, class LocalMatrixType, class LocalVectorType, typename DataType>
    BlockJacobiClass<ParallelMatrixType, ParallelVectorType, LocalMatrixType, LocalVectorType, DataType>::BlockJacobiClass(const BlockJacobiClass<ParallelMatrixType, ParallelVectorType, LocalMatrixType, LocalVectorType, DataType> &solver) : SolverClass<ParallelMatrixType, ParallelVectorType, DataType>(solver)
    {
-      this->_local_precond = solver._local_precond;
-      this->_own_local_preconditioner = false;
+      this->_local_precond = CopyLocalPreconditioner(solver._local_precond);
+      this->_own_local_preconditioner = this->_local_precond != NULL;
+      if(!this->_local_precond)
+      {
+         this->_local_precond = solver._local_precond;
+      }
       this->_location = solver._location;
    }
    template precond_bj_csr_par_float::BlockJacobiClass(const precond_bj_csr_par_float &solver);
@@ -67,10 +89,18 @@ namespace pargemslr
    template <class ParallelMatrixType, class ParallelVectorType, class LocalMatrixType, class LocalVectorType, typename DataType>
    BlockJacobiClass<ParallelMatrixType, ParallelVectorType, LocalMatrixType, LocalVectorType, DataType> &BlockJacobiClass<ParallelMatrixType, ParallelVectorType, LocalMatrixType, LocalVectorType, DataType>::operator= (const BlockJacobiClass<ParallelMatrixType, ParallelVectorType, LocalMatrixType, LocalVectorType, DataType> &solver)
    {
+      if(this == &solver)
+      {
+         return *this;
+      }
       this->Clear();
       SolverClass<ParallelMatrixType, ParallelVectorType, DataType>::operator=(solver);
-      this->_local_precond = solver._local_precond;
-      this->_own_local_preconditioner = false;
+      this->_local_precond = CopyLocalPreconditioner(solver._local_precond);
+      this->_own_local_preconditioner = this->_local_precond != NULL;
+      if(!this->_local_precond)
+      {
+         this->_local_precond = solver._local_precond;
+      }
       this->_location = solver._location;
       return *this;
    }
@@ -82,6 +112,10 @@ namespace pargemslr
    template <class ParallelMatrixType, class ParallelVectorType, class LocalMatrixType, class LocalVectorType, typename DataType>
    BlockJacobiClass<ParallelMatrixType, ParallelVectorType, LocalMatrixType, LocalVectorType, DataType> &BlockJacobiClass<ParallelMatrixType, ParallelVectorType, LocalMatrixType, LocalVectorType, DataType>::operator= ( BlockJacobiClass<ParallelMatrixType, ParallelVectorType, LocalMatrixType, LocalVectorType, DataType> &&solver)
    {
+      if(this == &solver)
+      {
+         return *this;
+      }
       this->Clear();
       SolverClass<ParallelMatrixType, ParallelVectorType, DataType>::operator=(std::move(solver));
       this->_local_precond = solver._local_precond;
@@ -106,6 +140,7 @@ namespace pargemslr
          if(this->_local_precond)
          {
             this->_local_precond->Clear();
+            delete this->_local_precond;
             this->_local_precond = NULL;
          }
       }
@@ -179,7 +214,10 @@ namespace pargemslr
       
       nnz_local = this->_local_precond->GetNumNonzeros();
       
-      PARGEMSLR_MPI_CALL( PargemslrMpiAllreduce( &nnz_local, &nnz_global, 1, MPI_SUM, *(this->_matrix->_comm)) );
+      int np, myid;
+      MPI_Comm comm;
+      this->_matrix->GetMpiInfo(np, myid, comm);
+      PARGEMSLR_MPI_CALL( PargemslrMpiAllreduce( &nnz_local, &nnz_global, 1, MPI_SUM, comm) );
       
       return nnz_global;
    }
@@ -205,7 +243,7 @@ namespace pargemslr
       if(this->_local_precond && this->_own_local_preconditioner)
       {
          this->_local_precond->Clear();
-         PARGEMSLR_FREE(this->_local_precond, kMemoryHost);
+         delete this->_local_precond;
       }
       
       this->_local_precond = local_precond;

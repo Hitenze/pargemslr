@@ -142,6 +142,7 @@ static void CheckAll(parallel_log &parlog, int np)
    typedef ParallelGemslrClass<Matrix, Vector, T>    Precond;
    typedef GemslrClass<LocalMatrix, LocalVector, T>  LocalPrecond;
    typedef IluClass<LocalMatrix, LocalVector, T>     LocalIlu;
+   typedef BlockJacobiClass<Matrix, Vector, LocalMatrix, LocalVector, T> BlockJacobi;
 
    {
       std::unique_ptr<Matrix> A(new Matrix());
@@ -172,6 +173,28 @@ static void CheckAll(parallel_log &parlog, int np)
                CheckPreconditioner<Matrix, Vector, T, Precond>("parallel GeMSLR", *A, x, b, options, precond, b_precond, extra);
             }
          }
+      }
+
+      for(int local = 0; local < 2; local++)
+      {
+         auto options = [&](BlockJacobi &p)
+         {
+            if(local)
+            {
+               LocalPrecond *gemslr = new LocalPrecond();
+               SetOptions(*gemslr, (int)kGemslrBSolveILUT, true);
+               p.SetLocalPreconditionerP(gemslr);
+            }
+            else
+            {
+               LocalIlu *ilu = new LocalIlu();
+               ilu->SetDropTolerance(1e-01);
+               ilu->SetMaxNnzPerRow(3);
+               p.SetLocalPreconditionerP(ilu);
+            }
+            p.SetOwnLocalPreconditioner(true);
+         };
+         CheckPreconditioner<Matrix, Vector, T, BlockJacobi>("block Jacobi", *A, x, b, options, local, 0, 0);
       }
 
       /* the matrix itself, with its communication pattern */
