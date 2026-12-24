@@ -592,6 +592,8 @@ namespace pargemslr
       this->_cWk = str._cWk;
       this->_cWHk = str._cWHk;
       this->_comm_helper = str._comm_helper;
+      /* the communicator of str is freed together with str */
+      this->_comm_helper._commref = this->_parlog.GetComm();
       this->_pperm = str._pperm;
       this->_qperm = str._qperm;
       
@@ -1394,6 +1396,7 @@ namespace pargemslr
       
       /* create data str for global low-rank correction */
       this->_lev_A.resize(1);
+      this->_lev_A[0]._parlog = *this->_matrix;
       
       /* switch global solve options */
       if(this->_gemslr_setups._global_partition_setup)
@@ -1758,6 +1761,7 @@ label_esmslr_local:
             
             /* reserve space */
             this->_levs_v.resize(this->_gemslr_setups._nlev_setup);
+            this->_levs_v[0]._parlog = *this->_matrix;
             
             if(!this->_gemslr_setups._global_partition_setup)
             {
@@ -3027,6 +3031,9 @@ perm_gemslr_global:
       }
       
       this->_levs_v[level_start]._comm_helper.Clear();
+      this->_levs_v[level_start]._comm_helper._commref = this->_levs_v[level_start]._parlog.GetComm();
+      this->_levs_v[level_start]._comm_helper._rank = myid;
+      this->_levs_v[level_start]._comm_helper._size = np;
       this->_levs_v[level_start]._comm_helper._n_in = n_in;
       this->_levs_v[level_start]._comm_helper._n_out = n_out;
       
@@ -8132,6 +8139,9 @@ perm_gemslr_global:
       }/* end of forming S */
       
       /* need to setup the communication helper */
+      level_str._comm_helper._commref = level_str._parlog.GetComm();
+      level_str._comm_helper._rank = myid;
+      level_str._comm_helper._size = np;
       level_str._comm_helper._n_in = n;
       level_str._comm_helper._n_out = n;
       
