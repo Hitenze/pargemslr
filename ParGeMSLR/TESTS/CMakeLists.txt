@@ -344,6 +344,43 @@ if(BUILD_TESTING)
     endforeach()
   endif()
 
+  # each case is ranks x threads, compared with the first one
+  function(pargemslr_add_compare_test name target working_dir processors cases)
+    add_test(NAME ${name}
+      COMMAND
+        "${CMAKE_CURRENT_SOURCE_DIR}/compare_solutions.sh"
+        "${name}" "${cases}" --
+        ${MPIEXEC_EXECUTABLE}
+        ${MPIEXEC_NUMPROC_FLAG} @RANKS@
+        ${MPIEXEC_PREFLAGS}
+        $<TARGET_FILE:${target}>
+        ${MPIEXEC_POSTFLAGS}
+        ${ARGN}
+        -solone -maxits 100 -kdim 40 -tol 1e-12 -nthreads @THREADS@)
+    set_tests_properties(${name} PROPERTIES
+      ENVIRONMENT
+        "OMP_DYNAMIC=FALSE;MKL_DYNAMIC=FALSE;MKL_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1"
+      PROCESSORS ${processors}
+      TIMEOUT 600
+      WORKING_DIRECTORY "${working_dir}")
+  endfunction()
+
+  set(pargemslr_sequential_cases "1x1 1x1")
+  set(pargemslr_parallel_cases "1x1 1x1 2x1 2x1 4x1 4x1")
+  if(PARGEMSLR_ENABLE_OPENMP)
+    string(APPEND pargemslr_sequential_cases " 1x2 1x2")
+    string(APPEND pargemslr_parallel_cases " 2x2 2x2")
+  endif()
+  pargemslr_add_compare_test(sequential_compare_solutions
+    driver_laplacian_gemslr_seq
+    "${pargemslr_test_runtime_dir}/sequential" 2 "${pargemslr_sequential_cases}"
+    -fromfile "${CMAKE_CURRENT_SOURCE_DIR}/sequential/inputs")
+  pargemslr_add_compare_test(parallel_compare_solutions
+    driver_laplacian_gemslr_par
+    "${pargemslr_test_runtime_dir}" 4 "${pargemslr_parallel_cases}"
+    -lapfile "${pargemslr_test_runtime_dir}/parallel_lapfile_real"
+    -fromfile "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs")
+
   if(PARGEMSLR_ENABLE_CUDA)
     pargemslr_add_mpi_test(parallel_gemslr_setup_cuda 2
       parallel_gemslr_setup_check --device)
@@ -354,5 +391,10 @@ if(BUILD_TESTING)
       -lapfile "${pargemslr_test_runtime_dir}/parallel_lapfile_real"
       -fromfile "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs"
       -solone -maxits 100 -kdim 40 -tol 1e-10 -nthreads 1)
+    pargemslr_add_compare_test(parallel_cuda_compare_solutions
+      driver_laplacian_gemslr_par
+      "${pargemslr_test_runtime_dir}" 2 "1x1 2x1g 2x1g"
+      -lapfile "${pargemslr_test_runtime_dir}/parallel_lapfile_real"
+      -fromfile "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs")
   endif()
 endif()
