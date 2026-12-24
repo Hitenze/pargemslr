@@ -20,6 +20,9 @@ a comment. [`TESTS/parallel/inputs`](../ParGeMSLR/TESTS/parallel/inputs) is the 
 [`TESTS/sequential/inputs`](../ParGeMSLR/TESTS/sequential/inputs) has the same options in another
 order, without those that need more than one rank.
 
+The last line, `ilu_supernodal`, is optional. In a file from version 1.0 a note in its place is
+ignored.
+
 ## Where to start
 
 Start from [`TESTS/parallel/inputs`](../ParGeMSLR/TESTS/parallel/inputs): GeMSLR with a global

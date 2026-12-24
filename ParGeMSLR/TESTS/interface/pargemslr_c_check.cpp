@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -580,6 +581,33 @@ static void TestOptions(MPI_Comm comm, const char *inputs_parallel, const char *
          "invalid file changes nothing", comm);
    MPI_Barrier(comm);
    if(myid == 0) { remove(badfile); }
+
+   /* files without the optional last line can have notes there */
+   for(const char *inputs : {inputs_parallel, inputs_hypre})
+   {
+      const char *file = "pargemslr_c_check_note_inputs";
+      for(const char *last : {"tuned in 2023\n", "ATUO"})
+      {
+         const bool note = last[0] == 't';
+         if(!inputs) { continue; }
+         if(myid == 0)
+         {
+            std::ifstream in(inputs);
+            std::vector<std::string> lines;
+            for(std::string line ; std::getline(in, line) ; ) { lines.push_back(line); }
+            std::ofstream out(file);
+            for(size_t i = 0 ; i + 1 < lines.size() ; i ++) { out << lines[i] << "\n"; }
+            out << last;
+            if(!note) { out << "  " << lines.size() << ". ilu_supernodal"; }
+         }
+         MPI_Barrier(comm);
+         PargemslrSolverSetOption(solver, "ilu_supernodal", "NEVER");
+         Check(PargemslrSolverSetOptionsFromFile(solver, file) == (note ? PARGEMSLR_C_SUCCESS : PARGEMSLR_C_ERR_FILE), "last line of the inputs", comm);
+         Check(!PargemslrSolverGetOption(solver, "ilu_supernodal", value, sizeof(value)) && !strcmp(value, "NEVER"), "note keeps the option", comm);
+         MPI_Barrier(comm);
+         if(myid == 0) { remove(file); }
+      }
+   }
    PargemslrSolverDestroy(&solver);
 }
 

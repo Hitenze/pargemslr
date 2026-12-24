@@ -1054,6 +1054,11 @@ int PargemslrSolverSetOptionsFromFile(PargemslrSolver solver, const char *filena
             }
             if(!ParseOption(*option, word, params))
             {
+               if(i+1 == nlines && lines[i].find(label) == std::string::npos)
+               {
+                  /* the last line is optional, this is a note at the end of an older file */
+                  break;
+               }
                return solver->Error(PARGEMSLR_C_ERR_FILE, "%s line %d: invalid value %s for option %s (%s)",
                                     filename, (int)i+1, word, option->name, option->range);
             }

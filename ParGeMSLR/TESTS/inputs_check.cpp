@@ -13,7 +13,7 @@ using namespace pargemslr;
 
 int read_inputs_from_file(const char *filename, double *params);
 
-static int CheckLine(const char *filename, const std::string &name, double option, double droptol, double ratio, double fallback)
+static int CheckLine(const char *filename, const std::string &name, double option, double droptol, double ratio, double fallback, int expected_err = PARGEMSLR_SUCCESS)
 {
    double params[PARGEMSLR_IO_SIZE];
    PargemslrSetDefaultParameterArray(params);
@@ -24,7 +24,7 @@ static int CheckLine(const char *filename, const std::string &name, double optio
       {PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_GLOBAL, PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_LOCAL},
       {PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_GLOBAL, PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_LOCAL},
       {PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_GLOBAL, PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_LOCAL}};
-   bool ok = err == PARGEMSLR_SUCCESS;
+   bool ok = err == expected_err;
    for(int i = 0 ; i < 4 ; i ++)
    {
       ok = ok && params[slots[i][0]] == expected[i] && params[slots[i][1]] == expected[i];
@@ -34,6 +34,23 @@ static int CheckLine(const char *filename, const std::string &name, double optio
       fprintf(stderr, "FAILED: %s\n", name.c_str());
    }
    return ok ? 0 : 1;
+}
+
+/* the file with another last line */
+static int WriteCopy(const std::string &name, const std::vector<std::string> &lines, const std::string &last)
+{
+   FILE *file = fopen(name.c_str(), "w");
+   if(!file)
+   {
+      return 1;
+   }
+   for(size_t j = 0 ; j + 1 < lines.size() ; j ++)
+   {
+      fputs(lines[j].c_str(), file);
+   }
+   fputs(last.c_str(), file);
+   fclose(file);
+   return 0;
 }
 
 int main(int argc, char **argv)
@@ -64,25 +81,19 @@ int main(int argc, char **argv)
       const struct { std::string line; double values[4]; } cases[] = {
          {"AUTO" + label, {a, -1, -1, -1}}, {"AUTO 1e-5" + label, {a, 1e-5, -1, -1}},
          {"AUTO 1e-5 0.5" + label, {a, 1e-5, 0.5, -1}}, {" AUTO\t1e-5 0.5 1" + label, {a, 1e-5, 0.5, 1}},
-         {"NEVER -1 -1 0" + label, {n, -1, -1, 0}}, {"NEVER 1e-5 0.5 1\n", {n, 1e-5, 0.5, 1}}, {"NEVER", {n, -1, -1, -1}}};
+         {"NEVER -1 -1 0" + label, {n, -1, -1, 0}}, {"NEVER 1e-5 0.5 1\n", {n, 1e-5, 0.5, 1}}, {"NEVER", {n, -1, -1, -1}},
+         {"", {-1, -1, -1, -1}}, {"\n", {-1, -1, -1, -1}}, {"tuned for the 2023 runs\n0.5 AUTO\n", {-1, -1, -1, -1}},
+         {"# 1e-3 was too slow", {-1, -1, -1, -1}}};
       const std::string copy = std::string(argv[0]) + ".inputs";
       for(size_t i = 0 ; i < sizeof(cases)/sizeof(cases[0]) ; i ++)
       {
-         file = fopen(copy.c_str(), "w");
-         if(!file)
-         {
-            failed ++;
-            break;
-         }
-         for(size_t j = 0 ; j + 1 < lines.size() ; j ++)
-         {
-            fputs(lines[j].c_str(), file);
-         }
-         fputs(cases[i].line.c_str(), file);
-         fclose(file);
+         failed += WriteCopy(copy, lines, cases[i].line);
          const double *v = cases[i].values;
          failed += CheckLine(copy.c_str(), cases[i].line, v[0], v[1], v[2], v[3]);
       }
+      /* a wrong word in the option line is an error */
+      failed += WriteCopy(copy, lines, "ATUO 1e-5" + label);
+      failed += CheckLine(copy.c_str(), "ATUO 1e-5" + label, -1, -1, -1, -1, PARGEMSLR_ERROR_IO_ERROR);
       remove(copy.c_str());
    }
    printf("%s\n", failed ? "inputs checks failed" : "inputs checks passed");

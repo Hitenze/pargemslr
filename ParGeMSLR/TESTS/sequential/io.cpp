@@ -369,9 +369,18 @@ static int read_supernodal_option_line(const char *line, int linenum, double *pa
    {
       option = -1;
    }
-   else
+   else if(strstr(line, label))
    {
       return PARGEMSLR_ERROR_IO_ERROR;
+   }
+   else
+   {
+      /* a note at the end of an older file */
+      if(parallel_log::_grank == 0)
+      {
+         PARGEMSLR_PRINT("Line %d of the inputs is not an option, ignored.\n", linenum);
+      }
+      return PARGEMSLR_SUCCESS;
    }
    params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_GLOBAL] = option;
    params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_LOCAL] = option;
