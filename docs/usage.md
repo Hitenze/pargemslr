@@ -199,6 +199,8 @@ error 0, 5 iterations, relative residual 8.05e-09
 - Call `SetWithParameterArray` before the setters of single options, because it sets every option.
 - The setters also work without the parameter array. The other options then have the defaults of the
   array.
+- Set the options before the setup. To change them later, first call `Clear`, or `SetMatrix` with another
+  matrix. Without that they stay as they are and an error is returned.
 - The defaults of the array are not the values of the `inputs` file. [Options](options.md#list-of-options)
   has both, and the table below has the entries to set first.
 - `PargemslrInit` calls `MPI_Init`. In a program that has already done so, use

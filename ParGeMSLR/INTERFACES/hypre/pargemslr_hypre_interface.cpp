@@ -396,8 +396,7 @@ hypre_PargemslrParallelGEMSLRSSetParams(HYPRE_PARGEMSLR_PARALLEL_GEMSLR_S *parge
                                     double *params)
 {
    precond_gemslr_csr_par_float *gemslr = (precond_gemslr_csr_par_float*) pargemslr_data;
-   gemslr->SetWithParameterArray(params);
-   return 0;
+   return gemslr->SetWithParameterArray(params);
 }
 
 int
@@ -405,8 +404,7 @@ hypre_PargemslrParallelGEMSLRDSetParams(HYPRE_PARGEMSLR_PARALLEL_GEMSLR_D *parge
                                     double *params)
 {
    precond_gemslr_csr_par_double *gemslr = (precond_gemslr_csr_par_double*) pargemslr_data;
-   gemslr->SetWithParameterArray(params);
-   return 0;
+   return gemslr->SetWithParameterArray(params);
 }
 
 /* parse the optional supernodal ILU line: "<AUTO|NEVER|ALWAYS|DEFAULT> [switch_droptol] [fill_ratio] [fallback]",
