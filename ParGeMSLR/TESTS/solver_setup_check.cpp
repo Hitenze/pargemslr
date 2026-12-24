@@ -163,6 +163,31 @@ static void CheckScaledRhs(parallel_log &parlog, const std::vector<double> &scal
    }
 }
 
+/* a right-hand side with Inf, or with a norm that overflows, is not reported as solved */
+template <typename T>
+static void CheckOverflowRhs(parallel_log &parlog, double large)
+{
+   typedef ParallelCsrMatrixClass<T>  TMatrix;
+   typedef ParallelVectorClass<T>     TVector;
+   TMatrix A;
+   A.Laplacian(6, 6, 6, 1, 1, parallel_log::_gsize, 0.1, 0.2, 0.3, 0.05, parlog);
+   const int n = A.GetNumRowsLocal();
+   for(double value : {large, (double)INFINITY})
+   {
+      TVector x, b;
+      x.Setup(n, true, parlog);
+      b.Setup(n, true, parlog);
+      b.Fill(T(1.0));
+      if(parallel_log::_grank == 0) b[0] = T(value);
+      FlexGmresClass<TMatrix, TVector, T> solver;
+      solver.SetPrintOption(-1);
+      solver.SetMatrix(A);
+      solver.Setup(x, b);
+      solver.Solve(x, b);
+      Check(!(solver.GetFinalRelativeResidual() <= 1e-06), "right-hand side that overflows");
+   }
+}
+
 /* a new preconditioner is set up, and the solver returns its error */
 static void CheckNewPreconditioner(parallel_log &parlog)
 {
@@ -190,6 +215,7 @@ static void CheckNewPreconditioner(parallel_log &parlog)
 #ifndef PARGEMSLR_DEBUG
    solver.SetPreconditioner(no_matrix);
    Check(solver.Setup(p.x, p.b) == PARGEMSLR_ERROR_INVALED_PARAM, "the solver returns the error of the preconditioner");
+   Check(solver.Solve(p.x, p.b) != PARGEMSLR_SUCCESS, "no solve after a setup that failed");
 #endif
 }
 
@@ -301,6 +327,8 @@ int main(int argc, char **argv)
       CheckLowRankA(parlog);
       CheckScaledRhs<double>(parlog, {1.0, 1e-10, 1e-18, 1e-100, 1e+20, 0.0});
       CheckScaledRhs<float>(parlog, {1.0, 1e-05, 1e-10, 1e+10, 0.0});
+      CheckOverflowRhs<double>(parlog, 1e+200);
+      CheckOverflowRhs<float>(parlog, 1e+30);
       CheckNewPreconditioner(parlog);
 #ifndef PARGEMSLR_DEBUG
       CheckSetupErrors(parlog);

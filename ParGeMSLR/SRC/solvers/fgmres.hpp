@@ -6,6 +6,7 @@
  * @brief The header of the Flex GMRES solve.
  */
 
+#include <cmath>
 #include "../utils/memory.hpp"
 #include "../utils/parallel.hpp"
 #include "../utils/utils.hpp"
@@ -238,6 +239,8 @@ namespace pargemslr
             return PARGEMSLR_SUCCESS;
          }
          
+         this->_ready = false;
+         
          /* for gmres we only need to setup the preconditioner */
          if(this->_preconditioner)
          {
@@ -345,7 +348,7 @@ namespace pargemslr
          v.Norm2(normr);
          
          /* the solution is direct */
-         if (normr <= EPSILON * normb)
+         if (std::isfinite(normb) && normr <= EPSILON * normb)
          {
             this->_rel_res = 0.0;
             this->_iter = 0;
