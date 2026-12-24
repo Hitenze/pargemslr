@@ -87,7 +87,7 @@ static void CheckAll(const char *type, double large, parallel_log &parlog)
 
    for(int n : {1, 2, 3, 12, 40, 101})
    {
-      for(int block : {1, 10, n, -n})
+      for(int block : {1, 10, (n + np - 1) / np, n, -n})
       {
          const bool overflow = block < 0;
          Tridiagonal<T> t(0, n, n, std::abs(block), overflow ? large : 1.0);
@@ -125,10 +125,14 @@ static void CheckAll(const char *type, double large, parallel_log &parlog)
                   SetOptions(precond, partition, ncomp, low_rank);
                   Check(Solve<LocalMatrix, LocalVector, T>(A, x, b, precond, overflow), type, "sequential", n, block, partition * 100 + ncomp * 10 + low_rank);
 
-                  ParallelGemslrClass<Matrix, Vector, T> pprecond;
-                  SetOptions(pprecond, partition, ncomp, low_rank);
-                  pprecond.SetGlobalPrecondOption(kGemslrGlobalPrecondGeMSLR);
-                  Check(Solve<Matrix, Vector, T>(pA, px, pb, pprecond, overflow), type, "parallel", n, block, partition * 100 + ncomp * 10 + low_rank);
+                  for(int option : {(int)kGemslrGlobalPrecondESMSLR, (int)kGemslrGlobalPrecondGeMSLR})
+                  {
+                     ParallelGemslrClass<Matrix, Vector, T> pprecond;
+                     SetOptions(pprecond, partition, ncomp, low_rank);
+                     pprecond.SetGlobalPrecondOption(option);
+                     Check(Solve<Matrix, Vector, T>(pA, px, pb, pprecond, overflow), type, option == kGemslrGlobalPrecondGeMSLR ? "GeMSLR" : "ESCHUR",
+                           n, block, partition * 100 + ncomp * 10 + low_rank);
+                  }
                }
             }
          }

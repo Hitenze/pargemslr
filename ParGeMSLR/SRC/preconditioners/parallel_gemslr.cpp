@@ -1777,6 +1777,22 @@ label_esmslr_local:
                   
                   return PARGEMSLR_RETURN_PARILU_NO_INTERIOR;
                }
+               else if(this->_levs_v[0]._C_mat.GetNumRowsGlobal() == 0)
+               {
+                  /* no interface, the block Jacobi with the B solver is the same */
+                  this->_levs_v[0].Clear();
+                  this->_levs_v[0]._pperm.Clear();
+                  
+                  this->_global_precond_option_effective = kGemslrGlobalPrecondBJ;
+                  this->_nlev_max = 1;
+                  this->_nlev_used = 1;
+                  map_v.Setup(n_local);
+                  map_v.Fill(myid);
+                  mapptr_v.Setup(2);
+                  mapptr_v[0] = 0;
+                  mapptr_v[1] = np;
+                  break;
+               }
                else
                {
                   
@@ -4095,7 +4111,8 @@ perm_gemslr_global:
       /* setup low-rank correctin of the last level if BJ ILUK or BJ ILUT is used for C */
       if((this->_gemslr_setups._level_setups._C_solve_option == kGemslrCSolveBJILUK ||
           this->_gemslr_setups._level_setups._C_solve_option == kGemslrCSolveBJILUT) &&
-          this->_gemslr_setups._level_setups._C_lr_pslr)
+          this->_gemslr_setups._level_setups._C_lr_pslr &&
+          this->_global_precond_option_effective != kGemslrGlobalPrecondBJ)
       {
          /* In this case, setup low-rank correction for the last level */
          level = this->_nlev_used - 1;
