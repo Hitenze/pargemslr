@@ -1282,11 +1282,11 @@ namespace pargemslr
    /**                                                                                                                                                                                                                                                                   
     * @brief   This function find the next root for the RCM ordering of graph G
     * @details This function find the next root for the RCM ordering of graph G. \n
-    *          It serachs for the lowest degree node in the next connect component.
+    *          It serachs for the lowest degree node in the connect component of the given node.
     * 
     * @param [in]       G        The target graph in CSR format.  
     * @param [in]       marker   Helper array of length equals to the size of G.  
-    * @param [out]      root     The node number of the root node.      
+    * @param [in,out]   root     An unvisited node on entry, the root node on return.
     * @return           Return error message.
     */
    template <typename T>

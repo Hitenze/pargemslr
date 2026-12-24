@@ -313,8 +313,14 @@ namespace pargemslr
       marker.Setup(nA);
       marker.Fill(-1);
       current_num = 0;
+      int first = 0; /* the nodes before this one are numbered */
       while( current_num < nA )
       {
+         while(marker[first] >= 0)
+         {
+            first ++;
+         }
+         nodei = first;
          //find unvised node with minimum degree
          CsrMatrixRcmRootHost(G, marker, nodei);
          //find pseudo-peripheral node
@@ -342,17 +348,9 @@ namespace pargemslr
 
       n           = G.GetNumRowsLocal();
       min_degree  = n + 1;
-      root        = 0;
 
-      for(i = 0 ; i < n ; i ++)
-      {
-         if(marker[i] < 0)
-         {
-            /* find the connect component starting from here */
-            CsrMatrixRcmBfsHost(G, i, marker, level);
-            break;
-         }
-      }
+      /* the connected component of the given node */
+      CsrMatrixRcmBfsHost(G, root, marker, level);
 
       int *G_i = G.GetI();
 

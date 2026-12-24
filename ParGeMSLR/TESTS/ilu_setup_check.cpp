@@ -2,6 +2,7 @@
 #include "pargemslr.hpp"
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 using namespace pargemslr;
 
@@ -128,6 +129,42 @@ static void CheckSetupError()
 }
 #endif
 
+/* the time of RCM must not grow with the square of the number of components */
+static void CheckRcmComponents()
+{
+   const int n = 400000;
+   matrix_csr_double A;
+   A.Setup(n, n, 2 * n);
+   int nnz = 0;
+   A.GetI()[0] = 0;
+   for(int i = 0; i < n; i++)
+   {
+      /* pairs and single nodes */
+      A.GetJ()[nnz] = i;
+      A.GetData()[nnz++] = 2.0;
+      if(i % 3 < 2)
+      {
+         A.GetJ()[nnz] = i % 3 == 0 ? (i + 1 < n ? i + 1 : i - 1) : i - 1;
+         A.GetData()[nnz++] = 1.0;
+      }
+      A.GetI()[i + 1] = nnz;
+   }
+   A.SetNumNonzeros();
+   vector_int perm;
+   CsrMatrixRcmHost(A, perm);
+   std::vector<bool> found(n, false);
+   int num = 0;
+   for(int i = 0; i < perm.GetLengthLocal(); i++)
+   {
+      if(perm[i] >= 0 && perm[i] < n && !found[perm[i]])
+      {
+         found[perm[i]] = true;
+         num++;
+      }
+   }
+   Check(perm.GetLengthLocal() == n && num == n, "RCM of many components");
+}
+
 int main(int argc, char **argv)
 {
    PargemslrInit(&argc, &argv);
@@ -136,6 +173,7 @@ int main(int argc, char **argv)
    CheckMemoryGrowth<float>();
    CheckMemoryGrowth<double>();
    CheckMemoryGrowth<complexd>();
+   CheckRcmComponents();
 #ifndef PARGEMSLR_DEBUG
    CheckSetupError();
 #endif
