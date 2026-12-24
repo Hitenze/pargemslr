@@ -237,6 +237,8 @@ namespace pargemslr
       this->_z_temp = precond._z_temp;
 #endif
       this->_droptol = precond._droptol;
+      this->_droptol_ef = precond._droptol_ef;
+      this->_droptol_s = precond._droptol_s;
       this->_fill_level = precond._fill_level;
       this->_max_row_nnz = precond._max_row_nnz;
       this->_max_row_nnz_s = precond._max_row_nnz_s;
@@ -340,6 +342,10 @@ namespace pargemslr
 #endif
       this->_droptol = precond._droptol;
       precond._droptol = 1e-02;
+      this->_droptol_ef = precond._droptol_ef;
+      precond._droptol_ef = 1e-02;
+      this->_droptol_s = precond._droptol_s;
+      precond._droptol_s = 1e-03;
       this->_fill_level = precond._fill_level;
       precond._fill_level = 1;
       this->_max_row_nnz = precond._max_row_nnz;
@@ -429,6 +435,8 @@ namespace pargemslr
       this->_z_temp = precond._z_temp;
 #endif
       this->_droptol = precond._droptol;
+      this->_droptol_ef = precond._droptol_ef;
+      this->_droptol_s = precond._droptol_s;
       this->_fill_level = precond._fill_level;
       this->_max_row_nnz = precond._max_row_nnz;
       this->_max_row_nnz_s = precond._max_row_nnz_s;
@@ -527,6 +535,10 @@ namespace pargemslr
 #endif
       this->_droptol = precond._droptol;
       precond._droptol = 1e-02;
+      this->_droptol_ef = precond._droptol_ef;
+      precond._droptol_ef = 1e-02;
+      this->_droptol_s = precond._droptol_s;
+      precond._droptol_s = 1e-03;
       this->_fill_level = precond._fill_level;
       precond._fill_level = 1;
       this->_max_row_nnz = precond._max_row_nnz;

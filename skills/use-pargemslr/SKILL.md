@@ -68,8 +68,8 @@ complex matrices. To keep the repository clean, copy `inputs` and run from anoth
 ## Common mistakes
 
 - **C++ without the parameter array.** Call `PargemslrSetDefaultParameterArray` and
-  `SetWithParameterArray` before single setters. The setters alone leave some options without a
-  value.
+  `SetWithParameterArray` before single setters. The setters alone also work, but the other options then
+  have the defaults of the classes, not those of `docs/options.md`.
 - **C++ with other defaults.** The parameter array does not start with the values of `inputs`. When you
   move tuned options to C++, set all of them. `docs/usage.md` has a table of the main ones.
 - **No GeMSLR in an interface.** The interfaces start with block Jacobi. Set `global_precond` to

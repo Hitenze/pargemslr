@@ -195,8 +195,10 @@ error 0, 5 iterations, relative residual 8.05e-09
 ```
 
 - `float`, `double`, `complexs` and `complexd` matrices are supported.
-- Call `SetWithParameterArray` before the setters of single options. The parameter array gives
-  every option a value.
+- Call `SetWithParameterArray` before the setters of single options, because it sets every option.
+- The setters also work without the parameter array. The other options then have the defaults of the
+  classes, and some of these are not the defaults of the array. For example, `ParallelGemslrClass`
+  starts with GeMSLR and rank 50.
 - The defaults of the array are not the values of the `inputs` file. [Options](options.md#list-of-options)
   has both, and the table below has the entries to set first.
 - `PargemslrInit` calls `MPI_Init`. In a program that has already done so, use

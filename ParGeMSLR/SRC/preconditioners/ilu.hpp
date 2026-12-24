@@ -419,7 +419,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _droptol_ef;
+                                 float>::type _droptol_ef = 1e-02;
       
       /**
        * @brief   Set the drop tols for PartialILUT in the S part.
@@ -427,7 +427,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _droptol_s;
+                                 float>::type _droptol_s = 1e-03;
       
       /**
        * @brief   Set the max fill allowed for each row/col of L and U.

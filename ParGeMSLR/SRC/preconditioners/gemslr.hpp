@@ -638,7 +638,7 @@ namespace pargemslr
        * @brief   Set the Arnoldi iteration option for building the low-rank correction on A.
        * @details Set the Arnoldi iteration option for building the low-rank correction on A.
        */
-      int                                    _lr_optionA_setup;
+      int                                    _lr_optionA_setup = kGemslrLowrankNoRestart;
       
       /** 
        * @brief   Set to true to use random initial guess, otherwise use the unit vector.
@@ -668,7 +668,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_rank_factorA_setup;
+                                 float>::type _lr_rank_factorA_setup = 0.0;
       
       /** 
        * @brief   Set the target number of low-rank terms we keep on the top level.
@@ -686,7 +686,7 @@ namespace pargemslr
        * @brief   Set the target number of low-rank terms we keep for the A.
        * @details Set the target number of low-rank terms we keep for the A.
        */
-      int                                    _lr_rankA_setup;
+      int                                    _lr_rankA_setup = 0;
       
       /** 
        * @brief   Set the maximum steps of the Arnoldi iteration on the top level.
@@ -710,7 +710,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_arnoldi_factorA_setup;
+                                 float>::type _lr_arnoldi_factorA_setup = 0.0;
       
       /** 
        * @brief   Set the maximum number of restart if thick-restart Arnoldi is used on the top level.
@@ -728,7 +728,7 @@ namespace pargemslr
        * @brief   Set the maximum number of restart if thick-restart Arnoldi is used on A.
        * @details Set the maximum number of restart if thick-restart Arnoldi is used on A.
        */
-      int                                    _lr_maxitsA_setup;
+      int                                    _lr_maxitsA_setup = 0;
       
       /**
        * @brief   The block size of the low-rank setup, 1 for the single-vector versions.
@@ -742,7 +742,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_tr_factor_setup;
+                                 float>::type _lr_tr_factor_setup = 0.25;
       
       /** 
        * @brief   The tolorance for eigenvalues on the top level. Eigenvalues with Schur vector smaller than it will be kept.
@@ -769,7 +769,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_tol_eigA_setup;
+                                 float>::type _lr_tol_eigA_setup = 0.0;
       
       /** 
        * @brief   Choose the B solve option on the first several levels.
@@ -891,7 +891,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _EF_ilu_tol_setup;
+                                 float>::type _EF_ilu_tol_setup = 1e-02;
       
       /** 
        * @brief   The global MaxFil for ILUT.
@@ -903,7 +903,7 @@ namespace pargemslr
        * @brief   The global MaxFil for ILUT on the last level.
        * @details The global MaxFil for ILUT on the last level.
        */
-      int                                    _C_ilu_max_row_nnz_setup;
+      int                                    _C_ilu_max_row_nnz_setup = 200;
       
       /** 
        * @brief   The global MaxFil for ILUT on the S part.
@@ -1011,7 +1011,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_tr_factor_B_setup;
+                                 float>::type _lr_tr_factor_B_setup = 0.25;
       
       /** 
        * @brief   The tolorance for eigenvalues on the top level. Eigenvalues with Schur vector smaller than it will be kept.
@@ -1503,7 +1503,7 @@ namespace pargemslr
        * @brief   The GEMSLR B smoothing options.
        * @details The GEMSLR B smoothing options.
        */
-      int                  _smoothing_option_setup;
+      int                  _smoothing_option_setup = kGemslrSmoothingBilu;
       
       /** 
        * @brief   The diagonal shift for the modified ILU.
