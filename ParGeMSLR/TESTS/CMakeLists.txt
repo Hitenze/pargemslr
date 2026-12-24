@@ -42,8 +42,12 @@ pargemslr_add_test_executable(driver_gen_gemslrz_par parallel
 
 pargemslr_add_test_executable(parallel_vector_setup_check parallel
   parallel_vector_setup_check.cpp)
+pargemslr_add_test_executable(vector_norm_check parallel
+  vector_norm_check.cpp)
 pargemslr_add_test_executable(parallel_matrix_ops_check parallel
   parallel_matrix_ops_check.cpp)
+pargemslr_add_test_executable(column_matching_check parallel
+  column_matching_check.cpp)
 pargemslr_add_test_executable(ilu_multi_rhs_check parallel
   ilu_multi_rhs_check.cpp)
 pargemslr_add_test_executable(parallel_gemslr_block_check parallel
@@ -54,6 +58,12 @@ pargemslr_add_test_executable(ilu_solve_state_check parallel
   ilu_solve_state_check.cpp)
 pargemslr_add_test_executable(duplicate_entries_check parallel
   duplicate_entries_check.cpp)
+pargemslr_add_test_executable(distributed_csr_check parallel
+  distributed_csr_check.cpp)
+pargemslr_add_test_executable(parallel_mm_reader_check parallel
+  parallel_mm_reader_check.cpp)
+pargemslr_add_test_executable(partial_ilut_check parallel
+  partial_ilut_check.cpp)
 
 pargemslr_add_test_executable(inputs_seq_check sequential
   inputs_check.cpp
@@ -151,13 +161,22 @@ if(BUILD_TESTING)
   endfunction()
 
   pargemslr_add_mpi_test(parallel_vector_setup 2 parallel_vector_setup_check)
+  pargemslr_add_mpi_test(vector_norm_r1 1 vector_norm_check)
+  pargemslr_add_mpi_test(vector_norm_r3 3 vector_norm_check)
   pargemslr_add_mpi_test(parallel_matrix_ops 2 parallel_matrix_ops_check)
+  pargemslr_add_mpi_test(column_matching_r1 1 column_matching_check)
+  pargemslr_add_mpi_test(column_matching_r4 4 column_matching_check)
   pargemslr_add_mpi_test(ilu_multi_rhs 1 ilu_multi_rhs_check)
   pargemslr_add_mpi_test(parallel_gemslr_block_r1 1 parallel_gemslr_block_check)
   pargemslr_add_mpi_test(parallel_gemslr_block_r4 4 parallel_gemslr_block_check)
   pargemslr_add_mpi_test(parallel_gemslr_setup 2 parallel_gemslr_setup_check)
   pargemslr_add_mpi_test(ilu_solve_state 1 ilu_solve_state_check)
   pargemslr_add_mpi_test(duplicate_entries 1 duplicate_entries_check)
+  pargemslr_add_mpi_test(distributed_csr_r1 1 distributed_csr_check)
+  pargemslr_add_mpi_test(distributed_csr_r4 4 distributed_csr_check)
+  pargemslr_add_mpi_test(parallel_mm_reader_r1 1 parallel_mm_reader_check)
+  pargemslr_add_mpi_test(parallel_mm_reader_r4 4 parallel_mm_reader_check)
+  pargemslr_add_mpi_test(partial_ilut 1 partial_ilut_check)
 
   pargemslr_add_mpi_test(inputs_seq 1 inputs_seq_check
     "${CMAKE_CURRENT_SOURCE_DIR}/sequential/inputs"

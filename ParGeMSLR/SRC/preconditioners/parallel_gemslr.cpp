@@ -1112,6 +1112,7 @@ namespace pargemslr
       this->_global_precond_option = precond._global_precond_option;
       this->_global_precond_option_effective = precond._global_precond_option_effective;
       this->_global_partition_setup_requested = precond._global_partition_setup_requested;
+      this->_matching = precond._matching;
       
       this->_inner_iters_matrix = precond._inner_iters_matrix;
       this->_inner_iters_precond = precond._inner_iters_precond;
@@ -1157,6 +1158,7 @@ namespace pargemslr
       this->_global_precond_option = precond._global_precond_option;precond._global_precond_option = kGemslrGlobalPrecondGeMSLR;
       this->_global_precond_option_effective = precond._global_precond_option_effective;precond._global_precond_option_effective = kGemslrGlobalPrecondGeMSLR;
       this->_global_partition_setup_requested = precond._global_partition_setup_requested;precond._global_partition_setup_requested = false;
+      this->_matching = std::move(precond._matching);
       
       this->_inner_iters_matrix = std::move(precond._inner_iters_matrix);
       this->_inner_iters_precond = std::move(precond._inner_iters_precond);
@@ -1201,6 +1203,7 @@ namespace pargemslr
       this->_global_precond_option = precond._global_precond_option;
       this->_global_precond_option_effective = precond._global_precond_option_effective;
       this->_global_partition_setup_requested = precond._global_partition_setup_requested;
+      this->_matching = precond._matching;
       
       this->_inner_iters_matrix = precond._inner_iters_matrix;
       this->_inner_iters_precond = precond._inner_iters_precond;
@@ -1249,6 +1252,7 @@ namespace pargemslr
       this->_global_precond_option = precond._global_precond_option;precond._global_precond_option = kGemslrGlobalPrecondGeMSLR;
       this->_global_precond_option_effective = precond._global_precond_option_effective;precond._global_precond_option_effective = kGemslrGlobalPrecondGeMSLR;
       this->_global_partition_setup_requested = precond._global_partition_setup_requested;precond._global_partition_setup_requested = false;
+      this->_matching = std::move(precond._matching);
       
       this->_inner_iters_matrix = std::move(precond._inner_iters_matrix);
       this->_inner_iters_precond = std::move(precond._inner_iters_precond);
@@ -1304,6 +1308,7 @@ namespace pargemslr
       this->_global_precond_option = kGemslrGlobalPrecondGeMSLR;
       this->_global_precond_option_effective = kGemslrGlobalPrecondGeMSLR;
       this->_global_partition_setup_requested = false;
+      this->_matching.Clear();
       
       this->_inner_iters_matrix.Clear();
       this->_inner_iters_precond.Clear();
@@ -1671,6 +1676,14 @@ namespace pargemslr
          PARGEMSLR_WARNING("The setup phase of Parallel GeMSLR is host only, moving matrix to the host.");
          this->_matrix->MoveData(kMemoryHost);
       }
+      
+      /* with the column matching, the preconditioner is built for the permuted matrix */
+      err = this->_matching.Setup(*this->_matrix, this->_print_option);
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         return err;
+      }
+      typename ParallelMatchingClass<MatrixType, VectorType, DataType>::GuardClass guard(this->_matching, this->_matrix);
       
       /* we might use differnt function calls during the setup phase and the solve phase */
       this->_gemslr_setups._solve_phase_setup = kGemslrPhaseSetup;
@@ -5591,6 +5604,13 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::Solve( VectorType &x, VectorType &rhs)
    {
+      if(this->_matching.NeedsTransform())
+      {
+         typename ParallelMatchingClass<MatrixType, VectorType, DataType>::GuardClass guard(this->_matching, this->_matrix);
+         int err = this->Solve( this->_matching.GetSolution(), this->_matching.BeginSolve(rhs));
+         return err == PARGEMSLR_SUCCESS ? this->_matching.EndSolve(x) : err;
+      }
+      
       /* Wrapper */
       if(this->_lev_A[0]._lrc > 0)
       {

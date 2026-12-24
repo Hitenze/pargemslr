@@ -210,6 +210,13 @@ namespace pargemslr
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 
+      if( !mm_is_general(matcode) && M != N )
+      {
+         printf("Symmetric but not square.\n");
+         fclose(f);
+         return PARGEMSLR_ERROR_IO_ERROR;
+      }
+
       if( mm_is_general(matcode) )
       {
          coo.Setup( M, N, nz);
@@ -241,9 +248,13 @@ namespace pargemslr
          coo.PushBack( I, J, val);
          if(I != J)
          {
-            if( mm_is_symmetric(matcode) )
+            if( mm_is_symmetric(matcode) || mm_is_hermitian(matcode) )
             {
                coo.PushBack( J, I, val);
+            }
+            else if( mm_is_skew(matcode) )
+            {
+               coo.PushBack( J, I, -val);
             }
          }
       }
@@ -295,6 +306,13 @@ namespace pargemslr
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 
+      if( !mm_is_general(matcode) && M != N )
+      {
+         printf("Symmetric but not square.\n");
+         fclose(f);
+         return PARGEMSLR_ERROR_IO_ERROR;
+      }
+
       if( mm_is_general(matcode) )
       {
          coo.Setup( M, N, nz);
@@ -329,9 +347,13 @@ namespace pargemslr
          coo.PushBack( I, J, val);
          if(I != J)
          {
-            if( mm_is_symmetric(matcode) )
+            if( mm_is_symmetric(matcode) || mm_is_hermitian(matcode) )
             {
                coo.PushBack( J, I, val);
+            }
+            else if( mm_is_skew(matcode) )
+            {
+               coo.PushBack( J, I, -val);
             }
          }
       }
@@ -382,6 +404,13 @@ namespace pargemslr
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 
+      if( !mm_is_general(matcode) && M != N )
+      {
+         printf("Symmetric but not square.\n");
+         fclose(f);
+         return PARGEMSLR_ERROR_IO_ERROR;
+      }
+
       if( mm_is_general(matcode) )
       {
          coo.Setup( M, N, nz);
@@ -425,7 +454,7 @@ namespace pargemslr
                }
                else if( mm_is_skew(matcode) )
                {
-                  coo.PushBack( J, I, complexs(-valr, vali));
+                  coo.PushBack( J, I, complexs(-valr, -vali));
                }
             }
          }
@@ -513,6 +542,13 @@ namespace pargemslr
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 
+      if( !mm_is_general(matcode) && M != N )
+      {
+         printf("Symmetric but not square.\n");
+         fclose(f);
+         return PARGEMSLR_ERROR_IO_ERROR;
+      }
+
       if( mm_is_general(matcode) )
       {
          coo.Setup( M, N, nz);
@@ -556,7 +592,7 @@ namespace pargemslr
                }
                else if( mm_is_skew(matcode) )
                {
-                  coo.PushBack( J, I, complexd(-valr, vali));
+                  coo.PushBack( J, I, complexd(-valr, -vali));
                }
             }
          }

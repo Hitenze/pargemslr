@@ -44,6 +44,7 @@
 #include "../SRC/solvers/solver.hpp"
 #include "../SRC/solvers/fgmres.hpp"
 
+#include "../SRC/utils/column_matching.hpp"
 #include "../SRC/preconditioners/ilu.hpp"
 #include "../SRC/preconditioners/block_jacobi.hpp"
 #include "../SRC/preconditioners/gemslr.hpp"

@@ -907,6 +907,12 @@ int read_inputs(double *input, int argc, char **argv)
    {
       input[PARGEMSLR_IO_LR_BLOCK_SIZE] = iint;
    }
+   
+   /* column matching, see MatchingOptionEnum */
+   if( PargemslrReadInputArg("matching", 1, &iint, argc, argv) )
+   {
+      input[PARGEMSLR_IO_ADVANCED_MATCHING] = iint;
+   }
 
    /* supernodal ILU options, see IluSupernodalOptionEnum */
    char sword[256];

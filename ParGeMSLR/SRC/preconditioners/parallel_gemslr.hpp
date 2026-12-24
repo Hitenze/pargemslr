@@ -15,6 +15,7 @@
 #include "../matrices/csr_matrix.hpp"
 #include "../solvers/solver.hpp"
 #include "gemslr.hpp"
+#include "parallel_matching.hpp"
 
 #ifdef PARGEMSLR_CUDA
 #include "cusparse.h"
@@ -906,6 +907,11 @@ namespace pargemslr
        * @brief   User-requested global partition option before setup-time fallbacks.
        */
       bool                                _global_partition_setup_requested;
+      
+      /** 
+       * @brief   The column matching, see SetMatchingOption.
+       */
+      ParallelMatchingClass<MatrixType, VectorType, DataType> _matching;
 
       /**
        * @brief   Effective global preconditioner option after setup-time fallbacks.
@@ -1727,6 +1733,7 @@ namespace pargemslr
          this->_gemslr_setups._level_setups._lr_maxits2_setup                = params[PARGEMSLR_IO_LR_MAXITS2_GLOBAL];
          this->_gemslr_setups._level_setups._lr_maxitsA_setup                = params[PARGEMSLR_IO_LR_MAXITSA];
          this->_gemslr_setups._level_setups._lr_block_size_setup             = PargemslrMax((int)params[PARGEMSLR_IO_LR_BLOCK_SIZE], 1);
+         this->_matching.SetOption(params[PARGEMSLR_IO_ADVANCED_MATCHING]);
          this->_gemslr_setups._level_setups._lr_tol_eig1_setup               = params[PARGEMSLR_IO_LR_TOL_EIG1_GLOBAL];
          this->_gemslr_setups._level_setups._lr_tol_eig2_setup               = params[PARGEMSLR_IO_LR_TOL_EIG2_GLOBAL];
          this->_gemslr_setups._level_setups._lr_tol_eigA_setup               = params[PARGEMSLR_IO_LR_TOL_EIGA];
@@ -2464,6 +2471,25 @@ namespace pargemslr
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
          PARGEMSLR_FIRM_CHKERR(option < 0);
          this->_gemslr_setups._level_setups._lr_maxitsA_setup = option;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /** 
+       * @brief   Set the column matching option, off by default.
+       * @details The preconditioner, whatever its type, is then built for the matrix with permuted (and scaled)
+       *          columns, for matrices with zero or small diagonal entries. Rank 0 computes the matching of the whole matrix.
+       * @param   [in]   option The new option, see MatchingOptionEnum.
+       * @return     Return error message.
+       */
+      int         SetMatchingOption(int option)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
+         if(option < kMatchingNo || option > kMatchingScale)
+         {
+            PARGEMSLR_ERROR("Invalid column matching option.");
+            return PARGEMSLR_ERROR_INVALED_OPTION;
+         }
+         this->_matching.SetOption(option);
          return PARGEMSLR_SUCCESS;
       }
       

@@ -3715,6 +3715,7 @@ namespace pargemslr
          {
             /* Everything is in U */
             u_end[ii] = ctrU;
+            ctrUB = ctrU;
          }
       }/* end of ii loop from 0 to nLU-1 */
 
@@ -3742,8 +3743,11 @@ namespace pargemslr
          itols = this->_droptol_s * inorm;
          itolef = this->_droptol_ef * inorm;
 
-         /* reset displacement */
+         /* reset displacement, the diagonal entry of S is always kept */
          lenhll = lenhlr = lenu = 0;
+         iL[nLU] = ii;
+         w[nLU] = 0.0;
+         iw[ii] = nLU;
          /* copy in data from A */
          for(j = k1 ; j < k2 ; j ++)
          {
@@ -3751,7 +3755,7 @@ namespace pargemslr
             col = rperm[A_j[j]];
             if(iw[col] != -1)
             {
-               /* repeated entry, add up */
+               /* the diagonal or a repeated entry, add up */
                w[iw[col]] += A_data[j];
             }
             else if(col < nLU)
@@ -3762,13 +3766,6 @@ namespace pargemslr
                iw[col] = lenhll++;
                /* add to heap, by col number */
                IluClass<MatrixType, VectorType, DataType>::MinHeapAdd_NNR<T, int>(iL,w,iw,lenhll);
-            }
-            else if(col == ii)
-            {
-               /* the diagonla entry of S */
-               iL[nLU] = col;
-               w[nLU] = A_data[j];
-               iw[col] = nLU;
             }
             else
             {
@@ -3832,13 +3829,6 @@ namespace pargemslr
                      iw[col] = lenhll++;
                      /* add to heap, by col number */
                      IluClass<MatrixType, VectorType, DataType>::MinHeapAdd_NNR<T, int>(iL,w,iw,lenhll);
-                  }
-                  else if(col == ii)
-                  {
-                     /* the diagonla entry of S */
-                     iL[nLU] = col;
-                     w[nLU] = A_data[j];
-                     iw[col] = nLU;
                   }
                   else
                   {
