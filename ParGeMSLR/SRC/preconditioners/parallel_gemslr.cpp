@@ -784,12 +784,13 @@ namespace pargemslr
    {
       this->_n                                  = 0;
       this->_solver_type                        = kSolverParGemslr;
+      this->_print_option                       = 1;
       this->_nlev_max                           = 0;
       this->_nlev_used                          = 0;
       this->_location                           = kMemoryHost;
       this->_gemslr_setups._global_partition_setup = false;
-      this->_global_precond_option              = kGemslrGlobalPrecondGeMSLR;
-      this->_global_precond_option_effective    = kGemslrGlobalPrecondGeMSLR;
+      this->_global_precond_option              = kGemslrGlobalPrecondBJ;
+      this->_global_precond_option_effective    = kGemslrGlobalPrecondBJ;
       this->_global_partition_setup_requested   = false;
    }
    template precond_gemslr_csr_par_float::ParallelGemslrClass();
@@ -885,8 +886,8 @@ namespace pargemslr
       this->_pperm = std::move(precond._pperm);
       this->_qperm = std::move(precond._qperm);
       
-      this->_global_precond_option = precond._global_precond_option;precond._global_precond_option = kGemslrGlobalPrecondGeMSLR;
-      this->_global_precond_option_effective = precond._global_precond_option_effective;precond._global_precond_option_effective = kGemslrGlobalPrecondGeMSLR;
+      this->_global_precond_option = precond._global_precond_option;precond._global_precond_option = kGemslrGlobalPrecondBJ;
+      this->_global_precond_option_effective = precond._global_precond_option_effective;precond._global_precond_option_effective = kGemslrGlobalPrecondBJ;
       this->_global_partition_setup_requested = precond._global_partition_setup_requested;precond._global_partition_setup_requested = false;
       this->_matching = std::move(precond._matching);
       
@@ -951,6 +952,7 @@ namespace pargemslr
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::Clear()
    {
       SolverClass<MatrixType, VectorType, DataType>::Clear();
+      this->_print_option = 1;
       
       int i;
       
@@ -977,8 +979,8 @@ namespace pargemslr
       
       this->_gemslr_setups.SetDefault();
       this->_gemslr_setups._global_partition_setup = false;
-      this->_global_precond_option = kGemslrGlobalPrecondGeMSLR;
-      this->_global_precond_option_effective = kGemslrGlobalPrecondGeMSLR;
+      this->_global_precond_option = kGemslrGlobalPrecondBJ;
+      this->_global_precond_option_effective = kGemslrGlobalPrecondBJ;
       this->_global_partition_setup_requested = false;
       this->_matching.Clear();
       

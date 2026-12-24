@@ -1,4 +1,4 @@
-/* options that are not set must have their default value: build the objects on memory with different contents */
+/* without SetWithParameterArray the options must have the defaults of the array: build the objects on memory with different contents */
 #include "pargemslr.hpp"
 #include <cstdio>
 #include <cstring>
@@ -63,24 +63,8 @@ static bool Same(const std::vector<double> &a, const std::vector<double> &b)
    return AllTrue(ok);
 }
 
-/* the options that the constructor of the preconditioner did not set */
-template <typename PrecondType>
-static void SetDefaults(PrecondType &precond, const double *params)
-{
-   precond.SetIluMaxRowNnzC((int)params[PARGEMSLR_IO_ILU_ROWNNZ_C_GLOBAL]);
-   precond.SetIluDropTolEF(params[PARGEMSLR_IO_ILU_DROPTOL_EF_GLOBAL]);
-}
-
-static void SetDefaultsA(Precond &precond, const double *params)
-{
-   precond.SetLowRankOptionA((int)params[PARGEMSLR_IO_LR_ARNOLDI_OPTIONA]);
-   precond.SetLowRankA((int)params[PARGEMSLR_IO_LR_RANK_A]);
-   precond.SetLowRankMaxNumberIterationsA((int)params[PARGEMSLR_IO_LR_MAXITSA]);
-   precond.SetLowRankThresholdA(params[PARGEMSLR_IO_LR_TOL_EIGA]);
-}
-
 static std::vector<double> SolveParallel(Matrix &A, parallel_log &parlog, int byte, int global_precond, int b_precond,
-                                         const double *params)
+                                         double *params)
 {
    int n = A.GetNumRowsLocal();
    Vector x, b;
@@ -91,18 +75,17 @@ static std::vector<double> SolveParallel(Matrix &A, parallel_log &parlog, int by
    pargemslr_global::_mersenne_twister_engine.seed(0);
    FilledClass<Precond> precond(byte);
    FilledClass<Solver>  solver(byte);
-   precond._object->SetMatrix(A);
-   precond._object->SetGlobalPrecondOption(global_precond);
-   precond._object->SetPreconditionerOptionB(b_precond);
-   precond._object->SetPrintOption(-1);
    if(params)
    {
-      SetDefaults(*precond._object, params);
-      SetDefaultsA(*precond._object, params);
+      precond._object->SetWithParameterArray(params);
+      solver._object->SetWithParameterArray(params);
    }
+   precond._object->SetMatrix(A);
+   if(global_precond >= 0) precond._object->SetGlobalPrecondOption(global_precond);
+   precond._object->SetPreconditionerOptionB(b_precond);
+   precond._object->SetPrintOption(-1);
    solver._object->SetMatrix(A);
    solver._object->SetPreconditioner(*precond._object);
-   solver._object->SetMaxNumberIterations(30);
    solver._object->SetPrintOption(-1);
    int err = solver._object->Setup(x, b);
    if(err == PARGEMSLR_SUCCESS) err = solver._object->Solve(x, b);
@@ -111,7 +94,7 @@ static std::vector<double> SolveParallel(Matrix &A, parallel_log &parlog, int by
    return result;
 }
 
-static std::vector<double> SolveSequential(LocalMatrix &A, int byte, int b_precond, const double *params)
+static std::vector<double> SolveSequential(LocalMatrix &A, int byte, int b_precond, double *params)
 {
    int n = A.GetNumRowsLocal();
    LocalVector x, b;
@@ -122,18 +105,39 @@ static std::vector<double> SolveSequential(LocalMatrix &A, int byte, int b_preco
    pargemslr_global::_mersenne_twister_engine.seed(0);
    FilledClass<LocalPrecond> precond(byte);
    FilledClass<LocalSolver>  solver(byte);
+   if(params)
+   {
+      precond._object->SetWithParameterArray(params);
+      solver._object->SetWithParameterArray(params);
+   }
    precond._object->SetMatrix(A);
    precond._object->SetPreconditionerOptionB(b_precond);
    precond._object->SetPrintOption(-1);
-   if(params) SetDefaults(*precond._object, params);
    solver._object->SetMatrix(A);
    solver._object->SetPreconditioner(*precond._object);
-   solver._object->SetMaxNumberIterations(30);
    solver._object->SetPrintOption(-1);
    int err = solver._object->Setup(x, b);
    if(err == PARGEMSLR_SUCCESS) err = solver._object->Solve(x, b);
    std::vector<double> result(x.GetData(), x.GetData() + n);
    result.push_back(err == PARGEMSLR_SUCCESS ? solver._object->GetNumberIterations() : NAN);
+   return result;
+}
+
+/* one step with the ILU alone */
+static std::vector<double> SolveIlu(LocalMatrix &A, int byte, double *params)
+{
+   int n = A.GetNumRowsLocal();
+   LocalVector x, b;
+   x.Setup(n, true);
+   b.Setup(n, true);
+   b.Fill(1.0);
+   FilledClass<LocalIlu> ilu(byte);
+   if(params) ilu._object->SetWithParameterArray(params);
+   ilu._object->SetMatrix(A);
+   int err = ilu._object->Setup(x, b);
+   if(err == PARGEMSLR_SUCCESS) err = ilu._object->Solve(x, b);
+   std::vector<double> result(x.GetData(), x.GetData() + n);
+   result.push_back(err == PARGEMSLR_SUCCESS ? ilu._object->GetNumNonzeros() : NAN);
    return result;
 }
 
@@ -179,7 +183,7 @@ int main(int argc, char **argv)
       LocalMatrix B;
       B.Laplacian(12, 12, 12, 0.1, 0.2, 0.3, 0.1);
 
-      for(int global_precond : {(int)kGemslrGlobalPrecondBJ, (int)kGemslrGlobalPrecondESMSLR, (int)kGemslrGlobalPrecondGeMSLR})
+      for(int global_precond : {-1, (int)kGemslrGlobalPrecondBJ, (int)kGemslrGlobalPrecondESMSLR, (int)kGemslrGlobalPrecondGeMSLR})
       {
          for(int b_precond : {(int)kGemslrBSolveILUT, (int)kGemslrBSolveILUK, (int)kGemslrBSolveGemslr})
          {
@@ -205,6 +209,15 @@ int main(int argc, char **argv)
                printf("FAIL sequential, B %d, memory %02x\n", b_precond, byte);
                nfail++;
             }
+         }
+      }
+
+      for(int byte : bytes)
+      {
+         if(!Same(SolveIlu(B, 0, params), SolveIlu(B, byte, NULL)))
+         {
+            printf("FAIL ILU, memory %02x\n", byte);
+            nfail++;
          }
       }
 

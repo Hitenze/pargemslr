@@ -92,10 +92,11 @@ namespace pargemslr
       FlexGmresClass() : SolverClass<MatrixType, VectorType, DataType>()
       {
          this->_solver_type = kSolverFgmres;
+         this->_print_option = 1;
          this->_location = kMemoryHost;
          this->_kdim = 50;
-         this->_maxits = 200;
-         this->_tol = 1e-08;
+         this->_maxits = 100;
+         this->_tol = 1e-06;
          this->_absolute_tol = false;
          this->_rel_res = 0.0;
          this->_iter = 0;
@@ -200,6 +201,7 @@ namespace pargemslr
       {
          /* call base clear function */
          SolverClass<MatrixType, VectorType, DataType>::Clear();
+         this->_print_option = 1;
          
          this->_location = kMemoryHost;
          

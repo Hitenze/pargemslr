@@ -176,8 +176,8 @@ namespace pargemslr
       this->_max_row_nnz = 100;
       this->_max_row_nnz_s = 200;
       this->_option = kIluOptionILUT;
-      this->_perm_option = kIluReorderingRcm;
-      this->_omp_option = kIluOpenMPLevelScheduling;
+      this->_perm_option = kIluReorderingAmd;
+      this->_omp_option = kIluOpenMPNo;
       this->_poly_order = 3;
       this->_row_perm_vec.Clear();
       this->_col_perm_vec.Clear();

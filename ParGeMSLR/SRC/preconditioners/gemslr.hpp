@@ -638,6 +638,7 @@ namespace pargemslr
    struct GemslrLevelSetupStruct
    {
    public:
+      /* the default values are those of PargemslrSetDefaultParameterArray */
       /* Options */
       
       /* option for this solver */
@@ -646,13 +647,13 @@ namespace pargemslr
        * @brief   Set the Arnoldi iteration option for building the low-rank correction on the top level.
        * @details Set the Arnoldi iteration option for building the low-rank correction on the top level.
        */
-      int                                    _lr_option1_setup;
+      int                                    _lr_option1_setup = kGemslrLowrankThickRestart;
       
       /** 
        * @brief   Set the Arnoldi iteration option for building the low-rank correction on other levels.
        * @details Set the Arnoldi iteration option for building the low-rank correction on other levels.
        */
-      int                                    _lr_option2_setup;
+      int                                    _lr_option2_setup = kGemslrLowrankThickRestart;
       
       /** 
        * @brief   Set the Arnoldi iteration option for building the low-rank correction on A.
@@ -664,7 +665,7 @@ namespace pargemslr
        * @brief   Set to true to use random initial guess, otherwise use the unit vector.
        * @details Set to true to use random initial guess, otherwise use the unit vector.
        */
-      bool                                   _lr_rand_init_setup;
+      bool                                   _lr_rand_init_setup = true;
       
       /** 
        * @brief   The factor for extra low-rank terms on the top level.
@@ -672,7 +673,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_rank_factor1_setup;
+                                 float>::type _lr_rank_factor1_setup = 1.0;
       
       /** 
        * @brief   The factor for extra low-rank terms on other levels.
@@ -680,7 +681,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_rank_factor2_setup;
+                                 float>::type _lr_rank_factor2_setup = 1.0;
       
       /** 
        * @brief   The factor for extra low-rank terms on A.
@@ -694,13 +695,13 @@ namespace pargemslr
        * @brief   Set the target number of low-rank terms we keep on the top level.
        * @details Set the target number of low-rank terms we keep on the top level.
        */
-      int                                    _lr_rank1_setup;
+      int                                    _lr_rank1_setup = 100;
       
       /** 
        * @brief   Set the target number of low-rank terms we keep on other levels.
        * @details Set the target number of low-rank terms we keep on other levels.
        */
-      int                                    _lr_rank2_setup;
+      int                                    _lr_rank2_setup = 50;
       
       /** 
        * @brief   Set the target number of low-rank terms we keep for the A.
@@ -714,7 +715,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_arnoldi_factor1_setup;
+                                 float>::type _lr_arnoldi_factor1_setup = 2.0;
       
       /** 
        * @brief   Set the maximum steps of the Arnoldi iteration on other levels.
@@ -722,7 +723,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_arnoldi_factor2_setup;
+                                 float>::type _lr_arnoldi_factor2_setup = 2.0;
       
       /** 
        * @brief   Set the maximum steps of the Arnoldi iteration on A.
@@ -736,13 +737,13 @@ namespace pargemslr
        * @brief   Set the maximum number of restart if thick-restart Arnoldi is used on the top level.
        * @details Set the maximum number of restart if thick-restart Arnoldi is used on the top level.
        */
-      int                                    _lr_maxits1_setup;
+      int                                    _lr_maxits1_setup = 3;
       
       /** 
        * @brief   Set the maximum number of restart if thick-restart Arnoldi is used on other levels.
        * @details Set the maximum number of restart if thick-restart Arnoldi is used on other levels.
        */
-      int                                    _lr_maxits2_setup;
+      int                                    _lr_maxits2_setup = 3;
       
       /** 
        * @brief   Set the maximum number of restart if thick-restart Arnoldi is used on A.
@@ -754,7 +755,7 @@ namespace pargemslr
        * @brief   The block size of the low-rank setup, 1 for the single-vector versions.
        * @details The block size of the low-rank setup, 1 for the single-vector versions.
        */
-      int                                    _lr_block_size_setup;
+      int                                    _lr_block_size_setup = 1;
       
       /** 
        * @brief   The thick-restart factor. Portion of thick-resratr length comparing to the entire width.
@@ -771,7 +772,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_tol_eig1_setup;
+                                 float>::type _lr_tol_eig1_setup = 1e-09;
       
       /** 
        * @brief   The tolorance for eigenvalues on other levels. Eigenvalues with Schur vector smaller than it will be kept.
@@ -780,7 +781,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_tol_eig2_setup;
+                                 float>::type _lr_tol_eig2_setup = 1e-09;
       
       /** 
        * @brief   The tolorance for eigenvalues on A. Eigenvalues with Schur vector smaller than it will be kept.
@@ -795,43 +796,43 @@ namespace pargemslr
        * @brief   Choose the B solve option on the first several levels.
        * @details Choose the B solve option on the first several levels.
        */
-      int                                    _B_solve_option1;
+      int                                    _B_solve_option1 = kGemslrBSolveILUT;
       
       /** 
        * @brief   From level 0 to this level (exclude) we apply B_solve option 1.
        * @details From level 0 to this level (exclude) we apply B_solve option 1.
        */
-      int                                    _B_solve_option1_levels;
+      int                                    _B_solve_option1_levels = 1;
       
       /** 
        * @brief   Choose the B solve option before the last level.
        * @details Choose the B solve option before the last level.
        */
-      int                                    _B_solve_option2;
+      int                                    _B_solve_option2 = kGemslrBSolveILUT;
       
       /** 
        * @brief   Choose the B smooth option before the last level.
        * @details Choose the B smooth option before the last level.
        */
-      int                                    _B_smooth_option1;
+      int                                    _B_smooth_option1 = kGemslrBSmoothBMILU;
       
       /** 
        * @brief   Use power low-rank?
        * @details Use power low-rank?
        */
-      bool                                   _C_lr_pslr;
+      bool                                   _C_lr_pslr = false;
       
       /** 
        * @brief   Choose the C solve option for the last level.
        * @details Choose the C solve option for the last level.
        */
-      int                                    _C_solve_option;
+      int                                    _C_solve_option = kGemslrCSolveILUT;
       
       /** 
        * @brief   Should we apply residual iteration in the setup phase?
        * @details Should we apply residual iteration in the setup phase?
        */
-      int                                    _ilu_residual_iters;
+      int                                    _ilu_residual_iters = 1;
       
       /** 
        * @brief   Should we turn on complex shift?
@@ -839,47 +840,47 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _ilu_complex_shift;
+                                 float>::type _ilu_complex_shift = 0.0;
       
       /** 
        * @brief   Supernodal option of the B part ILUT (see IluSupernodalOptionEnum), negative keeps the library default.
        * @details Supernodal option of the B part ILUT (see IluSupernodalOptionEnum), negative keeps the library default.
        */
-      int                                    _ilu_supernodal_option_setup;
+      int                                    _ilu_supernodal_option_setup = -1;
       
       /** 
        * @brief   Supernodal switch droptol of the B part ILUT, negative keeps the library default.
        * @details Supernodal switch droptol of the B part ILUT, negative keeps the library default.
        */
-      double                                 _ilu_supernodal_droptol_setup;
+      double                                 _ilu_supernodal_droptol_setup = -1.0;
       
       /** 
        * @brief   Supernodal fill ratio of the B part ILUT, negative keeps the library default.
        * @details Supernodal fill ratio of the B part ILUT, negative keeps the library default.
        */
-      double                                 _ilu_supernodal_fill_ratio_setup;
+      double                                 _ilu_supernodal_fill_ratio_setup = -1.0;
       /* allow the ILUT fallback after the ordering in supernodal auto mode: 1 on, 0 off, negative keeps the library default */
-      int                                    _ilu_supernodal_fallback_setup;
+      int                                    _ilu_supernodal_fallback_setup = -1;
       
       /** 
        * @brief   Supernodal option of the B part ILUT of the recursive GeMSLR B solve, negative keeps the library default.
        * @details Supernodal option of the B part ILUT of the recursive GeMSLR B solve, negative keeps the library default.
        */
-      int                                    _ilu_supernodal_option_B_setup;
+      int                                    _ilu_supernodal_option_B_setup = -1;
       
       /** 
        * @brief   Supernodal switch droptol of the recursive GeMSLR B solve, negative keeps the library default.
        * @details Supernodal switch droptol of the recursive GeMSLR B solve, negative keeps the library default.
        */
-      double                                 _ilu_supernodal_droptol_B_setup;
+      double                                 _ilu_supernodal_droptol_B_setup = -1.0;
       
       /** 
        * @brief   Supernodal fill ratio of the recursive GeMSLR B solve, negative keeps the library default.
        * @details Supernodal fill ratio of the recursive GeMSLR B solve, negative keeps the library default.
        */
-      double                                 _ilu_supernodal_fill_ratio_B_setup;
+      double                                 _ilu_supernodal_fill_ratio_B_setup = -1.0;
       /* allow the ILUT fallback after the ordering in supernodal auto mode: 1 on, 0 off, negative keeps the library default */
-      int                                    _ilu_supernodal_fallback_B_setup;
+      int                                    _ilu_supernodal_fallback_B_setup = -1;
       
       /** 
        * @brief   The global droptol for ILUT.
@@ -887,7 +888,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _B_ilu_tol_setup;
+                                 float>::type _B_ilu_tol_setup = 1e-02;
       
       /** 
        * @brief   The droptol for ILUT on the last level.
@@ -895,7 +896,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _C_ilu_tol_setup;
+                                 float>::type _C_ilu_tol_setup = 1e-03;
       
       /** 
        * @brief   The droptol for ILUT on the S part.
@@ -903,7 +904,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _S_ilu_tol_setup;
+                                 float>::type _S_ilu_tol_setup = 1e-03;
       
       /** 
        * @brief   The droptol for ILUT on the EF part.
@@ -917,7 +918,7 @@ namespace pargemslr
        * @brief   The global MaxFil for ILUT.
        * @details The global MaxFil for ILUT.
        */
-      int                                    _B_ilu_max_row_nnz_setup;
+      int                                    _B_ilu_max_row_nnz_setup = 100;
       
       /** 
        * @brief   The global MaxFil for ILUT on the last level.
@@ -929,25 +930,25 @@ namespace pargemslr
        * @brief   The global MaxFil for ILUT on the S part.
        * @details The global MaxFil for ILUT on the S part.
        */
-      int                                    _S_ilu_max_row_nnz_setup;
+      int                                    _S_ilu_max_row_nnz_setup = 200;
       
       /** 
        * @brief   The global level of fill for ILUK.
        * @details The global level of fill for ILUK.
        */
-      int                                    _B_ilu_fill_level_setup;
+      int                                    _B_ilu_fill_level_setup = 0;
       
       /** 
        * @brief   The global level of fill for ILUK on the last level.
        * @details The global level of fill for ILUK on the last level.
        */
-      int                                    _C_ilu_fill_level_setup;
+      int                                    _C_ilu_fill_level_setup = 0;
       
       /** 
        * @brief   The order for poly for the B blocks.
        * @details The order for poly for the B blocks.
        */
-      int                                    _B_poly_order;
+      int                                    _B_poly_order = 3;
       
       /* option for B solve */
       
@@ -955,19 +956,19 @@ namespace pargemslr
        * @brief   Set the Arnoldi iteration option for building the low-rank correction on the top level.
        * @details Set the Arnoldi iteration option for building the low-rank correction on the top level.
        */
-      int                                    _lr_option1_B_setup;
+      int                                    _lr_option1_B_setup = kGemslrLowrankThickRestart;
       
       /** 
        * @brief   Set the Arnoldi iteration option for building the low-rank correction on other levels.
        * @details Set the Arnoldi iteration option for building the low-rank correction on other levels.
        */
-      int                                    _lr_option2_B_setup;
+      int                                    _lr_option2_B_setup = kGemslrLowrankThickRestart;
       
       /** 
        * @brief   Set to true to use random initial guess, otherwise use the unit vector.
        * @details Set to true to use random initial guess, otherwise use the unit vector.
        */
-      bool                                   _lr_rand_init_B_setup;
+      bool                                   _lr_rand_init_B_setup = true;
       
       /** 
        * @brief   The factor for extra low-rank terms on the top level.
@@ -975,7 +976,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_rank_factor1_B_setup;
+                                 float>::type _lr_rank_factor1_B_setup = 1.0;
       
       /** 
        * @brief   The factor for extra low-rank terms on other levels.
@@ -983,19 +984,19 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_rank_factor2_B_setup;
+                                 float>::type _lr_rank_factor2_B_setup = 1.0;
       
       /** 
        * @brief   Set the target number of low-rank terms we keep on the top level.
        * @details Set the target number of low-rank terms we keep on the top level.
        */
-      int                                    _lr_rank1_B_setup;
+      int                                    _lr_rank1_B_setup = 100;
       
       /** 
        * @brief   Set the target number of low-rank terms we keep on other levels.
        * @details Set the target number of low-rank terms we keep on other levels.
        */
-      int                                    _lr_rank2_B_setup;
+      int                                    _lr_rank2_B_setup = 50;
       
       /** 
        * @brief   Set the maximum steps of the Arnoldi iteration on the top level.
@@ -1003,7 +1004,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_arnoldi_factor1_B_setup;
+                                 float>::type _lr_arnoldi_factor1_B_setup = 2.0;
       
       /** 
        * @brief   Set the maximum steps of the Arnoldi iteration on other levels.
@@ -1011,19 +1012,19 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_arnoldi_factor2_B_setup;
+                                 float>::type _lr_arnoldi_factor2_B_setup = 2.0;
       
       /** 
        * @brief   Set the maximum number of restart if thick-restart Arnoldi is used on the top level.
        * @details Set the maximum number of restart if thick-restart Arnoldi is used on the top level.
        */
-      int                                    _lr_maxits1_B_setup;
+      int                                    _lr_maxits1_B_setup = 3;
       
       /** 
        * @brief   Set the maximum number of restart if thick-restart Arnoldi is used on other levels.
        * @details Set the maximum number of restart if thick-restart Arnoldi is used on other levels.
        */
-      int                                    _lr_maxits2_B_setup;
+      int                                    _lr_maxits2_B_setup = 3;
       
       /** 
        * @brief   The thick-restart factor. Portion of thick-resratr length comparing to the entire width.
@@ -1041,7 +1042,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_tol_eig1_B_setup;
+                                 float>::type _lr_tol_eig1_B_setup = 1e-09;
       
       /** 
        * @brief   The tolorance for eigenvalues on other levels. Eigenvalues with Schur vector smaller than it will be kept.
@@ -1051,31 +1052,31 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _lr_tol_eig2_B_setup;
+                                 float>::type _lr_tol_eig2_B_setup = 1e-09;
       
       /** 
        * @brief   Choose the B solve option on the first several levels.
        * @details Choose the B solve option on the first several levels.
        */
-      int                                    _B_solve_option1_B;
+      int                                    _B_solve_option1_B = kGemslrBSolveILUT;
       
       /** 
        * @brief   From level 0 to this level (exclude) we apply B_solve option 1.
        * @details From level 0 to this level (exclude) we apply B_solve option 1.
        */
-      int                                    _B_solve_option1_levels_B;
+      int                                    _B_solve_option1_levels_B = 1;
       
       /** 
        * @brief   Choose the B solve option before the last level.
        * @details Choose the B solve option before the last level.
        */
-      int                                    _B_solve_option2_B;
+      int                                    _B_solve_option2_B = kGemslrBSolveILUT;
       
       /** 
        * @brief   Choose the C solve option for the last level.
        * @details Choose the C solve option for the last level.
        */
-      int                                    _C_solve_option_B;
+      int                                    _C_solve_option_B = kGemslrCSolveILUT;
       
       /** 
        * @brief   The global droptol for ILUT.
@@ -1083,7 +1084,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _B_ilu_tol_B_setup;
+                                 float>::type _B_ilu_tol_B_setup = 1e-02;
       
       /** 
        * @brief   The droptol for ILUT on the last level.
@@ -1091,43 +1092,37 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _C_ilu_tol_B_setup;
+                                 float>::type _C_ilu_tol_B_setup = 1e-03;
       
       /** 
        * @brief   The global MaxFil for ILUT.
        * @details The global MaxFil for ILUT.
        */
-      int                                    _B_ilu_max_row_nnz_B_setup;
+      int                                    _B_ilu_max_row_nnz_B_setup = 100;
       
       /** 
        * @brief   The global MaxFil for ILUT on the last level.
        * @details The global MaxFil for ILUT on the last level.
        */
-      int                                    _C_ilu_max_row_nnz_B_setup;
+      int                                    _C_ilu_max_row_nnz_B_setup = 200;
       
       /** 
        * @brief   The global level of fill for ILUK.
        * @details The global level of fill for ILUK.
        */
-      int                                    _B_ilu_fill_level_B_setup;
+      int                                    _B_ilu_fill_level_B_setup = 0;
       
       /** 
        * @brief   The global level of fill for ILUK on the last level.
        * @details The global level of fill for ILUK on the last level.
        */
-      int                                    _C_ilu_fill_level_B_setup;
+      int                                    _C_ilu_fill_level_B_setup = 0;
       
       /** 
        * @brief   The order for poly for the B blocks.
        * @details The order for poly for the B blocks.
        */
-      int                                    _B_poly_order_B;
-      
-      /** 
-       * @brief   The constructor, set the default values.
-       * @details The constructor, set the default values.
-       */
-      GemslrLevelSetupStruct();
+      int                                    _B_poly_order_B = 3;
       
    };
    
@@ -1331,6 +1326,7 @@ namespace pargemslr
    struct GemslrSetupStruct
    {
    public:
+      /* the default values are those of PargemslrSetDefaultParameterArray */
       
       /* Options */
       
@@ -1344,7 +1340,7 @@ namespace pargemslr
        * @brief   Set the solve location.
        * @details Set the solve location.
        */
-      int                  _location;
+      int                  _location = kMemoryHost;
       
       /* option for the main GeMSLR */
       
@@ -1353,7 +1349,7 @@ namespace pargemslr
        * @details Set the partition option. \n
        *          kGemslrPartitionRKway: Recursive Kway partition.
        */
-      int                  _partition_option_setup;
+      int                  _partition_option_setup = kGemslrPartitionRKway;
       
       /** 
        * @brief   Set the local B reordering option.
@@ -1361,25 +1357,25 @@ namespace pargemslr
        *          kGemslrLocalReorderingNoExtra          Turn off the local reordering.  \n
        *          kGemslrLocalReorderingRCM              Use the local RCM. \n
        */
-      int                  _perm_option_setup;
+      int                  _perm_option_setup = kIluReorderingAmd;
       
       /** 
        * @brief   The total number of levels user wants to have.
        * @details The total number of levels user wants to have.
        */
-      int                  _nlev_setup;
+      int                  _nlev_setup = 5;
       
       /** 
        * @brief   The target number of subdomians on each level.
        * @details The target number of subdomians on each level.
        */
-      int                  _ncomp_setup;
+      int                  _ncomp_setup = 4;
       
       /** 
        * @brief   The minimal number of subdomains user wants on each level in the recursive Kway partition.
        * @details The minimal number of subdomains user wants on each level in the recursive Kway partition.
        */
-      int                  _kmin_setup;
+      int                  _kmin_setup = 1;
       
       /** 
        * @brief   In the recursive Kway partition, from the second level, each time the number of 
@@ -1387,19 +1383,19 @@ namespace pargemslr
        * @details In the recursive Kway partition, from the second level, each time the number of 
        *          terget subdomains is divided by _kfactor_setup, until reaching _kmin_setup.
        */
-      int                  _kfactor_setup;
+      int                  _kfactor_setup = 1;
       
       /** 
        * @brief   Set to true to use vertex seperator. Note that k must be power of 2 for vertex seperator.
        * @details Set to true to use vertex seperator. Note that k must be power of 2 for vertex seperator.
        */
-      bool                 _vertexsep_setup;
+      bool                 _vertexsep_setup = true;
       
       /** 
        * @brief   Set to true to use vertex seperator. Note that k must be power of 2 for vertex seperator.
        * @details Set to true to use vertex seperator. Note that k must be power of 2 for vertex seperator.
        */
-      bool                 _global_partition_setup;
+      bool                 _global_partition_setup = false;
       
       /* option for the B solve GeMSLR */
       
@@ -1407,31 +1403,31 @@ namespace pargemslr
        * @brief   Set the partition option. For B part is GeMSLR is used.
        * @details Set the partition option. For B part is GeMSLR is used.
        */
-      int                  _partition_option_B_setup;
+      int                  _partition_option_B_setup = kGemslrPartitionND;
       
       /** 
        * @brief   Set the local B reordering option. For B part is GeMSLR is used.
        * @details Set the local B reordering option. For B part is GeMSLR is used.
        */
-      int                  _perm_option_B_setup;
+      int                  _perm_option_B_setup = kIluReorderingAmd;
       
       /** 
        * @brief   The total number of levels user wants to have in the B part if GeMSLR is used.
        * @details The total number of levels user wants to have in the B part if GeMSLR is used.
        */
-      int                  _nlev_B_setup;
+      int                  _nlev_B_setup = 5;
       
       /** 
        * @brief   The target number of subdomians on each level in the B part if GeMSLR is used.
        * @details The target number of subdomians on each level in the B part if GeMSLR is used.
        */
-      int                  _ncomp_B_setup;
+      int                  _ncomp_B_setup = 4;
       
       /** 
        * @brief   The minimal number of subdomains user wants on each level in the recursive Kway partition in the B part if GeMSLR is used.
        * @details The minimal number of subdomains user wants on each level in the recursive Kway partition in the B part if GeMSLR is used.
        */
-      int                  _kmin_B_setup;
+      int                  _kmin_B_setup = 1;
       
       /** 
        * @brief   In the recursive Kway partition, from the second level, each time the number of 
@@ -1439,13 +1435,13 @@ namespace pargemslr
        * @details In the recursive Kway partition, from the second level, each time the number of 
        *          terget subdomains is divided by _kfactor_setup, until reaching _kmin_setup. For B part is GeMSLR is used.
        */
-      int                  _kfactor_B_setup;
+      int                  _kfactor_B_setup = 1;
       
       /** 
        * @brief   Set to true to use vertex seperator. Note that k must be power of 2 for vertex seperator. For B part is GeMSLR is used.
        * @details Set to true to use vertex seperator. Note that k must be power of 2 for vertex seperator. For B part is GeMSLR is used.
        */
-      bool                 _vertexsep_B_setup;
+      bool                 _vertexsep_B_setup = true;
       
       /* other solve options */
       
@@ -1453,27 +1449,27 @@ namespace pargemslr
        * @brief   Set the solve phase of the preconditioner.
        * @details Set the solve phase of the preconditioner.
        */
-      int                  _solve_phase_setup;
+      int                  _solve_phase_setup = kGemslrPhaseSetup;
       
       /** 
        * @brief   Are we only going to put the low-rank part on the device?
        * @details Are we only going to put the low-rank part on the device?
        */
-      bool                 _cuda_lowrank_only;
+      bool                 _cuda_lowrank_only = false;
       
       /** 
        * @brief   The level of inner iteration. Solve Sx = b with preconditioned GMRES where GeMSLR is used as a preconditioner.
        * @details The level of inner iteration. Solve Sx = b with preconditioned GMRES where GeMSLR is used as a preconditioner. \n
        *          Set to false to turn off inneritaration. Set to true to turn on...
        */
-      bool                 _enable_inner_iters_setup;
+      bool                 _enable_inner_iters_setup = true;
       
       /** 
        * @brief   The level of inner iteration. Solve Sx = b with preconditioned GMRES where GeMSLR is used as a preconditioner.
        * @details The level of inner iteration. Solve Sx = b with preconditioned GMRES where GeMSLR is used as a preconditioner. \n
        *          Set to less than 0 to turn off inneritaration. Set to 1 means start from the S of the root level...
        */
-      int                  _inner_iters_maxits_setup;
+      int                  _inner_iters_maxits_setup = 5;
       
       /**
        * @brief   The default convergence_tolorance to lock the eigenvalue.
@@ -1481,13 +1477,13 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _inner_iters_tol_setup;
+                                 float>::type _inner_iters_tol_setup = 1e-02;
       
       /**
        * @brief   The GEMSLR options.
        * @details The GEMSLR options.
        */
-      int                  _solve_option_setup;
+      int                  _solve_option_setup = kGemslrLUSolve;
       
       /**
        * @brief   The GEMSLR B smoothing options.
@@ -1499,17 +1495,11 @@ namespace pargemslr
        * @brief   The diagonal shift for the modified ILU.
        * @details The diagonal shift for the modified ILU.
        */
-      DataType             _diag_shift_milu;
+      DataType             _diag_shift_milu = DataType();
       
       /** 
-       * @brief   The constructor, set the default values.
-       * @details The constructor, set the default values.
-       */
-      GemslrSetupStruct();
-      
-      /** 
-       * @brief   Set the default values.
-       * @details Set the default values.
+       * @brief   Set the default values, the options in _level_setups are kept.
+       * @details Set the default values, the options in _level_setups are kept.
        */
       void                 SetDefault();
       

@@ -159,13 +159,13 @@ namespace pargemslr
       this->_max_row_nnz = 100;
       this->_max_row_nnz_s = 200;
       this->_option = kIluOptionILUT;
-      this->_perm_option = kIluReorderingRcm;
+      this->_perm_option = kIluReorderingAmd;
       this->_supernodal_option = IluGetDefaultSupernodalOption();
       this->_supernodal_droptol = IluGetDefaultSupernodalDroptol();
       this->_supernodal_fill_ratio = IluGetDefaultSupernodalFillRatio();
       this->_supernodal_fallback = IluGetDefaultSupernodalFallback();
       this->_supernodal_used = false;
-      this->_omp_option = kIluOpenMPLevelScheduling;
+      this->_omp_option = kIluOpenMPNo;
       this->_poly_order = 3;
    }
    template precond_ilu_csr_seq_float::IluClass();
@@ -360,9 +360,9 @@ namespace pargemslr
       this->_supernodal_fill_ratio = precond._supernodal_fill_ratio;
       this->_supernodal_fallback = precond._supernodal_fallback;
       this->_supernodal_used = precond._supernodal_used;
-      precond._perm_option = kIluReorderingRcm;
+      precond._perm_option = kIluReorderingAmd;
       this->_omp_option = precond._omp_option;
-      precond._omp_option = kIluOpenMPLevelScheduling;
+      precond._omp_option = kIluOpenMPNo;
       this->_poly_order = precond._poly_order;
       precond._poly_order = 3;
       this->_row_perm_vec = std::move(precond._row_perm_vec);
@@ -553,9 +553,9 @@ namespace pargemslr
       this->_supernodal_fill_ratio = precond._supernodal_fill_ratio;
       this->_supernodal_fallback = precond._supernodal_fallback;
       this->_supernodal_used = precond._supernodal_used;
-      precond._perm_option = kIluReorderingRcm;
+      precond._perm_option = kIluReorderingAmd;
       this->_omp_option = precond._omp_option;
-      precond._omp_option = kIluOpenMPLevelScheduling;
+      precond._omp_option = kIluOpenMPNo;
       this->_poly_order = precond._poly_order;
       precond._poly_order = 3;
       this->_row_perm_vec = std::move(precond._row_perm_vec);
@@ -621,13 +621,13 @@ namespace pargemslr
       this->_max_row_nnz = 100;
       this->_max_row_nnz_s = 200;
       this->_option = kIluOptionILUT;
-      this->_perm_option = kIluReorderingRcm;
+      this->_perm_option = kIluReorderingAmd;
       this->_supernodal_option = IluGetDefaultSupernodalOption();
       this->_supernodal_droptol = IluGetDefaultSupernodalDroptol();
       this->_supernodal_fill_ratio = IluGetDefaultSupernodalFillRatio();
       this->_supernodal_fallback = IluGetDefaultSupernodalFallback();
       this->_supernodal_used = false;
-      this->_omp_option = kIluOpenMPLevelScheduling;
+      this->_omp_option = kIluOpenMPNo;
       this->_poly_order = 3;
       this->_row_perm_vec.Clear();
       this->_col_perm_vec.Clear();
