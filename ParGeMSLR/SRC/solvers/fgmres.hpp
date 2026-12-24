@@ -232,9 +232,9 @@ namespace pargemslr
       virtual int Setup( VectorType &x, VectorType &rhs)
       {
          
-         if(this->_ready)
+         if(this->_ready && (!this->_preconditioner || this->_preconditioner->IsReady()))
          {
-            /* don't need to setup if already done so */
+            /* don't need to setup if already done so, unless there is a new preconditioner */
             return PARGEMSLR_SUCCESS;
          }
          
@@ -242,7 +242,8 @@ namespace pargemslr
          if(this->_preconditioner)
          {
             this->_preconditioner->SetSolveLocation(this->_location);
-            this->_preconditioner->Setup( x, rhs);
+            int err = this->_preconditioner->Setup( x, rhs);
+            PARGEMSLR_RETURN_ON_ERROR(err);
          }
          
          this->_solution = &x;
@@ -321,7 +322,7 @@ namespace pargemslr
          rhs.Norm2(normb);
          
          /* the solution is direct */
-         if (normb < EPSILON) 
+         if (normb == 0.0)
          {
             x.Fill(0.0);
             this->_rel_res = 0.0;
@@ -344,7 +345,7 @@ namespace pargemslr
          v.Norm2(normr);
          
          /* the solution is direct */
-         if (normr < EPSILON) 
+         if (normr <= EPSILON * normb)
          {
             this->_rel_res = 0.0;
             this->_iter = 0;

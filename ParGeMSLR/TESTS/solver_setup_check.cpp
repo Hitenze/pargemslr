@@ -2,6 +2,7 @@
 #include "pargemslr.hpp"
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 using namespace pargemslr;
 
@@ -117,6 +118,81 @@ static void CheckSetters(parallel_log &parlog)
    Check(parallel_log::_gsize == 1 || rank[2] > 0, "BJILUT2 has a low-rank correction");
 }
 
+/* FGMRES solves for any scaling of the right-hand side, only b = 0 gives x = 0 */
+template <typename T>
+static void CheckScaledRhs(parallel_log &parlog, const std::vector<double> &scales)
+{
+   typedef ParallelCsrMatrixClass<T>  TMatrix;
+   typedef ParallelVectorClass<T>     TVector;
+   TMatrix A;
+   A.Laplacian(6, 6, 6, 1, 1, parallel_log::_gsize, 0.1, 0.2, 0.3, 0.05, parlog);
+   const int n = A.GetNumRowsLocal();
+   int its[2] = {0, 0};
+   for(double scale : scales)
+   {
+      TVector x, b, r;
+      x.Setup(n, true, parlog);
+      b.Setup(n, true, parlog);
+      for(int i = 0; i < n; i++) b[i] = T(scale * (1.0 + i % 7));
+      FlexGmresClass<TMatrix, TVector, T> solver;
+      solver.SetPrintOption(-1);
+      solver.SetMatrix(A);
+      solver.SetKrylovSubspaceDimension(30);
+      solver.SetMaxNumberIterations(100);
+      solver.SetTolerance(1e-05);
+      solver.Setup(x, b);
+      Check(solver.Solve(x, b) == PARGEMSLR_SUCCESS, "solve with a scaled right-hand side");
+      r = b;
+      A.MatVec('N', T(-1.0), x, T(1.0), r);
+      double norm_r, norm_b;
+      r.Norm2(norm_r);
+      b.Norm2(norm_b);
+      Check(norm_r <= 2e-05 * norm_b, "residual with a scaled right-hand side");
+      its[1] = solver.GetNumberIterations();
+      if(scale == 1.0) its[0] = its[1];
+      Check(scale == 0.0 ? its[1] == 0 : its[0] == its[1], "iterations with a scaled right-hand side");
+
+      /* the solution as the initial guess needs no iteration */
+      if(scale != 0.0)
+      {
+         TVector y(x);
+         A.MatVec('N', T(1.0), x, T(0.0), b);
+         solver.Solve(x, b);
+         Check(solver.GetNumberIterations() == 0 && x[0] == y[0], "exact initial guess");
+      }
+   }
+}
+
+/* a new preconditioner is set up, and the solver returns its error */
+static void CheckNewPreconditioner(parallel_log &parlog)
+{
+   Problem p(8, parlog);
+   double params[PARGEMSLR_IO_SIZE];
+   DefaultParams(params);
+   Precond first, second, no_matrix;
+   first.SetWithParameterArray(params);
+   first.SetMatrix(p.A);
+   params[PARGEMSLR_IO_PRECOND_GLOBAL_PRECOND] = kGemslrGlobalPrecondGeMSLR;
+   second.SetWithParameterArray(params);
+   second.SetMatrix(p.A);
+   Solver solver;
+   solver.SetPrintOption(-1);
+   solver.SetMatrix(p.A);
+   solver.SetTolerance(1e-08);
+   solver.SetKrylovSubspaceDimension(50);
+   solver.SetMaxNumberIterations(200);
+   for(Precond *precond : {&first, &second})
+   {
+      solver.SetPreconditioner(*precond);
+      p.x.Fill(0.0);
+      Check(solver.Setup(p.x, p.b) == PARGEMSLR_SUCCESS && solver.Solve(p.x, p.b) == PARGEMSLR_SUCCESS && p.Residual() < 1e-07, "solve with a new preconditioner");
+   }
+#ifndef PARGEMSLR_DEBUG
+   solver.SetPreconditioner(no_matrix);
+   Check(solver.Setup(p.x, p.b) == PARGEMSLR_ERROR_INVALED_PARAM, "the solver returns the error of the preconditioner");
+#endif
+}
+
 int main(int argc, char **argv)
 {
    PargemslrInit(&argc, &argv);
@@ -124,6 +200,9 @@ int main(int argc, char **argv)
       parallel_log parlog;
       CheckZeroVectors(parlog);
       CheckSetters(parlog);
+      CheckScaledRhs<double>(parlog, {1.0, 1e-10, 1e-18, 1e-100, 1e+20, 0.0});
+      CheckScaledRhs<float>(parlog, {1.0, 1e-05, 1e-10, 1e+10, 0.0});
+      CheckNewPreconditioner(parlog);
       if(parallel_log::_grank == 0) printf(nfail ? "solver setup check failed\n" : "solver setup check passed\n");
    }
    PargemslrFinalize();
