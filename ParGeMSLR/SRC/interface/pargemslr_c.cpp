@@ -68,6 +68,8 @@ namespace
       {"LU", kGemslrLUSolve}, {"U", kGemslrUSolve}, {"MUL", kGemslrMulSolve}, {NULL, 0}};
    const OptionValue kSmootherValues[] = {
       {"MILU", kGemslrBSmoothBMILU}, {"ILU", kGemslrBSmoothBILU}, {NULL, 0}};
+   const OptionValue kMatchingValues[] = {
+      {"0", kMatchingNo}, {"1", kMatchingPermute}, {"2", kMatchingScale}, {NULL, 0}};
    const OptionValue kSupernodalValues[] = {
       {"DEFAULT", -1}, {"AUTO", kIluSupernodalAuto}, {"NEVER", kIluSupernodalNever},
       {"ALWAYS", kIluSupernodalAlways}, {NULL, 0}};
@@ -179,6 +181,8 @@ namespace
          {SLOT(SCHUR_ITER_TOL), -1}, "tolerance of the inner FGMRES"},
       {"inner_iter_maxits", kOptionInt, 1, NULL, ">= 1",
          {SLOT(SCHUR_MAXITS), -1}, "maximum iterations of the inner FGMRES"},
+      {"matching", kOptionEnum, 0, kMatchingValues, "0, 1, 2",
+         {SLOT(ADVANCED_MATCHING), -1}, "large entries on the diagonal: 0 off, 1 permute the columns, 2 permute and scale"},
       {"diag_shift", kOptionEnum, 0, kBoolValues, "0, 1",
          {SLOT(ADVANCED_USE_COMPLEX_SHIFT), -1}, "complex shift in the ILUT, complex matrices only"},
       {"global_solve", kOptionEnum, 0, kGlobalSolveValues, "LU, U, MUL",

@@ -63,6 +63,54 @@ static TestMatrix<T> Reversed(const TestMatrix<T> &A)
    return B;
 }
 
+/* column j becomes column j+1, the last one the first: no large entry stays on the diagonal */
+template <typename T>
+static TestMatrix<T> ShiftedColumns(const TestMatrix<T> &A)
+{
+   TestMatrix<T> B;
+   B.comm = A.comm;
+   B.n = A.n;
+   B.start = A.start;
+   B.nloc = A.nloc;
+   std::vector<long int> cols;
+   std::vector<T>        vals;
+   std::vector<int>      ptr(1, 0);
+   for(int r = 0 ; r < A.nloc ; r ++)
+   {
+      for(int k = A.di[r] ; k < A.di[r+1] ; k ++) { cols.push_back((A.start + A.dj[k] + 1) % A.n); vals.push_back(A.da[k]); }
+      for(int k = A.oi[r] ; k < A.oi[r+1] ; k ++) { cols.push_back((A.map[A.oj[k]] + 1) % A.n); vals.push_back(A.oa[k]); }
+      ptr.push_back((int)cols.size());
+   }
+   const long int end = A.start + A.nloc;
+   for(size_t k = 0 ; k < cols.size() ; k ++)
+   {
+      if(cols[k] < A.start || cols[k] >= end) { B.map.push_back(cols[k]); }
+   }
+   std::sort(B.map.begin(), B.map.end());
+   B.map.erase(std::unique(B.map.begin(), B.map.end()), B.map.end());
+   B.di.push_back(0);
+   B.oi.push_back(0);
+   for(int r = 0 ; r < A.nloc ; r ++)
+   {
+      for(int k = ptr[r] ; k < ptr[r+1] ; k ++)
+      {
+         if(cols[k] >= A.start && cols[k] < end)
+         {
+            B.dj.push_back((int)(cols[k] - A.start));
+            B.da.push_back(vals[k]);
+         }
+         else
+         {
+            B.oj.push_back((int)(std::lower_bound(B.map.begin(), B.map.end(), cols[k]) - B.map.begin()));
+            B.oa.push_back(vals[k]);
+         }
+      }
+      B.di.push_back((int)B.dj.size());
+      B.oi.push_back((int)B.oj.size());
+   }
+   return B;
+}
+
 template <typename T>
 static bool Same(const std::vector<T> &a, const std::vector<T> &b)
 {
@@ -85,6 +133,10 @@ static const Setting kNdSupernodal[] = {{"global_precond", "GEMSLR"}, {"use_glob
 
 static const Setting kGemslrBlock[] = {{"global_precond", "GEMSLR"}, {"use_global_partition", "1"}, {"nlev_global", "3"},
                                    {"ncomp_global", "8"}, {"lr_rank1", "8"}, {"lr_rank2", "8"}, {"lr_block_size", "4"}, {NULL, NULL}};
+
+static const Setting kBjMatching[] = {{"global_precond", "BJ"}, {"ilu_droptol", "1e-3"}, {"matching", "1"}, {NULL, NULL}};
+static const Setting kGemslrMatching[] = {{"global_precond", "GEMSLR"}, {"use_global_partition", "1"}, {"nlev_global", "3"},
+                                   {"ncomp_global", "8"}, {"lr_rank1", "8"}, {"lr_rank2", "8"}, {"matching", "2"}, {NULL, NULL}};
 
 /* the C++ classes, called like in the parallel drivers */
 template <typename T>
@@ -112,6 +164,7 @@ static std::vector<T> NativeApply(const TestMatrix<T> &A, const Setting *setting
       else if(name == "lr_rank1")       { BOTH(PARGEMSLR_IO_LR_RANK1); }
       else if(name == "lr_rank2")       { BOTH(PARGEMSLR_IO_LR_RANK2); }
       else if(name == "lr_block_size")  params[PARGEMSLR_IO_LR_BLOCK_SIZE] = number;
+      else if(name == "matching")       params[PARGEMSLR_IO_ADVANCED_MATCHING] = number;
       else if(name == "ilu_lfil")       { BOTH(PARGEMSLR_IO_ILU_LFIL_B); BOTH(PARGEMSLR_IO_ILU_LFIL_C); }
       else if(name == "ilu_droptol")
       {
@@ -174,18 +227,20 @@ static void SetOptions(PargemslrSolver solver, const Setting *settings, MPI_Comm
 template <typename T>
 static void TestSameAsNative(MPI_Comm comm, const char *type)
 {
-   struct { const char *name; const Setting *settings; } cases[] = {
-      {"BJ", kBj}, {"BJ-ILUK", kBjIluk}, {"GEMSLR", kGemslr}, {"GEMSLR-local", kGemslrLocal},
-      {"ESCHUR", kEschur}, {"ND-supernodal", kNdSupernodal},
-      {"GEMSLR-block", kGemslrBlock}};
+   struct { const char *name; const Setting *settings; bool shifted; } cases[] = {
+      {"BJ", kBj, false}, {"BJ-ILUK", kBjIluk, false}, {"GEMSLR", kGemslr, false}, {"GEMSLR-local", kGemslrLocal, false},
+      {"ESCHUR", kEschur, false}, {"ND-supernodal", kNdSupernodal, false},
+      {"GEMSLR-block", kGemslrBlock, false}, {"BJ-matching", kBjMatching, true}, {"GEMSLR-matching", kGemslrMatching, true}};
 
-   TestMatrix<T> A = Convection<T>(comm, 12, 11, 10, 0.2, false);
-   TestMatrix<T> R = Reversed(A);
-   TestMatrix<T> C = Convection<T>(comm, 7, 8, 9, -0.3, false);
-   std::vector<T> b = TestVector(A);
+   const TestMatrix<T> A0 = Convection<T>(comm, 12, 11, 10, 0.2, false);
+   const TestMatrix<T> C0 = Convection<T>(comm, 7, 8, 9, -0.3, false);
+   std::vector<T> b = TestVector(A0);
 
    for(size_t k = 0 ; k < sizeof(cases)/sizeof(cases[0]) ; k ++)
    {
+      TestMatrix<T> A = cases[k].shifted ? ShiftedColumns(A0) : A0;
+      TestMatrix<T> C = cases[k].shifted ? ShiftedColumns(C0) : C0;
+      TestMatrix<T> R = Reversed(A);
       std::string name = std::string(type) + " " + cases[k].name;
       std::vector<T> native = NativeApply(A, cases[k].settings, b);
 
@@ -451,6 +506,7 @@ static void TestOptions(MPI_Comm comm, const char *inputs_parallel, const char *
    Check(PargemslrSolverSetOption(solver, "no_such_option", "1") == PARGEMSLR_C_ERR_OPTION, "unknown option", comm);
    Check(PargemslrSolverSetOption(solver, "nlev_global", "0") == PARGEMSLR_C_ERR_OPTION, "nlev 0", comm);
    Check(PargemslrSolverSetOption(solver, "nlev_global", "2.5") == PARGEMSLR_C_ERR_OPTION, "nlev 2.5", comm);
+   Check(PargemslrSolverSetOption(solver, "matching", "3") == PARGEMSLR_C_ERR_OPTION, "matching 3", comm);
    Check(PargemslrSolverSetOption(solver, "ilu_droptol", "-1") == PARGEMSLR_C_ERR_OPTION, "negative droptol", comm);
    Check(!PargemslrSolverSetOption(solver, "ILU_DropTol", "1e-5"), "case insensitive", comm);
    Check(!PargemslrSolverGetOption(solver, "ilu_droptol_s", value, sizeof(value)) && atof(value) == 1e-5, "droptol of all blocks", comm);
