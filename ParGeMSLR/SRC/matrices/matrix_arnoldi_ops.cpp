@@ -57,6 +57,10 @@ namespace pargemslr
    template <class VectorType, class MatrixType, typename DataType, typename RealDataType>
    int PargemslrSubSpaceIteration( MatrixType &A, int k, int its, DenseMatrixClass<DataType> &V, DenseMatrixClass<DataType> &H, RealDataType tol)
    {
+      if(k <= 0)
+      {
+         return 0;
+      }
 
       int                  i, j, ii, n;
       DataType             one, zero;

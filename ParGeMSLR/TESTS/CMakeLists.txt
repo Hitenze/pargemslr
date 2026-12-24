@@ -74,6 +74,8 @@ pargemslr_add_test_executable(gemslr_edge_cases_check parallel
   gemslr_edge_cases_check.cpp)
 pargemslr_add_test_executable(repeated_setup_check parallel
   repeated_setup_check.cpp)
+pargemslr_add_test_executable(solver_setup_check parallel
+  solver_setup_check.cpp)
 pargemslr_add_test_executable(sub_communicator_check parallel
   sub_communicator_check.cpp)
 
@@ -202,6 +204,8 @@ if(BUILD_TESTING)
   endif()
   pargemslr_add_mpi_test(repeated_setup_r1 1 repeated_setup_check)
   pargemslr_add_mpi_test(repeated_setup_r4 4 repeated_setup_check)
+  pargemslr_add_mpi_test(solver_setup_r1 1 solver_setup_check)
+  pargemslr_add_mpi_test(solver_setup_r3 3 solver_setup_check)
   pargemslr_add_mpi_test(sub_communicator_r3 3 sub_communicator_check)
   pargemslr_add_mpi_test(sub_communicator_r4 4 sub_communicator_check)
 
