@@ -24,7 +24,7 @@ int main (int argc, char *argv[])
    char **matfile, **vecfile, inmatfile[1024], outfile[1024], infile[1024], solfile[1024];
    bool writesol = false;
    int matfilebase;
-   int ret = PARGEMSLR_SUCCESS;
+   int err, ret = PARGEMSLR_SUCCESS;
    
    /*---------declare matrix */
    ParallelCsrMatrixClass<double> *parcsr_mat = new ParallelCsrMatrixClass<double>();
@@ -183,7 +183,7 @@ int main (int argc, char *argv[])
    
    if(PargemslrReadInputArg("matfile", inmatfile, argc, argv))
    {
-      if(read_matfile( inmatfile, nmats, &matfile, &vecfile) != 0)
+      if(any_rank_failed(read_matfile( inmatfile, nmats, &matfile, &vecfile)))
       {
          if(myid == 0)
          {
@@ -195,7 +195,7 @@ int main (int argc, char *argv[])
    }
    else
    {
-      if(read_matfile( "matfile_real", nmats, &matfile, &vecfile) != 0)
+      if(any_rank_failed(read_matfile( "matfile_real", nmats, &matfile, &vecfile)))
       {
          if(myid == 0)
          {
@@ -222,7 +222,24 @@ int main (int argc, char *argv[])
        * 4.1. Create test matrix
        *---------------------------------*/
       
-      PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_GEN_MAT_TIME, (parcsr_mat->ReadFromSingleMMFile( matfile[i], matfilebase, parlog)));
+      PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_GEN_MAT_TIME, (err = parcsr_mat->ReadFromSingleMMFile( matfile[i], matfilebase, parlog)));
+      if(err == PARGEMSLR_SUCCESS && (parcsr_mat->GetNumRowsGlobal() < 1 || parcsr_mat->GetNumRowsGlobal() != parcsr_mat->GetNumColsGlobal()))
+      {
+         if(myid == 0)
+         {
+            PARGEMSLR_PRINT("Error: cannot solve with a %ld x %ld matrix\n",parcsr_mat->GetNumRowsGlobal(),parcsr_mat->GetNumColsGlobal());
+         }
+         err = PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         if(myid == 0)
+         {
+            PARGEMSLR_PRINT("Error reading matrix file %s\n",matfile[i]);
+         }
+         PargemslrFinalize();
+         return -1;
+      }
       if(myid == 0)
       {
          PARGEMSLR_PRINT("\tSolving general matrix %s\n",matfile[i]);

@@ -178,6 +178,31 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(parallel_mm_reader_r4 4 parallel_mm_reader_check)
   pargemslr_add_mpi_test(partial_ilut 1 partial_ilut_check)
 
+  if(NOT PARGEMSLR_ENABLE_DEBUG_CHECKS)
+    function(pargemslr_add_driver_error_test name ranks target dir)
+      add_test(NAME ${name}
+        COMMAND
+          "${CMAKE_CURRENT_SOURCE_DIR}/check_driver_errors.sh"
+          "${CMAKE_CURRENT_SOURCE_DIR}/${dir}/inputs"
+          "${CMAKE_CURRENT_SOURCE_DIR}/${dir}/Matrices/gr_30_30.mtx" --
+          ${MPIEXEC_EXECUTABLE}
+          ${MPIEXEC_NUMPROC_FLAG} ${ranks}
+          ${MPIEXEC_PREFLAGS}
+          $<TARGET_FILE:${target}>
+          ${MPIEXEC_POSTFLAGS})
+      set_tests_properties(${name} PROPERTIES
+        ENVIRONMENT "OMP_NUM_THREADS=1;MKL_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1"
+        PROCESSORS ${ranks}
+        TIMEOUT 300)
+    endfunction()
+
+    pargemslr_add_driver_error_test(driver_errors_seq 1 driver_gen_gemslr_seq sequential)
+    pargemslr_add_driver_error_test(driver_errors_seqz 1 driver_gen_gemslrz_seq sequential)
+    pargemslr_add_driver_error_test(driver_errors_par_r1 1 driver_gen_gemslr_par parallel)
+    pargemslr_add_driver_error_test(driver_errors_par_r3 3 driver_gen_gemslr_par parallel)
+    pargemslr_add_driver_error_test(driver_errors_parz_r2 2 driver_gen_gemslrz_par parallel)
+  endif()
+
   pargemslr_add_mpi_test(inputs_seq 1 inputs_seq_check
     "${CMAKE_CURRENT_SOURCE_DIR}/sequential/inputs"
     "${CMAKE_CURRENT_SOURCE_DIR}/sequential/inputs_ilut")

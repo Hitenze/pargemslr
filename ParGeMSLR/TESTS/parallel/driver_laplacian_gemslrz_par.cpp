@@ -84,7 +84,7 @@ int main (int argc, char *argv[])
       {
          PARGEMSLR_PRINT("Reading laplacian from file %s\n",lapfile);
       }
-      if(read_double_complex_laplacian_param(nmats, &nx, &ny, &nz, &shift, &alphax, &alphay, &alphaz, lapfile, true) != 0)
+      if(any_rank_failed(read_double_complex_laplacian_param(nmats, &nx, &ny, &nz, &shift, &alphax, &alphay, &alphaz, lapfile, true)))
       {
          if(myid == 0)
          {
@@ -101,7 +101,7 @@ int main (int argc, char *argv[])
       {
          PARGEMSLR_PRINT("Reading laplacian from file \"lapfile_real\"\n");
       }
-      if(read_double_complex_laplacian_param(nmats, &nx, &ny, &nz, &shift, &alphax, &alphay, &alphaz, lapfile, false) != 0)
+      if(any_rank_failed(read_double_complex_laplacian_param(nmats, &nx, &ny, &nz, &shift, &alphax, &alphay, &alphaz, lapfile, false)))
       {
          if(myid == 0)
          {

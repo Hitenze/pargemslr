@@ -55,9 +55,10 @@ complex matrices. To keep the repository clean, copy `inputs` and run from anoth
 
 ## Check the result
 
-- `Can't open file.` or `Error in inputs format at line ...`: some or all options were not read, and
-  the run goes on with the library defaults. Fix the file first.
-- Size `0/0` or a crash right after it: the matrix file was not found or not read.
+- `Error reading matrix file ...`, `Error reading vector file ...` or `Matrix file error`: a file was
+  not found, damaged or of the wrong size. The driver stops with a nonzero exit code.
+- `Can't open file.` or `Error in inputs format at line ...` without such an error: some or all
+  options were not read, and most drivers go on with the library defaults. Fix the file first.
 - Converged means that the last relative residual in the iteration history is below the tolerance.
   Reaching `maxits` is not an error for the drivers, and they still print a result.
 - The general drivers print `Final rel res` with six decimals, so `0.000000` says little. Read the

@@ -140,6 +140,14 @@ int dummy_comm()
    return 0;
 }
 
+int any_rank_failed(int err)
+{
+   int failed;
+   err = err < 0 ? -err : err;
+   MPI_Allreduce(&err, &failed, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
+   return failed;
+}
+
 int read_double_laplacian_param(int &nmats, int **nx, int **ny, int **nz, double **shift, double **alphax, double **alphay, double **alphaz, const char *filename, bool fromfile)
 {
    int i;

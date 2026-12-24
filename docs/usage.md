@@ -45,12 +45,13 @@ mpirun -np 4 ../../../build/ParGeMSLR/TESTS/parallel/driver_gen_gemslr_par.ex \
 `inputs` has the options, one per line, and is explained in [Options](options.md).
 `inputs_bj_ilu` is a second example with block Jacobi.
 
-The drivers do not stop at every wrong file:
+If a problem file, a matrix or a right-hand side cannot be read, the driver prints an error and stops
+with a nonzero exit code. With a wrong options file most drivers go on, only
+`driver_laplacian_gemslr_par.ex` stops:
 
-- `Can't open file.` for the options: the run goes on with the library defaults, which are block
-  Jacobi and at most 100 iterations.
+- `Can't open file.`: the run goes on with the library defaults, which are block Jacobi and at most
+  100 iterations.
 - `Error in inputs format at line ...`: that line and all lines after it keep the library defaults.
-- A problem of size `0/0`, or a crash right after it: the matrix file was not found or not read.
 
 In the grid problem files, the first line is again the number of problems. Each problem is
 `nx ny nz s ax ay az`: the grid, the shift and the convection in each direction. A positive

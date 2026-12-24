@@ -23,7 +23,7 @@ int main (int argc, char *argv[])
    char **matfile, **vecfile, outfile[1024], infile[1024], solfile[1024];
    bool writesol = false;
    int matfilebase;
-   int ret = PARGEMSLR_SUCCESS;
+   int err, ret = PARGEMSLR_SUCCESS;
    
    int      location;
    
@@ -171,7 +171,18 @@ int main (int argc, char *argv[])
       PARGEMSLR_PRINT("Running test number %d\n",i+1);
       
       /* get filename */
-      PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_GEN_MAT_TIME, (csr_mat.ReadFromMMFile( matfile[i], matfilebase)));
+      PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_GEN_MAT_TIME, (err = csr_mat.ReadFromMMFile( matfile[i], matfilebase)));
+      if(err == PARGEMSLR_SUCCESS && (csr_mat.GetNumRowsLocal() < 1 || csr_mat.GetNumRowsLocal() != csr_mat.GetNumColsLocal()))
+      {
+         printf("Error: cannot solve with a %d x %d matrix\n",csr_mat.GetNumRowsLocal(),csr_mat.GetNumColsLocal());
+         err = PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         printf("Error reading matrix file %s\n",matfile[i]);
+         PargemslrFinalize();
+         return -1;
+      }
       PARGEMSLR_PRINT("\tSolving general matrix %s\n",matfile[i]);
       
       csr_mat.SetComplexShift(params[PARGEMSLR_IO_ADVANCED_DIAG_SHIFT]);
@@ -241,7 +252,7 @@ int main (int argc, char *argv[])
       }
       else    
       { 
-         if(b.ReadFromMMFile(vecfile[i], matfilebase) != 0)
+         if(b.ReadFromMMFile(vecfile[i], matfilebase) != 0 || b.GetLengthLocal() != n)
          {
             printf("Error reading vector file %s\n",vecfile[i]);
             PargemslrFinalize();
