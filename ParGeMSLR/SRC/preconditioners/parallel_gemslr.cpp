@@ -8237,6 +8237,9 @@ perm_gemslr_global:
       ilup->SetDropToleranceEF(this->_gemslr_setups._level_setups._EF_ilu_tol_setup);
       ilup->SetDropToleranceS(this->_gemslr_setups._level_setups._S_ilu_tol_setup);
       
+      /* complex shift of the B part */
+      ilup->SetIluComplexShift(this->_gemslr_setups._level_setups._ilu_complex_shift);
+      
       /* disable openmp */
       ilup->SetOpenMPOption(kIluOpenMPNo);
       

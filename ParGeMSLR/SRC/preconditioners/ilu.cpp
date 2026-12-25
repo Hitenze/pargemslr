@@ -3478,6 +3478,24 @@ namespace pargemslr
          rperm[perm[i]] = i;
       }
       
+      /* same complex shift as SetupILUT */
+      if(this->_complex_shift > 0 && nLU > 0)
+      {
+         RealDataType diag_sum = 0.0;
+         for(ii = 0 ; ii < nLU ; ii ++)
+         {
+            i = perm[ii];
+            for(j = A_i[i] ; j < A_i[i+1] ; j ++)
+            {
+               if(A_j[j] == i)
+               {
+                  diag_sum += PargemslrAbs(A_data[j]);
+               }
+            }
+         }
+         this->_complex_shift *= diag_sum / nLU;
+      }
+      
       /*
        * 2: Main loop of elimination
        * maintain two heaps
@@ -3502,6 +3520,7 @@ namespace pargemslr
          {
             PARGEMSLR_WARNING("Empty row in partial ILUT.");
          }
+         const RealDataType tnorm = inorm;
          inorm /= (RealDataType)(k2-k1);
          /* set the scaled tol for that row */
          itolb = this->_droptol * inorm;
@@ -3543,6 +3562,9 @@ namespace pargemslr
                iw[col] = jpos;
             }
          }
+
+         /* apply the complex diagonal shift */
+         this->ApplyShift(w[ii], PargemslrMax(k2-k1, 1), tnorm);
 
          /*
           * main elimination
