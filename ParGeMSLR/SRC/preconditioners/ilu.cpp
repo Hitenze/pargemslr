@@ -11,6 +11,7 @@
 #include "../matrices/dense_matrix.hpp"
 #include "ilu.hpp"
 #include "ilu_supernodal.hpp"
+#include "ilu_ddpq.hpp"
 #include <cstdlib>
 #include <cstring>
 
@@ -664,6 +665,14 @@ namespace pargemslr
       /* set the backup location of the matrix, might need to move during the setup phase */
       this->_matrix_location = this->_matrix->GetDataLocation();
       
+      /* the ddPQ ordering is part of the factorization */
+      const bool use_ddpq = this->_perm_option == kIluReorderingDdpq;
+      if(use_ddpq && (this->_option != kIluOptionILUT || this->_supernodal_option == kIluSupernodalAlways))
+      {
+         PARGEMSLR_ERROR("The ddPQ ordering only works with the row-based ILUT.");
+         return PARGEMSLR_ERROR_INVALED_OPTION;
+      }
+      
       /* the supernodal ILU makes its own nested dissection ordering */
       bool use_supernodal = this->UseSupernodal();
       /* the factorizations scale the complex shift by the average |a_ii|, keep the option itself */
@@ -672,7 +681,7 @@ namespace pargemslr
       
       /* build the local permutation (for example RCM) */
       int err = PARGEMSLR_SUCCESS;
-      if(!use_supernodal)
+      if(!use_supernodal && !use_ddpq)
       {
          err = this->SetupPermutation( x, rhs);
          PARGEMSLR_RETURN_ON_ERROR(err);
@@ -711,7 +720,7 @@ namespace pargemslr
                   err = this->SetupPermutation( x, rhs);
                   PARGEMSLR_RETURN_ON_ERROR(err);
                }
-               err = this->SetupILUT( x, rhs);
+               err = use_ddpq ? this->SetupILUTDdpq( x, rhs) : this->SetupILUT( x, rhs);
             }
             break;
          }
@@ -914,6 +923,12 @@ namespace pargemslr
       
       PARGEMSLR_CHKERR(this->_matrix->GetNumRowsLocal() != this->_matrix->GetNumColsLocal())
       
+      /* the same order for rows and columns, unless the user gives two */
+      if(this->_perm_option != kIluReorderingInput)
+      {
+         this->_col_perm_vec.Setup(0);
+      }
+      
       switch(this->_perm_option)
       {
          case kIluReorderingNo:
@@ -986,7 +1001,7 @@ namespace pargemslr
          }
          case kIluReorderingDdpq:
          {
-            PARGEMSLR_ERROR("Ddpq ordering not supported yet.");
+            PARGEMSLR_ERROR("The ddPQ ordering is computed during the factorization, use SetupILUTDdpq.");
             return PARGEMSLR_ERROR_INVALED_OPTION;
             break;
          }
@@ -2703,6 +2718,96 @@ namespace pargemslr
    template int precond_ilu_csr_seq_double::SetupILUTSupernodal( SequentialVectorClass<double> &x, SequentialVectorClass<double> &rhs);
    template int precond_ilu_csr_seq_complexs::SetupILUTSupernodal( SequentialVectorClass<complexs> &x, SequentialVectorClass<complexs> &rhs);
    template int precond_ilu_csr_seq_complexd::SetupILUTSupernodal( SequentialVectorClass<complexd> &x, SequentialVectorClass<complexd> &rhs);
+   
+   template <class MatrixType, class VectorType, typename DataType>
+   int IluClass<MatrixType, VectorType, DataType>::SetupILUTDdpq( VectorType &x, VectorType &rhs)
+   {
+      if(this->_ready)
+      {
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      if(!this->_matrix)
+      {
+         PARGEMSLR_ERROR("Call ILU without matrix.");
+         return PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+      
+      if(this->_modified || (PargemslrIsComplex<DataType>::value && this->_complex_shift != 0))
+      {
+         PARGEMSLR_ERROR("The ddPQ ordering does not support modified ILU or the complex shift.");
+         return PARGEMSLR_ERROR_INVALED_OPTION;
+      }
+      
+      typedef DataType T;
+      
+      int   n = this->_matrix->GetNumRowsLocal();
+      
+      PARGEMSLR_CHKERR(n != this->_matrix->GetNumColsLocal())
+      
+      if(this->_print_option>0)
+      {
+         PARGEMSLR_PRINT("Start ILUT with ddPQ ordering\n");
+         PARGEMSLR_PRINT("Droptol: %e; Max nnz per row: %d\n", this->_droptol, this->_max_row_nnz);
+      }
+      
+      T diag_shift;
+      this->_matrix->GetComplexShift(diag_shift);
+      
+      std::vector<int>  p, q, L_i, L_j, U_i, U_j;
+      std::vector<T>    L_a, D, U_a;
+      IluDdpqStats      stats;
+      
+      int err = IluDdpqFactorHost( n, this->_matrix->GetI(), this->_matrix->GetJ(), this->_matrix->GetData(), (double)this->_droptol,
+                                    this->_max_row_nnz, diag_shift, p, q, L_i, L_j, L_a, D, U_i, U_j, U_a, stats);
+      PARGEMSLR_RETURN_ON_ERROR(err);
+      
+      if(stats._zero_rows > 0)
+      {
+         PARGEMSLR_WARNING("ILUT zero row encountered, using a unit pivot.");
+      }
+      if(stats._small_pivots > 0)
+      {
+         PARGEMSLR_WARNING("Small pivot in the ILUT with ddPQ ordering, using the average entry of its row.");
+      }
+      
+      this->_L.Setup(n, n, (int)L_j.size());
+      this->_D.Setup(n);
+      this->_U.Setup(n, n, (int)U_j.size());
+      std::copy( L_i.begin(), L_i.end(), this->_L.GetI());
+      std::copy( L_j.begin(), L_j.end(), this->_L.GetJ());
+      std::copy( L_a.begin(), L_a.end(), this->_L.GetData());
+      std::copy( D.begin(), D.end(), this->_D.GetData());
+      std::copy( U_i.begin(), U_i.end(), this->_U.GetI());
+      std::copy( U_j.begin(), U_j.end(), this->_U.GetJ());
+      std::copy( U_a.begin(), U_a.end(), this->_U.GetData());
+      this->_L.SetNumNonzeros();
+      this->_U.SetNumNonzeros();
+      
+      this->_row_perm_vec.Setup(n);
+      this->_col_perm_vec.Setup(n);
+      std::copy( p.begin(), p.end(), this->_row_perm_vec.GetData());
+      std::copy( q.begin(), q.end(), this->_col_perm_vec.GetData());
+      
+      this->_n = n;
+      this->_nnz = n + (int)L_j.size() + (int)U_j.size();
+      
+      if(this->_print_option>0)
+      {
+         PARGEMSLR_PRINT("ILUT with ddPQ ordering: fill %f, level sizes", (double)this->_nnz/(double)PargemslrMax((long int)this->_matrix->GetNumNonzeros(),1L));
+         for(int size : stats._level_sizes)
+         {
+            PARGEMSLR_PRINT(" %d", size);
+         }
+         PARGEMSLR_PRINT("\n");
+      }
+      
+      return PARGEMSLR_SUCCESS;
+   }
+   template int precond_ilu_csr_seq_float::SetupILUTDdpq( SequentialVectorClass<float> &x, SequentialVectorClass<float> &rhs);
+   template int precond_ilu_csr_seq_double::SetupILUTDdpq( SequentialVectorClass<double> &x, SequentialVectorClass<double> &rhs);
+   template int precond_ilu_csr_seq_complexs::SetupILUTDdpq( SequentialVectorClass<complexs> &x, SequentialVectorClass<complexs> &rhs);
+   template int precond_ilu_csr_seq_complexd::SetupILUTDdpq( SequentialVectorClass<complexd> &x, SequentialVectorClass<complexd> &rhs);
    
    template <class MatrixType, class VectorType, typename DataType>
    int IluClass<MatrixType, VectorType, DataType>::SetupILUK( VectorType &x, VectorType &rhs)
@@ -4492,7 +4597,7 @@ namespace pargemslr
          return false;
       }
       
-      bool supported = !this->_modified && this->_perm_option != kIluReorderingInput;
+      bool supported = !this->_modified && this->_perm_option != kIluReorderingInput && this->_perm_option != kIluReorderingDdpq;
       
       if(this->_supernodal_option == kIluSupernodalAlways)
       {

@@ -1154,8 +1154,9 @@ namespace pargemslr
             switch(this->_gemslr_setups._perm_option_setup)
             {
                case kIluReorderingNo:
+               case kIluReorderingDdpq:
                {
-                  /* do nothing */
+                  /* do nothing, ddPQ is done in the ILUs */
                   break;
                }
                case kIluReorderingRcm:
@@ -1229,8 +1230,9 @@ namespace pargemslr
             switch(this->_gemslr_setups._perm_option_setup)
             {
                case kIluReorderingNo:
+               case kIluReorderingDdpq:
                {
-                  /* do nothing */
+                  /* do nothing, ddPQ is done in the ILUs */
                   break;
                }
                case kIluReorderingRcm:
@@ -1545,8 +1547,8 @@ namespace pargemslr
          /* turn off level-scheduling solve since we have one level of Openmp already */
          ilup->SetOpenMPOption(kIluOpenMPNo);
          
-         /* turn off permutation, since we already have it */
-         ilup->SetPermutationOption(kIluReorderingNo);
+         /* turn off permutation, since we already have it, except for ddPQ */
+         ilup->SetPermutationOption(this->_gemslr_setups._perm_option_setup == kIluReorderingDdpq ? kIluReorderingDdpq : kIluReorderingNo);
          
          /* setup the solver */
          err = PargemslrMax(err, ilup->Setup(dummyx, dummyrhs));
@@ -1615,8 +1617,8 @@ namespace pargemslr
          /* turn off level-scheduling solve since we have one level of Openmp already */
          ilup->SetOpenMPOption(kIluOpenMPNo);
          
-         /* turn off permutation, since we already have it */
-         ilup->SetPermutationOption(kIluReorderingNo);
+         /* turn off permutation, since we already have it, except for ddPQ */
+         ilup->SetPermutationOption(this->_gemslr_setups._perm_option_setup == kIluReorderingDdpq ? kIluReorderingDdpq : kIluReorderingNo);
          
          /* setup the solver */
          err = PargemslrMax(err, ilup->Setup(dummyx, dummyrhs));

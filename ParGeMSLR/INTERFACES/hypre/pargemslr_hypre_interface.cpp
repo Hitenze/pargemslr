@@ -712,6 +712,11 @@ int read_inputs_from_file(const char *filename, double *params)
                params[PARGEMSLR_IO_ILU_PERM_OPTION_GLOBAL] = kIluReorderingNd;
                params[PARGEMSLR_IO_ILU_PERM_OPTION_LOCAL] = kIluReorderingNd;
             }
+            else if(!strcmp(word, "DDPQ"))
+            {
+               params[PARGEMSLR_IO_ILU_PERM_OPTION_GLOBAL] = kIluReorderingDdpq;
+               params[PARGEMSLR_IO_ILU_PERM_OPTION_LOCAL] = kIluReorderingDdpq;
+            }
             else if(!strcmp(word, "NO"))
             {
                params[PARGEMSLR_IO_ILU_PERM_OPTION_GLOBAL] = kIluReorderingNo;

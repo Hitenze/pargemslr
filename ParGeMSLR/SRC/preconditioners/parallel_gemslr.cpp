@@ -1284,6 +1284,13 @@ namespace pargemslr
                break;
             }
             
+            if(this->_gemslr_setups._perm_option_setup == kIluReorderingDdpq)
+            {
+               /* the partial ILU has the same order for rows and columns */
+               PARGEMSLR_ERROR("EsMSLR doesn't support the ddPQ ordering, use GeMSLR or block Jacobi.");
+               return PARGEMSLR_ERROR_INVALED_OPTION;
+            }
+            
             break;
          }
          case kGemslrGlobalPrecondGeMSLR:
@@ -2943,7 +2950,7 @@ perm_gemslr_global:
          }
       }
       
-      if(this->_gemslr_setups._perm_option_setup == kIluReorderingNo)
+      if(this->_gemslr_setups._perm_option_setup == kIluReorderingNo || this->_gemslr_setups._perm_option_setup == kIluReorderingDdpq)
       {
          rcm_order.Setup(n_local);
          rcm_order.UnitPerm();
@@ -4008,7 +4015,8 @@ perm_gemslr_global:
          /* turn off level-scheduling solve */
          ilup->SetOpenMPOption(kIluOpenMPNo);
          
-         ilup->SetPermutationOption(kIluReorderingNo);
+         /* the other orders are already in B */
+         ilup->SetPermutationOption(this->_gemslr_setups._perm_option_setup == kIluReorderingDdpq ? kIluReorderingDdpq : kIluReorderingNo);
          
          /* setup the solver */
          err = PargemslrMax(err, ilup->Setup(dummyx, dummyrhs));
@@ -4079,7 +4087,8 @@ perm_gemslr_global:
          /* turn off level-scheduling solve */
          ilup->SetOpenMPOption(kIluOpenMPNo);
          
-         ilup->SetPermutationOption(kIluReorderingNo);
+         /* the other orders are already in B */
+         ilup->SetPermutationOption(this->_gemslr_setups._perm_option_setup == kIluReorderingDdpq ? kIluReorderingDdpq : kIluReorderingNo);
          
          /* setup the solver */
          err = PargemslrMax(err, ilup->Setup(dummyx, dummyrhs));

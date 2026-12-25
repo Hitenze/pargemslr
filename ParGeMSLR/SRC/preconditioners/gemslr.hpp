@@ -2233,8 +2233,8 @@ namespace pargemslr
       }
       
       /** 
-       * @brief   Set the global permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
-       * @details Set the global permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
+       * @brief   Set the global permutation option. 0: No; 1: RCM; 2: AMD; 3: ND; 4: ddPQ, ILUT only.
+       * @details Set the global permutation option. 0: No; 1: RCM; 2: AMD; 3: ND; 4: ddPQ, ILUT only.
        * @param   [in]   option The new option.
        * @return     Return error message.
        */
@@ -2242,14 +2242,14 @@ namespace pargemslr
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
          PARGEMSLR_FIRM_CHKERR(option < 0);
-         PARGEMSLR_FIRM_CHKERR(option > kIluReorderingNd);
+         PARGEMSLR_FIRM_CHKERR(option > kIluReorderingDdpq);
          this->_gemslr_setups._perm_option_setup = option;
          return PARGEMSLR_SUCCESS;
       }
       
       /** 
-       * @brief   Set the B part permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
-       * @details Set the B part permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
+       * @brief   Set the B part permutation option. 0: No; 1: RCM; 2: AMD; 3: ND; 4: ddPQ, ILUT only.
+       * @details Set the B part permutation option. 0: No; 1: RCM; 2: AMD; 3: ND; 4: ddPQ, ILUT only.
        * @param   [in]   option The new option.
        * @return     Return error message.
        */
@@ -2257,7 +2257,7 @@ namespace pargemslr
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
          PARGEMSLR_FIRM_CHKERR(option < 0);
-         PARGEMSLR_FIRM_CHKERR(option > kIluReorderingNd);
+         PARGEMSLR_FIRM_CHKERR(option > kIluReorderingDdpq);
          this->_gemslr_setups._perm_option_B_setup = option;
          return PARGEMSLR_SUCCESS;
       }

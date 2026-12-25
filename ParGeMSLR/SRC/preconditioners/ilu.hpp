@@ -87,7 +87,9 @@ namespace pargemslr
    /**
     * @brief   The ilu reordering option.
     * @details The ilu reordering option.
-    * @note    kIluReorderingInput: use user input option
+    * @note    kIluReorderingInput: use user input option \n
+    *          kIluReorderingDdpq: different orders for rows and columns, for small or zero diagonal entries. Only for
+    *          the row-based ILUT, which then works level by level, see ilu_ddpq.hpp.
     */
    enum IluReorderingOptionEnum
    {
@@ -773,6 +775,15 @@ namespace pargemslr
        * @return     Return error message.
        */
       int SetupILUTSupernodal( VectorType &x, VectorType &rhs);
+      
+      /**
+       * @brief   Setup the multilevel ILUT with the ddPQ ordering, see ilu_ddpq.hpp.
+       * @details Same factor layout as SetupILUT, with different row and column permutations.
+       * @param   [in]   x The initial guess.
+       * @param   [in]   rhs The right-hand-side.
+       * @return     Return error message.
+       */
+      int SetupILUTDdpq( VectorType &x, VectorType &rhs);
       
       /**
        * @brief   Whether kIluOptionILUT should use the supernodal ILU with the current settings.

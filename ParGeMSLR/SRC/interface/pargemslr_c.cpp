@@ -60,7 +60,7 @@ namespace
       {"ND", kGemslrPartitionND}, {"RKWAY", kGemslrPartitionRKway}, {NULL, 0}};
    const OptionValue kPermValues[] = {
       {"NO", kIluReorderingNo}, {"RCM", kIluReorderingRcm}, {"AMD", kIluReorderingAmd},
-      {"ND", kIluReorderingNd}, {NULL, 0}};
+      {"ND", kIluReorderingNd}, {"DDPQ", kIluReorderingDdpq}, {NULL, 0}};
    const OptionValue kLowRankValues[] = {
       {"STD", kGemslrLowrankNoRestart}, {"TR", kGemslrLowrankThickRestart},
       {"SUB", kGemslrLowrankSubspaceIteration}, {NULL, 0}};
@@ -135,7 +135,7 @@ namespace
          {SLOT_BOTH(ILU_LFIL_B), -1}, "ILUK level of fill of the B blocks"},
       {"ilu_lfil_c", kOptionInt, 0, NULL, ">= 0",
          {SLOT_BOTH(ILU_LFIL_C), -1}, "ILUK level of fill of the last C block"},
-      {"ilu_perm_option", kOptionEnum, 0, kPermValues, "NO, RCM, AMD, ND",
+      {"ilu_perm_option", kOptionEnum, 0, kPermValues, "NO, RCM, AMD, ND, DDPQ",
          {SLOT_BOTH(ILU_PERM_OPTION), -1}, "ILU reordering"},
       {"lr_arnoldi_option1", kOptionEnum, 0, kLowRankValues, "STD, TR, SUB",
          {SLOT_BOTH(LR_ARNOLDI_OPTION1), -1}, "low-rank algorithm on the top level"},
