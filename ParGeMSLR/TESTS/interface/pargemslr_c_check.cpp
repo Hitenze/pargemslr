@@ -231,7 +231,12 @@ static void TestSameAsNative(MPI_Comm comm, const char *type)
    struct { const char *name; const Setting *settings; bool shifted; } cases[] = {
       {"BJ", kBj, false}, {"BJ-ILUK", kBjIluk, false}, {"GEMSLR", kGemslr, false}, {"GEMSLR-local", kGemslrLocal, false},
       {"ESCHUR", kEschur, false}, {"ND-supernodal", kNdSupernodal, false},
-      {"GEMSLR-block", kGemslrBlock, false}, {"BJ-matching", kBjMatching, true}, {"GEMSLR-matching", kGemslrMatching, true}};
+      {"GEMSLR-block", kGemslrBlock, false},
+#ifndef PARGEMSLR_CUDA
+      /* CUDA builds do not use the matching */
+      {"BJ-matching", kBjMatching, true}, {"GEMSLR-matching", kGemslrMatching, true},
+#endif
+   };
 
    const TestMatrix<T> A0 = Convection<T>(comm, 12, 11, 10, 0.2, false);
    const TestMatrix<T> C0 = Convection<T>(comm, 7, 8, 9, -0.3, false);

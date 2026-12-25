@@ -290,11 +290,14 @@ int main(int argc, char *argv[])
       bad += CheckSmall<complexd>(1000);
       bad += CheckSmall<complexs>(1000);
    }
+#ifndef PARGEMSLR_CUDA
+   /* CUDA builds do not use the matching */
    bad += CheckParallel<double>("double", 1e-10, 0.0, parlog);
    bad += CheckParallel<double>("double", 1e-08, 2.0, parlog);
    bad += CheckParallel<float>("float", 1e-04, 0.0, parlog);
    bad += CheckParallel<complexd>("complexd", 1e-10, 0.0, parlog);
    bad += CheckParallel<complexs>("complexs", 1e-04, 0.0, parlog);
+#endif
 
    int all;
    MPI_Allreduce(&bad, &all, 1, MPI_INT, MPI_MAX, comm);
