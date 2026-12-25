@@ -88,6 +88,10 @@ For a versioned toolkit installation, also set `CMAKE_CUDA_COMPILER` and
 `CUDAToolkit_ROOT`, for example `/usr/local/cuda-12.8/bin/nvcc` and
 `/usr/local/cuda-12.8`.
 
+`CMAKE_CUDA_ARCHITECTURES` is the architecture of your GPU, for example 86 for an RTX 30 card or 75
+for a T4. The `.cu` files are compiled as C++17 with CUDA 13 and later and as C++11 with older
+versions, `PARGEMSLR_CUDA_STANDARD` changes it.
+
 ## hypre Interface
 
 The default hypre provider builds the repository's pinned v3.1.0 submodule:

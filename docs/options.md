@@ -232,4 +232,4 @@ sides. The low-rank space, and so the number of iterations, can differ from the 
   the parameter array, and `lr_block_size` in the interfaces.
 - Prefer `TR` for nonsymmetric matrices. The block version of `STD` keeps eigenvalues that have
   not converged.
-- Levels with too few unknowns and the sequential GeMSLR ignore the option.
+- Levels with too few unknowns, the sequential GeMSLR and solves on the GPU ignore the option.
