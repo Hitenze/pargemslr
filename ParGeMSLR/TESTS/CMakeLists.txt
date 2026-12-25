@@ -9,7 +9,7 @@ function(pargemslr_add_test_executable target output_dir)
     SUFFIX ".ex")
   if(PARGEMSLR_ENABLE_CUDA)
     set_target_properties(${target} PROPERTIES
-      CUDA_STANDARD 11
+      CUDA_STANDARD ${PARGEMSLR_CUDA_STANDARD}
       CUDA_STANDARD_REQUIRED ON)
   endif()
 endfunction()

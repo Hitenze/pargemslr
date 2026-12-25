@@ -21,6 +21,12 @@ if(PARGEMSLR_ENABLE_CUDA)
   set(CMAKE_CUDA_ARCHITECTURES "86" CACHE STRING "CUDA architectures for ParGeMSLR")
   enable_language(CUDA)
   find_package(CUDAToolkit REQUIRED)
+  # C++17 with CUDA 13 and later, where Thrust needs it
+  if(CMAKE_CUDA_COMPILER_VERSION VERSION_LESS 13)
+    set(PARGEMSLR_CUDA_STANDARD 11 CACHE STRING "C++ standard of the CUDA build")
+  else()
+    set(PARGEMSLR_CUDA_STANDARD 17 CACHE STRING "C++ standard of the CUDA build")
+  endif()
 endif()
 
 if(PARGEMSLR_ENABLE_MFEM AND NOT PARGEMSLR_ENABLE_HYPRE)
@@ -273,7 +279,7 @@ if(PARGEMSLR_ENABLE_CUDA)
     CUDA::cusparse
     CUDA::curand)
   set_target_properties(pargemslr PROPERTIES
-    CUDA_STANDARD 11
+    CUDA_STANDARD ${PARGEMSLR_CUDA_STANDARD}
     CUDA_STANDARD_REQUIRED ON)
 endif()
 

@@ -31,7 +31,7 @@ install(FILES HYPRE_pargemslr.h HYPRE_pargemslr.hpp
   DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 if(PARGEMSLR_ENABLE_CUDA)
   set_target_properties(pargemslr_hypre_interface PROPERTIES
-    CUDA_STANDARD 11
+    CUDA_STANDARD ${PARGEMSLR_CUDA_STANDARD}
     CUDA_STANDARD_REQUIRED ON)
 endif()
 

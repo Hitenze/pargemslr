@@ -16,7 +16,7 @@ set_target_properties(pargemslr_hypre_ij PROPERTIES
 
 if(PARGEMSLR_ENABLE_CUDA)
   set_target_properties(pargemslr_hypre_ij PROPERTIES
-    CUDA_STANDARD 11
+    CUDA_STANDARD ${PARGEMSLR_CUDA_STANDARD}
     CUDA_STANDARD_REQUIRED ON)
 endif()
 
