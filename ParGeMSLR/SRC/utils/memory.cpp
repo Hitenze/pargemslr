@@ -86,7 +86,7 @@ namespace pargemslr
     * @param [in] size size of the memory.
     * @return  Return the pointer to the memory.
     */
-   static inline void* PargemslrMallocDevice(int size)
+   static inline void* PargemslrMallocDevice(size_t size)
    {
       void        *ptr  = NULL;
 #ifdef PARGEMSLR_CUDA

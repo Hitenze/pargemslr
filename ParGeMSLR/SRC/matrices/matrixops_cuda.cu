@@ -348,16 +348,9 @@ namespace pargemslr
       /* allocate memory if we don't have enough */
       if( bufferSize > parallel_log::_cusparse_buffer_length )
       {
-         if(parallel_log::_cusparse_buffer_length == 0)
-         {
-            PARGEMSLR_REALLOC_VOID( parallel_log::_cusparse_buffer, parallel_log::_cusparse_buffer_length, bufferSize, kMemoryDevice)
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
-         else
-         {
-            PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
+         PARGEMSLR_FREE( parallel_log::_cusparse_buffer, kMemoryDevice);
+         PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
+         parallel_log::_cusparse_buffer_length = bufferSize;
       }
       
       PARGEMSLR_CUSPARSE_CALL( ( cusparseSpMV( parallel_log::_cusparse_handle,
@@ -431,16 +424,9 @@ namespace pargemslr
       /* allocate memory if we don't have enough */
       if( bufferSize > parallel_log::_cusparse_buffer_length )
       {
-         if(parallel_log::_cusparse_buffer_length == 0)
-         {
-            PARGEMSLR_REALLOC_VOID( parallel_log::_cusparse_buffer, parallel_log::_cusparse_buffer_length, bufferSize, kMemoryDevice)
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
-         else
-         {
-            PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
+         PARGEMSLR_FREE( parallel_log::_cusparse_buffer, kMemoryDevice);
+         PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
+         parallel_log::_cusparse_buffer_length = bufferSize;
       }
           
       PARGEMSLR_CUSPARSE_CALL( ( cusparseSpMV( parallel_log::_cusparse_handle,
@@ -531,16 +517,9 @@ namespace pargemslr
       /* allocate memory if we don't have enough */
       if( bufferSize > parallel_log::_cusparse_buffer_length )
       {
-         if(parallel_log::_cusparse_buffer_length == 0)
-         {
-            PARGEMSLR_REALLOC_VOID( parallel_log::_cusparse_buffer, parallel_log::_cusparse_buffer_length, bufferSize, kMemoryDevice)
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
-         else
-         {
-            PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
+         PARGEMSLR_FREE( parallel_log::_cusparse_buffer, kMemoryDevice);
+         PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
+         parallel_log::_cusparse_buffer_length = bufferSize;
       }
           
       PARGEMSLR_CUSPARSE_CALL( ( cusparseSpMV( parallel_log::_cusparse_handle,
@@ -631,16 +610,9 @@ namespace pargemslr
       /* allocate memory if we don't have enough */
       if( bufferSize > parallel_log::_cusparse_buffer_length )
       {
-         if(parallel_log::_cusparse_buffer_length == 0)
-         {
-            PARGEMSLR_REALLOC_VOID( parallel_log::_cusparse_buffer, parallel_log::_cusparse_buffer_length, bufferSize, kMemoryDevice)
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
-         else
-         {
-            PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
+         PARGEMSLR_FREE( parallel_log::_cusparse_buffer, kMemoryDevice);
+         PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
+         parallel_log::_cusparse_buffer_length = bufferSize;
       }
           
       PARGEMSLR_CUSPARSE_CALL( ( cusparseSpMV( parallel_log::_cusparse_handle,

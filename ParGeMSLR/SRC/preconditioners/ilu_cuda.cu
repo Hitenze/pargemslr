@@ -177,6 +177,11 @@ namespace pargemslr
       this->_max_row_nnz_s = 200;
       this->_option = kIluOptionILUT;
       this->_perm_option = kIluReorderingAmd;
+      this->_supernodal_option = IluGetDefaultSupernodalOption();
+      this->_supernodal_droptol = IluGetDefaultSupernodalDroptol();
+      this->_supernodal_fill_ratio = IluGetDefaultSupernodalFillRatio();
+      this->_supernodal_fallback = IluGetDefaultSupernodalFallback();
+      this->_supernodal_used = false;
       this->_omp_option = kIluOpenMPNo;
       this->_poly_order = 3;
       this->_row_perm_vec.Clear();
@@ -561,16 +566,9 @@ namespace pargemslr
          /* 3. Create working array, since they won't be visited by host, allocate on device */
          if( bufferSize > parallel_log::_cusparse_buffer_length )
          {
-            if(parallel_log::_cusparse_buffer_length == 0)
-            {
-               PARGEMSLR_REALLOC_VOID( parallel_log::_cusparse_buffer, parallel_log::_cusparse_buffer_length, bufferSize, kMemoryDevice)
-               parallel_log::_cusparse_buffer_length = bufferSize;
-            }
-            else
-            {
-               PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
-               parallel_log::_cusparse_buffer_length = bufferSize;
-            }
+            PARGEMSLR_FREE( parallel_log::_cusparse_buffer, kMemoryDevice);
+            PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
+            parallel_log::_cusparse_buffer_length = bufferSize;
          }
 
          /* 4. Now perform the analysis */
