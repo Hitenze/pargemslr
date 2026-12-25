@@ -5570,14 +5570,14 @@ perm_gemslr_global:
 #ifdef PARGEMSLR_TIMING
          if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, err = PargemslrMax( err, this->SolveB(x, rhs, 0, level)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, err = PargemslrMax( err, this->SolveLastLevel(x, rhs, level)));
          }
          else
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT_L, err = PargemslrMax( err, this->SolveB(x, rhs, 0, level)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT_L, err = PargemslrMax( err, this->SolveLastLevel(x, rhs, level)));
          }
 #else
-         err = PargemslrMax( err, this->SolveB(x, rhs, 0, level));
+         err = PargemslrMax( err, this->SolveLastLevel(x, rhs, level));
 #endif
          
          /* might need to apply permutation 
@@ -5822,14 +5822,14 @@ perm_gemslr_global:
 #ifdef PARGEMSLR_TIMING
          if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, err = PargemslrMax( err, this->SolveB(x, rhs, 0, level)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, err = PargemslrMax( err, this->SolveLastLevel(x, rhs, level)));
          }
          else
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT_L, err = PargemslrMax( err, this->SolveB(x, rhs, 0, level)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT_L, err = PargemslrMax( err, this->SolveLastLevel(x, rhs, level)));
          }
 #else
-         err = PargemslrMax( err, this->SolveB(x, rhs, 0, level));
+         err = PargemslrMax( err, this->SolveLastLevel(x, rhs, level));
 #endif
          
          /* might need to apply permutation 
@@ -6062,14 +6062,14 @@ perm_gemslr_global:
 #ifdef PARGEMSLR_TIMING
          if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, err = PargemslrMax( err, this->SolveB(x, rhs, 0, level)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, err = PargemslrMax( err, this->SolveLastLevel(x, rhs, level)));
          }
          else
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT_L, err = PargemslrMax( err, this->SolveB(x, rhs, 0, level)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT_L, err = PargemslrMax( err, this->SolveLastLevel(x, rhs, level)));
          }
 #else
-         err = PargemslrMax( err, this->SolveB(x, rhs, 0, level));
+         err = PargemslrMax( err, this->SolveLastLevel(x, rhs, level));
 #endif
          
          /* might need to apply permutation 
@@ -7020,6 +7020,91 @@ perm_gemslr_global:
    template int precond_gemslr_csr_par_complexd::ACMatVec( int level, char trans, const complexd &alpha, ParallelVectorClass<complexd> &x, const complexd &beta, ParallelVectorClass<complexd> &y);
    
    template <class MatrixType, class VectorType, typename DataType>
+   int ParallelGemslrClass<MatrixType, VectorType, DataType>::SolveLastLevel( VectorType &x, VectorType &rhs, int level)
+   {
+      ParallelGemslrLevelClass< MatrixType, VectorType, DataType> &level_str = this->_levs_v[level];
+      
+      if(!this->_gemslr_setups._level_setups._C_lr_pslr || level_str._lrc <= 0)
+      {
+         return this->SolveB(x, rhs, 0, level);
+      }
+      
+      /* S = C0 - R with the block diagonal C0, and G = (RC0^{-1})^{m+1}:
+       * S^{-1} = [\sum_{0-m} (C0^{-1}R)^i]C0^{-1}(I-G)^{-1}, (I-G)^{-1} is I plus the low-rank correction
+       */
+      int i, err = PARGEMSLR_SUCCESS;
+      DataType one(1.0), zero(0.0);
+      
+      VectorType z, y;
+      z.SetupPtrStr(x);
+      z.UpdatePtr( level_str._work_vector.GetData() + level_str._work_vector_unit_length * 3, this->_location);
+      y.SetupPtrStr(x);
+      y.UpdatePtr( level_str._work_vector.GetData() + level_str._work_vector_unit_length * 4, this->_location);
+      
+      err = PargemslrMax( err, this->SolveApplyLowRankLevel( z, rhs, level));
+      z.Axpy( one, rhs);
+      
+      err = PargemslrMax( err, this->SolveB(x, z, 0, level));
+      for(i = 0 ; i < this->_gemslr_setups._level_setups._B_poly_order ; i ++)
+      {
+         /* x = C0^{-1}(z + Rx) */
+         y.Fill(zero);
+         err = PargemslrMax( err, this->LastLevelOffdMatVec( x, y, level));
+         y.Axpy( one, z);
+         err = PargemslrMax( err, this->SolveB(x, y, 0, level));
+      }
+      
+      z.Clear();
+      y.Clear();
+      
+      return err;
+   }
+   template int precond_gemslr_csr_par_float::SolveLastLevel( ParallelVectorClass<float> &x, ParallelVectorClass<float> &rhs, int level);
+   template int precond_gemslr_csr_par_double::SolveLastLevel( ParallelVectorClass<double> &x, ParallelVectorClass<double> &rhs, int level);
+   template int precond_gemslr_csr_par_complexs::SolveLastLevel( ParallelVectorClass<complexs> &x, ParallelVectorClass<complexs> &rhs, int level);
+   template int precond_gemslr_csr_par_complexd::SolveLastLevel( ParallelVectorClass<complexd> &x, ParallelVectorClass<complexd> &rhs, int level);
+   
+   template <class MatrixType, class VectorType, typename DataType>
+   int ParallelGemslrClass<MatrixType, VectorType, DataType>::LastLevelOffdMatVec( VectorType &x, VectorType &y, int level)
+   {
+      int err = PARGEMSLR_SUCCESS;
+      DataType one(1.0), zero(0.0), mone(-1.0);
+      ParallelGemslrLevelClass< MatrixType, VectorType, DataType> &level_str = this->_levs_v[level];
+      
+#ifdef PARGEMSLR_TIMING
+      int np, myid;
+      MPI_Comm comm;
+      this->_matrix->GetMpiInfo(np, myid, comm);
+#endif
+      
+      if(level == 0)
+      {
+#ifdef PARGEMSLR_TIMING
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_CMV, (err = PargemslrMax( err, level_str._C_mat.MatVecOffd( 'N', mone, x, zero, y))));
+#else
+         err = PargemslrMax( err, level_str._C_mat.MatVecOffd( 'N', mone, x, zero, y));
+#endif
+      }
+      else if(level_str._comm_helper._is_ready)
+      {
+         level_str._comm_helper.DataTransferReverse( x, level_str._rhs3_temp, this->_location, this->_location);
+         level_str._sol3_temp.Fill(0.0);
+         err = PargemslrMax( err, this->SchurMatVec(level-1, 1, 'N', one, level_str._rhs3_temp, zero, level_str._sol3_temp));
+         level_str._comm_helper.DataTransfer(level_str._sol3_temp, y, this->_location, this->_location);
+      }
+      else
+      {
+         err = PargemslrMax( err, this->SchurMatVec(level-1, 1, 'N', one, x, zero, y));
+      }
+      
+      return err;
+   }
+   template int precond_gemslr_csr_par_float::LastLevelOffdMatVec( ParallelVectorClass<float> &x, ParallelVectorClass<float> &y, int level);
+   template int precond_gemslr_csr_par_double::LastLevelOffdMatVec( ParallelVectorClass<double> &x, ParallelVectorClass<double> &y, int level);
+   template int precond_gemslr_csr_par_complexs::LastLevelOffdMatVec( ParallelVectorClass<complexs> &x, ParallelVectorClass<complexs> &y, int level);
+   template int precond_gemslr_csr_par_complexd::LastLevelOffdMatVec( ParallelVectorClass<complexd> &x, ParallelVectorClass<complexd> &y, int level);
+   
+   template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::PCLRMatVec( int level, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y)
    {
       int err = PARGEMSLR_SUCCESS;
@@ -7029,25 +7114,13 @@ perm_gemslr_global:
       /* we only supports last level */
       PARGEMSLR_CHKERR(level != this->_nlev_used - 1);
       
-#ifdef PARGEMSLR_TIMING
-      int np, myid;
-      MPI_Comm comm;
-      this->_matrix->GetMpiInfo(np, myid, comm);
-#endif
-      
       /* define the data type */
       typedef DataType T;
       
       ParallelGemslrLevelClass< MatrixType, VectorType, DataType> &level_str = this->_levs_v[level];
       
-      bool apply_perm = level_str._comm_helper._is_ready;
-      
       int i;
-      T one, zero, mone;
-      
-      one = 1.0;
-      zero = 0.0;
-      mone = -1.0;
+      T zero = 0.0;
       
       VectorType yl, zl;
       yl.SetupPtrStr(x);
@@ -7069,57 +7142,13 @@ perm_gemslr_global:
       /* simply (-CoffdC^{-1})^m */
       err = PargemslrMax( err, this->SolveB(zl, x, 0, level));
       
-      if(level == 0)
-      {
-#ifdef PARGEMSLR_TIMING
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_CMV, (err = PargemslrMax( err, level_str._C_mat.MatVecOffd( 'N', mone, zl, zero, y))));
-#else
-         err = PargemslrMax( err, level_str._C_mat.MatVecOffd( 'N', mone, zl, zero, y));
-#endif
-      }
-      else
-      {
-         if(apply_perm)
-         {
-            /* in this case, we need to apply the permutation */
-            level_str._comm_helper.DataTransferReverse( zl, level_str._rhs3_temp, this->_location, this->_location);
-            level_str._sol3_temp.Fill(0.0);
-            err = PargemslrMax( err, this->SchurMatVec(level-1, 1, 'N', one, level_str._rhs3_temp, zero, level_str._sol3_temp));
-            level_str._comm_helper.DataTransfer(level_str._sol3_temp, y, this->_location, this->_location);
-         }
-         else
-         {
-            err = PargemslrMax( err, this->SchurMatVec(level-1, 1, 'N', one, zl, zero, y));
-         }
-      }
+      err = PargemslrMax( err, this->LastLevelOffdMatVec( zl, y, level));
       
       /* apply one extra time */
       for(i = 0 ; i < this->_gemslr_setups._level_setups._B_poly_order ; i ++)
       {
          err = PargemslrMax( err, this->SolveB(zl, y, 0, level));
-         if(level == 0)
-         {
-#ifdef PARGEMSLR_TIMING
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_CMV, (err = PargemslrMax( err, level_str._C_mat.MatVecOffd( 'N', mone, zl, zero, y))));
-#else
-            err = PargemslrMax( err, level_str._C_mat.MatVecOffd( 'N', mone, zl, zero, y));
-#endif
-         }
-         else
-         {
-            if(apply_perm)
-            {
-               /* in this case, we need to apply the permutation */
-               level_str._comm_helper.DataTransferReverse( zl, level_str._rhs3_temp, this->_location, this->_location);
-               level_str._sol3_temp.Fill(0.0);
-               err = PargemslrMax( err, this->SchurMatVec(level-1, 1, 'N', one, level_str._rhs3_temp, zero, level_str._sol3_temp));
-               level_str._comm_helper.DataTransfer(level_str._sol3_temp, y, this->_location, this->_location);
-            }
-            else
-            {
-               err = PargemslrMax( err, this->SchurMatVec(level-1, 1, 'N', one, zl, zero, y));
-            }
-         }
+         err = PargemslrMax( err, this->LastLevelOffdMatVec( zl, y, level));
       }
       
       yl.Clear();

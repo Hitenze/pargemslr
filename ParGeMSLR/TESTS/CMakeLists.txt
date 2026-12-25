@@ -88,6 +88,8 @@ pargemslr_add_test_executable(grid_check parallel
   grid_check.cpp)
 pargemslr_add_test_executable(matvec_error_check parallel
   matvec_error_check.cpp)
+pargemslr_add_test_executable(last_level_check parallel
+  last_level_check.cpp)
 pargemslr_add_test_executable(dense_size_check parallel
   dense_size_check.cpp)
 pargemslr_add_test_executable(bad_files_check parallel
@@ -225,6 +227,9 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(grid_r4 4 grid_check)
   pargemslr_add_mpi_test(matvec_error_r1 1 matvec_error_check)
   pargemslr_add_mpi_test(matvec_error_r3 3 matvec_error_check)
+  pargemslr_add_mpi_test(last_level_r1 1 last_level_check)
+  pargemslr_add_mpi_test(last_level_r2 2 last_level_check)
+  pargemslr_add_mpi_test(last_level_r4 4 last_level_check)
 
   if(NOT PARGEMSLR_ENABLE_DEBUG_CHECKS)
     function(pargemslr_add_driver_error_test name ranks target dir)

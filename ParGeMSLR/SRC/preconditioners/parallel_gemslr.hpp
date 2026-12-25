@@ -1448,6 +1448,26 @@ namespace pargemslr
       int ACMatVec( int level, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y);
       
       /**
+       * @brief   Solve with the last level. With BJILUT2 and BJILUK2 use the power iterations and the low-rank correction.
+       * @details Solve with the last level. With BJILUT2 and BJILUK2 use the power iterations and the low-rank correction.
+       * @param   [out]    x The solution.
+       * @param   [in]     rhs The right-hand side.
+       * @param   [in]     level The last level.
+       * @return     Return error message.
+       */
+      int SolveLastLevel( VectorType &x, VectorType &rhs, int level);
+      
+      /**
+       * @brief   y = (EB^{-1}F - C_offd)x on the last level, the part of the Schur complement outside the diagonal blocks.
+       * @details y = (EB^{-1}F - C_offd)x on the last level, the part of the Schur complement outside the diagonal blocks.
+       * @param   [in]     x The input vector.
+       * @param   [out]    y The output vector.
+       * @param   [in]     level The last level.
+       * @return     Return error message.
+       */
+      int LastLevelOffdMatVec( VectorType &x, VectorType &y, int level);
+      
+      /**
        * @brief   The matvec function y = (EsC^{-1})^m*x. Note that alpha and beta are untouched.
        * @details The matvec function y = (EsC^{-1})^m*x. Note that alpha and beta are untouched.
        * @param [in]       trans Whether or not transpose matrix A.

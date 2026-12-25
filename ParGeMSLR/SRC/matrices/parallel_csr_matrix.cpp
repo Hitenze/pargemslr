@@ -2201,6 +2201,14 @@ namespace pargemslr
          {
             err = this->_offd_mat.MatVec( 'N', alpha, this->_matvec_working_vec, beta, y);
          }
+         else if(beta == T(0.0))
+         {
+            y.Fill(T(0.0));
+         }
+         else if(beta != T(1.0))
+         {
+            y.Scale(beta);
+         }
          
          /* done */
          
