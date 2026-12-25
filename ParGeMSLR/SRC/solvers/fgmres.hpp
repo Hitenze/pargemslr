@@ -530,7 +530,7 @@ namespace pargemslr
             if (this->_print_option==0 && parallel_log::_grank == 0)
             {
                //PARGEMSLR_PRINT("Rel. residual at the end of current cycle (# of steps per cycle: %d): %e \n", this->_kdim, normr / this->_rel_res_vector[0]);
-               PARGEMSLR_PRINT("Rel. residual at the end of current cycle (# of steps per cycle: %d): %e \n", this->_kdim, this->_rel_res_vector[0]);
+               PARGEMSLR_PRINT("Rel. residual at the end of current cycle (# of steps per cycle: %d): %e \n", this->_kdim, this->_rel_res_vector[this->_iter]);
             }
             
             /* Solve the upper triangular system */
