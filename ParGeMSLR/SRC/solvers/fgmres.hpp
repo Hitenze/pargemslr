@@ -583,6 +583,10 @@ namespace pargemslr
          z.Clear();
          w.Clear();
          
+         if(np > 1)
+         {
+            PARGEMSLR_MPI_CALL( MPI_Allreduce( MPI_IN_PLACE, &err, 1, MPI_INT, MPI_MAX, comm) );
+         }
          return err;
       }
       

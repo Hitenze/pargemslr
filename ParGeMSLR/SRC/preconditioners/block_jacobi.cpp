@@ -168,11 +168,21 @@ namespace pargemslr
       PARGEMSLR_CHKERR(this->_matrix == NULL);
       
       /* set matrix to the diagonal mat */
-      err = this->_local_precond->SetMatrix(this->_matrix->GetDiagMat()); PARGEMSLR_RETURN_ON_ERROR(err);
-      err = this->_local_precond->SetSolveLocation(this->_location); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->_local_precond->SetMatrix(this->_matrix->GetDiagMat());
+      err = err ? err : this->_local_precond->SetSolveLocation(this->_location);
       
       /* setup the local preconditioner */
-      err = this->_local_precond->Setup(x.GetDataVector(), rhs.GetDataVector()); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = err ? err : this->_local_precond->Setup(x.GetDataVector(), rhs.GetDataVector());
+      
+      /* the same error on all ranks */
+      int np, myid;
+      MPI_Comm comm;
+      this->_matrix->GetMpiInfo(np, myid, comm);
+      if(np > 1)
+      {
+         PARGEMSLR_MPI_CALL( MPI_Allreduce( MPI_IN_PLACE, &err, 1, MPI_INT, MPI_MAX, comm) );
+      }
+      PARGEMSLR_RETURN_ON_ERROR(err);
       
       this->_solver_precision = x.GetPrecision();
       

@@ -113,6 +113,27 @@ static void CheckType(const char *type)
       Check(Solved(ilu.SolveMultiRhs(1, lx.GetData(), n, lb.GetData(), n)), type, "ILU with multiple right-hand sides after a setup");
    }
    {
+      /* only the last rank fails, all ranks return the error */
+      const bool last = parallel_log::_grank == parallel_log::_gsize - 1;
+      Ilu ilu;
+      ilu.SetPermutationOption(last ? kIluReorderingDdpq : kIluReorderingNo);
+      BlockJacobi precond;
+      precond.SetMatrix(A);
+      precond.SetLocalPreconditioner(ilu);
+      FlexGmresClass<Matrix, Vector, T> solver;
+      solver.SetMatrix(A);
+      solver.SetPrintOption(-1);
+      solver.SetPreconditioner(precond);
+      Check(precond.Setup(x, b) != PARGEMSLR_SUCCESS && Refused(precond.Solve(x, b)), type, "block Jacobi, the setup fails on one rank");
+      Check(solver.Setup(x, b) != PARGEMSLR_SUCCESS && Refused(solver.Solve(x, b)), type, "FGMRES, the setup fails on one rank");
+      if(last) ilu.SetPermutationOption(kIluReorderingNo);
+      Check(solver.Setup(x, b) == PARGEMSLR_SUCCESS && Solved(solver.Solve(x, b)), type, "FGMRES with block Jacobi after a new setup");
+      if(last) ilu.Clear();
+      solver.SetMaxNumberIterations(3);
+      Check(solver.Solve(x, b) != PARGEMSLR_SUCCESS, type, "FGMRES, the preconditioner fails on one rank");
+      x.Fill(T(7.0));
+   }
+   {
       /* FGMRES with a new preconditioner and no new setup */
       ParGemslr precond, precond2;
       SetOptions(precond, kGemslrCSolveILUT);
