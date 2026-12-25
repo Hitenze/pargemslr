@@ -55,7 +55,7 @@ mpirun -np 2 ../../../build/ParGeMSLR/TESTS/parallel/driver_laplacian_gemslr_par
 The driver reads the problems from `lapfile_real` and the [options](docs/options.md)
 from `inputs`. For the first problem it prints, among other things:
 
-<!-- output -->
+<!-- output: 1e-6 -->
 ```text
 Solution info:
 	Number of iterations: 6

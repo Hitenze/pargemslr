@@ -44,7 +44,7 @@ mpirun -np 4 ./example_hypre 40
 mpirun -np 4 ./example_hypre 40 ../../../../ParGeMSLR/TESTS/parallel/inputs
 ```
 
-<!-- output -->
+<!-- output: 1e-8 -->
 ```text
 Iterations 35, relative residual 6.437e-09
 Iterations 12, relative residual 2.196e-09

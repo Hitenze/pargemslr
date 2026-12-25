@@ -10,11 +10,12 @@ of the repository. A comment in front of a code block says what to do with it:
     <!-- run: hypre -->    only with --with hypre, the same for mfem and petsc
     <!-- file: name -->    save it as a file before the commands of the page run
     <!-- output -->        the last command must print these lines in this order
+    <!-- output: 1e-8 -->  the same, and the residuals must not be larger than 1e-8
     <!-- api: header -->   the declarations must be in this header
 
 In an output a line "..." stands for any number of lines. Integers may differ by
 one or 5%, other numbers by a factor of 3, because they depend on the compiler
-and the BLAS.
+and the BLAS. A zero, such as an error code, must be a zero.
 """
 
 import argparse
@@ -33,6 +34,7 @@ SHARED = ["README.md", "BUILDING.md", "docs/usage.md", "docs/options.md", "docs/
 FENCE = re.compile(r"^(?P<indent> *)(?P<fence>`{3,})(?P<info>[^`]*)$")
 MARKER = re.compile(r"^<!-- (run|file|output|api)(?:: (.*?))? -->$")
 NUMBER = re.compile(r"[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
+RESIDUAL = re.compile(rf"(?:residual|rel res):? +({NUMBER.pattern})")
 
 failures = []
 
@@ -67,17 +69,18 @@ def blocks(page):
 def close(expected, got):
     if re.fullmatch(r"[-+]?\d+", expected) and re.fullmatch(r"[-+]?\d+", got):
         a, b = int(expected), int(got)
-        return abs(a - b) <= max(1, 0.05 * abs(a))
+        return a == b or (a * b != 0 and abs(a - b) <= max(1, 0.05 * abs(a)))
     a, b = float(expected), float(got)
     return a == b or (a * b > 0 and 1 / 3 <= a / b <= 3)
 
 
-def same_line(expected, got):
+def same_line(expected, got, tol):
     words = [NUMBER.sub("#", " ".join(line.split())) for line in (expected, got)]
-    return words[0] == words[1] and all(map(close, NUMBER.findall(expected), NUMBER.findall(got)))
+    return (words[0] == words[1] and all(map(close, NUMBER.findall(expected), NUMBER.findall(got)))
+            and all(float(residual) <= tol for residual in RESIDUAL.findall(got)))
 
 
-def missing_line(expected, got):
+def missing_line(expected, got, tol):
     """The first expected line that is not in the output, or None."""
     lines, position, skip = got.splitlines(), 0, True
     for line in expected.splitlines():
@@ -88,9 +91,9 @@ def missing_line(expected, got):
             continue
         while position < len(lines) and not lines[position].strip():
             position += 1
-        while skip and position < len(lines) and not same_line(line, lines[position]):
+        while skip and position < len(lines) and not same_line(line, lines[position], tol):
             position += 1
-        if position == len(lines) or not same_line(line, lines[position]):
+        if position == len(lines) or not same_line(line, lines[position], tol):
             return line
         position, skip = position + 1, False
     return None
@@ -132,7 +135,7 @@ def run_examples(pages, features):
                     else:
                         print(f"ok   {where}")
                 elif marker == "output" and output is not None:
-                    line = missing_line(code, output)
+                    line = missing_line(code, output, float(argument or "inf"))
                     if line is not None:
                         fail(where, f"the output has no line\n{line}\n--- output\n{output[-6000:]}")
     print(f"{ran} examples")

@@ -198,7 +198,7 @@ cmake --build build --parallel
 mpirun -np 4 build/solve pargemslr/ParGeMSLR/TESTS/parallel/Matrices/gr_30_30.mtx
 ```
 
-<!-- output -->
+<!-- output: 1e-8 -->
 ```text
 error 0, 5 iterations, relative residual 8.05e-09
 ```

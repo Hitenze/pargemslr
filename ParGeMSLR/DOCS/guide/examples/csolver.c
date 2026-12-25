@@ -49,9 +49,9 @@ int main(int argc, char **argv)
    }
 
    double *x = calloc(m + 2, sizeof(double)) , *r = malloc(m * sizeof(double));
-   double *z = malloc(m * sizeof(double)), norm = 1.0;
+   double *z = malloc(m * sizeof(double)), norm;
    x ++;                                     /* x[-1] and x[m] are the neighbors */
-   for(k = 0 ; k < 50 && norm > 1e-10 ; k ++)
+   for(k = 0 ; ; k ++)
    {
       int    left = me > 0 ? me - 1 : MPI_PROC_NULL, right = me < np - 1 ? me + 1 : MPI_PROC_NULL;
       double sum = 0.0;
@@ -66,12 +66,15 @@ int main(int argc, char **argv)
       }
       MPI_Allreduce(&sum, &norm, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
       norm = sqrt(norm / n);
-      PargemslrSolverApply(solver, r, z, PARGEMSLR_C_HOST);
+      if(norm <= 1e-10 || k == 50) { break; }
+      if(PargemslrSolverApply(solver, r, z, PARGEMSLR_C_HOST)) { MPI_Abort(MPI_COMM_WORLD, 1); }
       for(i = 0 ; i < m ; i ++) { x[i] += z[i]; }
    }
    if(me == 0) { printf("%d steps, relative residual %.1e\n", k, norm); }
 
    PargemslrSolverDestroy(&solver);
+   free(di); free(dj); free(oi); free(da);
+   free(x - 1); free(r); free(z);
    MPI_Finalize();
    return 0;
 }

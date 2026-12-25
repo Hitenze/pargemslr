@@ -24,7 +24,7 @@ cd ParGeMSLR/TESTS/parallel
 mpirun -np 2 ../../../build/ParGeMSLR/TESTS/parallel/driver_laplacian_gemslr_par.ex
 ```
 
-<!-- output -->
+<!-- output: 1e-6 -->
 ```text
 Running test number 1
 	Solving Laplacian 32 32 32 0.010000 -0.010000 0.000000 0.000000

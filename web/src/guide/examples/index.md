@@ -338,7 +338,7 @@ int main(int argc, char **argv)
 mpirun -np 4 programs/build/distributed
 ```
 
-<!-- output -->
+<!-- output: 1e-8 -->
 ```text
 26 iterations, relative residual 9.3e-09, max |u| = 0.8029
 ```

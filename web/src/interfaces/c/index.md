@@ -100,7 +100,7 @@ int main(int argc, char **argv)
          if(rank == 0) { printf("%d iterations, relative residual %.2e\n", it, norm / norm0); }
          break;
       }
-      PargemslrSolverApply(solver, r, z, PARGEMSLR_C_HOST);
+      if(PargemslrSolverApply(solver, r, z, PARGEMSLR_C_HOST)) { MPI_Abort(MPI_COMM_WORLD, 1); }
       for(k = 0 ; k < nrow ; k ++) { x[k] += z[k]; }
    }
 
@@ -132,7 +132,7 @@ cmake --build richardson/build
 mpirun -np 4 richardson/build/richardson
 ```
 
-<!-- output -->
+<!-- output: 1e-8 -->
 ```text
 fill 6.38
 4 iterations, relative residual 7.24e-09
