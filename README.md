@@ -18,10 +18,6 @@ precondition the solvers of hypre, MFEM and PETSc.
   <img alt="Two levels of GeMSLR: a forward sweep to the lower level, a solve with C and a low-rank correction, and a backward sweep" src="docs/figures/gemslr-light.svg">
 </picture>
 
-> [!NOTE]
-> Version 2.0 is under development. The stable release is
-> [version 1.0.0](https://github.com/Hitenze/pargemslr/releases/tag/v1.0.0).
-
 ## Installation
 
 You need a C++11 compiler, MPI, CMake 3.18+ and OpenBLAS. On Ubuntu:
