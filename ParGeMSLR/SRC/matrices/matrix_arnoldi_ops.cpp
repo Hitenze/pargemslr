@@ -35,6 +35,22 @@ using namespace std;
 
 namespace pargemslr
 {
+   /* 2-norm of the columns j to j+ncol-1 together, LAPACK does not scale the eigenvectors to 2-norm 1 */
+   template <typename T>
+   static auto ColumnNorm( DenseMatrixClass<T> &Q, int m, int j, int ncol) -> decltype(PargemslrAbs(T()))
+   {
+      decltype(PargemslrAbs(T())) sum = 0;
+      for(int k = j ; k < j+ncol ; k ++)
+      {
+         for(int l = 0 ; l < m ; l ++)
+         {
+            const auto v = PargemslrAbs(Q(l, k));
+            sum += v*v;
+         }
+      }
+      return std::sqrt(sum);
+   }
+   
    /* false if the host matrix has Inf or NaN */
    template <typename T>
    static bool DenseMatrixIsFinite( DenseMatrixClass<T> &H)
@@ -1041,7 +1057,8 @@ namespace pargemslr
          if( i < m-1 && wi[i] > 0 && wi[i] == -wi[i+1])
          {
             /* In this case we have a pair of eigenvalues */
-            res = PargemslrAbs(Qe_last(0, i)+Qe_last(0, i+1));
+            /* the real and the imaginary part of the last component */
+            res = std::hypot(Qe_last(0, i), Qe_last(0, i+1)) / ColumnNorm(Qe, m, i, 2);
             if(res < tol_eig)
             {
                /* those are two convergenced eigenvalues */
@@ -1095,7 +1112,7 @@ namespace pargemslr
          }
          else
          {
-            res = PargemslrAbs(Qe_last(0, i));
+            res = PargemslrAbs(Qe_last(0, i)) / ColumnNorm(Qe, m, i, 1);
             if(res < tol_eig)
             {
                /* this is a convergenced eigenvalue */
@@ -1228,7 +1245,7 @@ namespace pargemslr
       /* loop through w */
       for(i = 0 ; i < m ; i ++)
       {
-         res = PargemslrAbs(Qe_last(0, i));
+         res = PargemslrAbs(Qe_last(0, i)) / ColumnNorm(Qe, m, i, 1);
          if(res < tol_eig)
          {
             /* this is a convergenced eigenvalue */
