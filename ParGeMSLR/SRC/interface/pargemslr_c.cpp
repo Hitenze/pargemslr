@@ -899,7 +899,10 @@ int PargemslrSolverCreate(PargemslrScalarType type, PargemslrSolver *solver)
    *solver = NULL;
    try
    {
-      switch(type)
+      /* a C program can pass any value, which C++ must not read as an enum */
+      unsigned int type_id = 0;
+      std::memcpy(&type_id, &type, sizeof(type));
+      switch(type_id)
       {
          case PARGEMSLR_C_FLOAT:          *solver = new SolverImpl<float>(); break;
          case PARGEMSLR_C_DOUBLE:         *solver = new SolverImpl<double>(); break;
