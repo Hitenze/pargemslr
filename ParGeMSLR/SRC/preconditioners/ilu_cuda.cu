@@ -716,6 +716,12 @@ namespace pargemslr
 
       PARGEMSLR_CHKERR(this->_n != x.GetLengthLocal() || this->_n != rhs.GetLengthLocal());
 
+      if(!(this->_ready))
+      {
+         PARGEMSLR_ERROR("Solve without setup.");
+         return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
+      }
+
       if(this->_n == 0)
       {
          return PARGEMSLR_SUCCESS;
@@ -799,6 +805,12 @@ namespace pargemslr
 
       PARGEMSLR_CHKERR(this->_nB != x.GetLengthLocal() || this->_nB != rhs.GetLengthLocal());
 
+      if(!(this->_ready))
+      {
+         PARGEMSLR_ERROR("Solve without setup.");
+         return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
+      }
+
       if(this->_nB == 0)
       {
          return PARGEMSLR_SUCCESS;
@@ -881,6 +893,12 @@ namespace pargemslr
       }
 
       PARGEMSLR_CHKERR(this->_nB != x.GetLengthLocal() || this->_nB != rhs.GetLengthLocal());
+
+      if(!(this->_ready))
+      {
+         PARGEMSLR_ERROR("Solve without setup.");
+         return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
+      }
 
       if(this->_nB == 0)
       {
