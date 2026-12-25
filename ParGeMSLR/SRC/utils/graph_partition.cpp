@@ -13,6 +13,7 @@
 #include <numeric>
 #include <cmath>
 #include <climits>
+#include <cstdio>
 #include <utility>
 #include <functional>
 
@@ -2497,6 +2498,23 @@ namespace
       if (have) g.Finalize();
    }
 
+   /** @brief Warn once, from rank 0, when every rank gets a copy of a graph of more than 256 MB. */
+   void WarnLargeGather(const DGraph &d)
+   {
+      static bool warned = false;
+      I m = (I)d.adjncy.size();
+      MPI_Allreduce(MPI_IN_PLACE, &m, 1, kMpiIdx, MPI_SUM, d.comm);
+      const double mb = (24.0 * (double)d.vtxdist[d.np] + 16.0 * (double)m) / (1 << 20);
+      if (warned || mb <= 256.0) return;
+      warned = true;
+      if (d.me == 0)
+      {
+         printf("Warning: the partitioner copies the graph (%ld nodes, %ld edges) to every MPI rank, about %.0f MB per rank. "
+                "Compile with ParMETIS (-DPARGEMSLR_ENABLE_PARMETIS=ON) to avoid it.\n",
+                (long)d.vtxdist[d.np], (long)(m / 2), mb);
+      }
+   }
+
    /** @brief Reusable buffers for parallel k-way refinement. */
    struct ParKwayWork
    {
@@ -2835,6 +2853,7 @@ gidx_t ParPartKway(const gidx_t *vtxdist, const gidx_t *xadj, const gidx_t *adjn
 
    /* replicated initial partition with a different seed on every rank, keep the best one */
    const DGraph &cd = *ds.back();
+   WarnLargeGather(cd);
    Graph cg;
    GatherGraph(cd, cg, -1);
    Symmetrize(cg); /* the input may list an edge in one direction only or with two weights */
