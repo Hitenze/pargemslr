@@ -4,6 +4,7 @@
 - [Where to start](#where-to-start)
 - [List of options](#list-of-options)
 - [Column matching](#column-matching)
+- [ddPQ ordering](#ddpq-ordering)
 - [Supernodal ILU](#supernodal-ilu)
 - [Low-rank setup with blocks of vectors](#low-rank-setup-with-blocks-of-vectors)
 
@@ -59,7 +60,7 @@ The problems are the lines `64 64 64 0.0 0.01 -0.01 0.0`, `32 32 32 0.1 0.01 -0.
 3. Try a larger rank, and a larger `kdim`.
 4. Look at the diagonal of the matrix. The ILU factorizations do not pivot, so zeros or very small
    diagonal entries often give a poor preconditioner, or Inf and NaN. Try
-   [`matching`](#column-matching) 2, with `GEMSLR`.
+   [`matching`](#column-matching) 2, with `GEMSLR`, and then also the [ddPQ ordering](#ddpq-ordering).
 
 **The setup is slow**
 
@@ -124,7 +125,7 @@ These belong to the drivers and `FlexGmresClass`. The interfaces use the solver 
 | `ilu_droptol_b`, `_ef`, `_s`, `_c` | 16 | real | `1e-03` each | `1e-02`, `1e-02`, `1e-03`, `1e-03` | ILUT drop tolerance of the B blocks, the E and F blocks and the Schur complement (`ESCHUR`), and the last level. `ilu_droptol` sets all four. |
 | `ilu_max_row_nnz_b`, `_s`, `_c` | 17 | integer | `200` each | `100`, `200`, `200` | Maximum number of nonzeros per row of each ILUT factor. `ilu_max_row_nnz` sets all three. |
 | `ilu_lfil_b`, `_c` | 18 | integer | `2`, `2` | `0`, `0` | Level of fill of `ILUK`. `ilu_lfil` sets both. The line has three values and the second one is not used. |
-| `ilu_perm_option` | 19 | `NO`, `RCM`, `AMD`, `ND` | `RCM` | `AMD` | Ordering of the local ILUs. The supernodal ILU chooses its own. |
+| `ilu_perm_option` | 19 | `NO`, `RCM`, `AMD`, `ND`, `DDPQ` | `RCM` | `AMD` | Ordering of the local ILUs. The supernodal ILU chooses its own. `DDPQ` is the [ddPQ ordering](#ddpq-ordering). |
 | `ilu_supernodal`, `_tol`, `_ratio`, `_fallback` | 36 | see [below](#supernodal-ilu) | `DEFAULT -1 -1` | `DEFAULT -1 -1 -1` | Supernodal ILU for small drop tolerances. |
 
 ### Low-rank correction
@@ -191,6 +192,25 @@ How to set it: `-matching 0|1|2` for the parallel drivers, `matching` in the int
 
 Rank 0 computes the matching and needs the pattern and the absolute values of the whole matrix. The
 sequential GeMSLR and CUDA builds do not have the option.
+
+## ddPQ ordering
+
+`ilu_perm_option` `DDPQ` is for matrices with zero or tiny diagonal entries. Each local ILU then
+chooses different orders for its rows and columns, so that large entries become the pivots. The
+factorization is an ILUT that works level by level, see [Methods](methods.md#ilu-factorizations).
+
+- Try [`matching`](#column-matching) 2 first. It looks for large entries in the whole matrix, ddPQ only
+  inside one local block. With `GEMSLR` ddPQ alone does not help matrices with a zero diagonal block
+  (Stokes, KKT).
+- Then try `DDPQ` together with `matching` 2. For circuits, chemical processes, optimal control and LP bases it
+  often needs fewer iterations and less fill than `matching` 2 with `RCM`.
+- Keep `RCM` if the diagonal is good. ddPQ then needs more iterations, most of all for one-dimensional
+  problems.
+- For drop tolerances below `1e-4` the supernodal ILU usually has less fill.
+
+It works with `GEMSLR` and `BJ`, and with the ILUT values of `b_precond_top`, `b_precond_lower` and
+`c_precond` (`BJILUT` with `BJ`). `ILUK`, `ESCHUR`, `ilu_supernodal` `ALWAYS` and `diag_shift` for complex
+matrices return an error. With `ilu_supernodal` `AUTO` the row-based ILUT is used for every drop tolerance.
 
 ## Supernodal ILU
 

@@ -93,14 +93,38 @@ settings.
 | `RCM` | reverse Cuthill-McKee, a small bandwidth. A good choice for moderate fill. |
 | `AMD` | approximate minimum degree, less fill for accurate factorizations |
 | `ND` | nested dissection |
+| `DDPQ` | different orders of the rows and columns, chosen during the factorization, see [below](#ddpq) |
 
 The supernodal ILU uses its own ordering, except when the user gives a permutation. Then the
 row-based ILUT is used.
 
 ## Pivots
 
-None of the factorizations exchanges rows. A zero or tiny pivot gives large entries in the factors,
+With the orderings `NO`, `RCM`, `AMD` and `ND` the pivots are the diagonal entries. A zero or tiny pivot gives large entries in the factors,
 and in the worst case Inf or NaN. [Column matching](/methods/matching/) moves large entries to the
 diagonal before the partition and the factorizations.
 
-<References :entries="['saad-1994', 'saad-2003', 'li-shao-2011', 'duff-reid-1983', 'liu-1992', 'liu-1986', 'gilbert-ng-peyton-1994', 'ashcraft-grimes-1989', 'cuthill-mckee-1969', 'amestoy-davis-duff-1996']" />
+## ddPQ
+
+The ddPQ ordering (Saad, 2005) finds pivots away from the diagonal. Every row proposes its largest
+entry $a_{ij}$ as a pivot. The rows are visited in the order of
+
+$$
+\frac{|a_{ij}|}{\|a_{i*}\|_1\, \mathrm{nnz}(a_{i*})},
+$$
+so rows with a dominant entry and few nonzeros come first. A row is accepted if its pivot column is free and the pivot
+still dominates the entries in the columns that are already taken. The accepted rows and columns
+come first:
+
+$$
+P A Q^T = \begin{pmatrix} B & F \\ E & C \end{pmatrix},
+$$
+
+and $B$ is close to diagonally dominant. ParGeMSLR orders $B$ with AMD, factors it with ILUT, and does the same
+with the Schur complement $C - E B^{-1} F$, as in ARMS (Saad and Suchomel, 2002). The Schur complement is dropped
+like the factors. When it is small, or when few rows are accepted, it is factored with
+column pivoting. All levels together are one factorization $A(p,q) \approx L U$.
+
+[Options](/guide/options/#ddpq-ordering) says when to use it.
+
+<References :entries="['saad-1994', 'saad-2003', 'li-shao-2011', 'duff-reid-1983', 'liu-1992', 'liu-1986', 'gilbert-ng-peyton-1994', 'ashcraft-grimes-1989', 'cuthill-mckee-1969', 'amestoy-davis-duff-1996', 'saad-2005', 'saad-suchomel-2002']" />

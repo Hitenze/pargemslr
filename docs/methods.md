@@ -90,7 +90,13 @@ algorithms.
   columns of U in a supernode [8]. The symbolic part uses elimination trees [9], column counts
   [10] and relaxed supernodes [11]. [Options](options.md#supernodal-ilu) says when it is used.
 
-None of them pivots for stability. Zeros or very small entries on the diagonal can give a poor
+- **ILUT with the ddPQ ordering:** for matrices with small diagonal entries. The ddPQ ordering of
+  [16] permutes the rows and the columns so that the leading block is diagonally dominant. This
+  block is factored with ILUT, and the same is done with its Schur complement, as in ARMS [17]. The
+  last Schur complement is factored with column pivoting. The levels are put together in one L and
+  one U, so that a solve costs the same as with ILUT of the same fill.
+
+The others do not pivot for stability. Zeros or very small entries on the diagonal can give a poor
 preconditioner, or one with Inf or NaN. The option [`matching`](options.md#column-matching) then
 permutes the columns first, so that the product of the diagonal entries is as large as possible
 [12, 13], and can scale the matrix with the dual variables of the matching. It uses shortest
@@ -131,5 +137,7 @@ METIS and ParMETIS instead. More on the
 13. I. S. Duff and J. Koster, On algorithms for permuting large entries to the diagonal of a sparse matrix, SIAM J. Matrix Anal. Appl., 22(4):973-996, 2001.
 14. R. Jonker and A. Volgenant, A shortest augmenting path algorithm for dense and sparse linear assignment problems, Computing, 38:325-340, 1987.
 15. X. S. Li and J. W. Demmel, SuperLU_DIST: a scalable distributed-memory sparse direct solver for unsymmetric linear systems, ACM Trans. Math. Softw., 29(2):110-140, 2003.
+16. Y. Saad, Multilevel ILU with reorderings for diagonal dominance, SIAM J. Sci. Comput., 27(3):1032-1057, 2005.
+17. Y. Saad and B. Suchomel, ARMS: an algebraic recursive multilevel solver for general sparse linear systems, Numer. Linear Algebra Appl., 9(5):359-378, 2002.
 
 The [user's guide](../ParGeMSLR/DOCS/Documentation.pdf) has the derivations and the algorithms.

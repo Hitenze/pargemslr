@@ -54,7 +54,7 @@ Name & Line & Values & File & Default & Meaning \\
 \opt{ilu\_\allowbreak{}max\_\allowbreak{}row\_\allowbreak{}nnz\_\allowbreak{}c} & 17 & integer & \opt{200} & \opt{200} & The same for the last level. \opt{ilu\_max\_row\_nnz} sets all three. \\
 \opt{ilu\_\allowbreak{}lfil\_\allowbreak{}b} & 18 & integer & \opt{2} & \opt{0} & Level of fill of \opt{ILUK}, $B$ blocks. \\
 \opt{ilu\_\allowbreak{}lfil\_\allowbreak{}c} & 18 & integer & \opt{2} & \opt{0} & Level of fill of \opt{ILUK}, last level. \opt{ilu\_lfil} sets both. The line has three values, and the second is not used. \\
-\opt{ilu\_\allowbreak{}perm\_\allowbreak{}option} & 19 & \opt{NO}, \opt{RCM}, \opt{AMD}, \opt{ND} & \opt{RCM} & \opt{AMD} & Fill-reducing ordering (Section~\ref{sec:orderings}). \\
+\opt{ilu\_\allowbreak{}perm\_\allowbreak{}option} & 19 & \opt{NO}, \opt{RCM}, \opt{AMD}, \opt{ND}, \opt{DDPQ} & \opt{RCM} & \opt{AMD} & Ordering of the local ILUs (Sections~\ref{sec:orderings} and~\ref{sec:ddpq}). \\
 \opt{ilu\_\allowbreak{}supernodal} & 36 & \opt{DEFAULT}, \opt{AUTO}, \opt{NEVER}, \opt{ALWAYS} & \opt{DEFAULT} & \opt{DEFAULT} & Supernodal ILU (Section~\ref{sec:supernodal}); \opt{DEFAULT} is \opt{AUTO} or the value of the environment variable. \\
 \opt{ilu\_\allowbreak{}supernodal\_\allowbreak{}tol} & 36 & real & \opt{-1} & \opt{-1} & \opt{AUTO}: use it below this drop tolerance; a negative value means $10^{-4}$. \\
 \opt{ilu\_\allowbreak{}supernodal\_\allowbreak{}ratio} & 36 & real & \opt{-1} & \opt{-1} & \opt{AUTO}: ratio $\rho$; negative means 0.6, zero ignores \opt{ilu\_max\_row\_nnz}. \\

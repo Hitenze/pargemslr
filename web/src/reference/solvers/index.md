@@ -67,7 +67,7 @@ int SolveMultiRhs( int nrhs, DataType *x, int ldx, DataType *rhs, int ldrhs);
 | Setter | Values |
 |---|---|
 | `SetOption` | `kIluOptionILUT`, `kIluOptionILUK`, `kIluOptionPartialILUT` |
-| `SetPermutationOption` | `kIluReorderingNo`, `kIluReorderingRcm`, `kIluReorderingAmd`, `kIluReorderingNd` |
+| `SetPermutationOption` | `kIluReorderingNo`, `kIluReorderingRcm`, `kIluReorderingAmd`, `kIluReorderingNd`, `kIluReorderingDdpq` |
 | `SetSupernodalOption` | `kIluSupernodalAuto`, `kIluSupernodalNever`, `kIluSupernodalAlways` |
 
 - `GetL()`, `GetD()` and `GetU()` return the factors: the strictly lower part, the inverse of the

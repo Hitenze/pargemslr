@@ -4,8 +4,8 @@
 The diagonal blocks of all levels, and the diagonal blocks of block Jacobi, are
 factored as $B\approx\MB=LU$, with $L$ unit lower triangular and $U$ upper
 triangular. In this section $B=(b_{ij})$ is one such block of order $n$, already
-permuted by the ordering of Section~\ref{sec:orderings}. None of the factorizations
-pivots. A pivot of modulus less than $10^{-6}$ is replaced by $10^{-6}$ with a warning. In ILUT and
+permuted by the ordering of Section~\ref{sec:orderings}. Only the ILUT with the ddPQ ordering
+pivots. In the others a pivot of modulus less than $10^{-6}$ is replaced by $10^{-6}$ with a warning. In ILUT and
 in the supernodal ILU a row without a nonzero entry gets the pivot~1.
 
 \subsection{ILUT}
@@ -82,6 +82,36 @@ A row of $L_B$, of $\widetilde E$, and of $(U_B,\widetilde F)$ has at most
 \opt{ilu\_max\_row\_nnz\_b} off-diagonal entries. A row of $S_{\mathrm{loc}}$ keeps its
 diagonal entry and at most \opt{ilu\_max\_row\_nnz\_s} others. The option
 \opt{b\_precond\_top} does not apply to level~0 of ESCHUR.
+
+\subsection{ILUT with the ddPQ ordering}
+\label{sec:ddpq}
+
+With \opt{ilu\_perm\_option DDPQ} the pivots are not taken from the diagonal. The ddPQ
+ordering~\cite{saad2005ddpq} finds permutations of the rows and columns such that
+\begin{equation}
+  PBQ^\hT=\begin{pmatrix}B_{11}&B_{12}\\B_{21}&B_{22}\end{pmatrix}
+\end{equation}
+with a leading block that is close to diagonally dominant. Row $i$ proposes its entry $b_{ij}$ of
+largest modulus as a pivot. The rows with $\rho_i=\abs{b_{ij}}/\norm{b_{i*}}_1\ge0.1\max_k\rho_k$
+are visited in the order of decreasing $\rho_i/\nnz(b_{i*})$. A row is accepted if column $j$ is free and
+$\abs{b_{ij}}$ is at least the sum of the moduli in the columns that are already taken. Its other
+columns with large entries are then kept out of $B_{11}$.
+
+The factorization follows ARMS~\cite{saad2002arms}. $B_{11}$ is ordered with AMD and factored
+with ILUT, and the same steps are applied to the Schur complement
+$B_{22}-B_{21}B_{11}^{-1}B_{12}$. The recursion ends when the Schur complement has at most 50
+rows, when less than 5\% of its rows are accepted, or after 20 levels. This last
+matrix is factored by ILUT with column pivoting. The factors of all levels form one factorization
+$B(p,q)\approx LU$, and the solve is that of ILUT.
+
+On each level the ordering, the drop rule and the choice of pivots use the matrix with its columns
+scaled by powers of two. The tolerance of a row is \eqref{eq:rowtol} for the row of the current Schur
+complement. A row of $L$ and a row of $U$ have at most $q$ entries, and a row of a Schur complement
+at most $2q$.
+
+The ordering needs \opt{ILUT} and \opt{GEMSLR} or \opt{BJ}. \opt{ILUK}, \opt{ESCHUR},
+\opt{ilu\_supernodal ALWAYS} and, for complex matrices, \opt{diag\_shift 1} give an error, and with \opt{ilu\_supernodal AUTO}
+the supernodal ILU is not used.
 
 \subsection{Supernodal ILU}
 \label{sec:supernodal}

@@ -556,5 +556,34 @@
     "issue": "6",
     "page": "1404-1411",
     "DOI": "10.1137/0916081"
+  },
+  {
+    "id": "saad-2005",
+    "type": "article",
+    "title": "Multilevel ILU with reorderings for diagonal dominance",
+    "author": [
+      { "family": "Saad", "given": "Yousef" }
+    ],
+    "year": 2005,
+    "container": "SIAM Journal on Scientific Computing",
+    "volume": "27",
+    "issue": "3",
+    "page": "1032-1057",
+    "DOI": "10.1137/030602733"
+  },
+  {
+    "id": "saad-suchomel-2002",
+    "type": "article",
+    "title": "ARMS: an algebraic recursive multilevel solver for general sparse linear systems",
+    "author": [
+      { "family": "Saad", "given": "Yousef" },
+      { "family": "Suchomel", "given": "Brian" }
+    ],
+    "year": 2002,
+    "container": "Numerical Linear Algebra with Applications",
+    "volume": "9",
+    "issue": "5",
+    "page": "359-378",
+    "DOI": "10.1002/nla.279"
   }
 ]
