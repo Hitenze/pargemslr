@@ -1094,7 +1094,7 @@ namespace pargemslr
 
       /* find out size of sparse matrix .... */
 
-      if ((ret_code = mm_read_mtx_crd_size(f, &M, &N, &nz)) !=0)
+      if ((ret_code = mm_read_mtx_crd_size(f, &M, &N, &nz)) !=0 || N != 1)
       {
          printf("Invalid Size.\n");
          return PARGEMSLR_ERROR_IO_ERROR;
@@ -1164,7 +1164,7 @@ namespace pargemslr
 
       /* find out size of sparse matrix .... */
 
-      if ((ret_code = mm_read_mtx_crd_size(f, &M, &N, &nz)) !=0)
+      if ((ret_code = mm_read_mtx_crd_size(f, &M, &N, &nz)) !=0 || N != 1)
       {
          printf("Invalid Size.\n");
          return PARGEMSLR_ERROR_IO_ERROR;

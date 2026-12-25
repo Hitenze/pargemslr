@@ -128,6 +128,8 @@ int main(int argc, char **argv)
       CheckAll(banner + "real general\n", "no size", true, false, parlog);
       CheckAll(banner + "real general\n" + size + "2\n1 1 1\n", "missing entry", true, false, parlog);
       CheckAll(banner + "real general\n" + size + "1\n99 1 1\n", "index out of range", true, false, parlog);
+      snprintf(size, sizeof(size), "%d 2 ", 3 * np);
+      CheckAll(banner + "real general\n" + size + "2\n1 1 1\n1 2 3\n", "two columns", true, false, parlog);
 
       MPI_Barrier(MPI_COMM_WORLD);
       if(parallel_log::_grank == 0) remove(name);
