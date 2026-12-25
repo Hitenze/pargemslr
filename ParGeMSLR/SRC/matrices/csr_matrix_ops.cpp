@@ -57,14 +57,14 @@ namespace pargemslr
       {
          if (trans == 'N')
          {
-            PARGEMSLR_MALLOC(x_temp, nrows, kMemoryHost, T);
-            PARGEMSLR_MEMCPY(x_temp, y, nrows, kMemoryHost, kMemoryHost, T);
+            PARGEMSLR_MALLOC(x_temp, ncols, kMemoryHost, T);
+            PARGEMSLR_MEMCPY(x_temp, y, ncols, kMemoryHost, kMemoryHost, T);
             x = x_temp;
          }
          else if( (trans == 'T') || (trans == 'C') )
          {
-            PARGEMSLR_MALLOC(x_temp, ncols, kMemoryHost, T);
-            PARGEMSLR_MEMCPY(x_temp, y, ncols, kMemoryHost, kMemoryHost, T);
+            PARGEMSLR_MALLOC(x_temp, nrows, kMemoryHost, T);
+            PARGEMSLR_MEMCPY(x_temp, y, nrows, kMemoryHost, kMemoryHost, T);
             x = x_temp;
          }
          else
@@ -441,8 +441,8 @@ namespace pargemslr
          default: return PARGEMSLR_ERROR_INVALED_PARAM;
       }
 
-      /* MKL returns an error for a matrix without rows or entries */
-      if(nrows <= 0 || ia[0] == ia[nrows]
+      /* MKL returns an error for a matrix without rows or entries, and needs different x and y */
+      if(x == y || nrows <= 0 || ia[0] == ia[nrows]
          || create( &A, SPARSE_INDEX_BASE_ZERO, nrows, ncols, const_cast<int*>(ia), const_cast<int*>(ia+1), const_cast<int*>(ja), (MKL_T*)aa) != SPARSE_STATUS_SUCCESS)
       {
          return CsrMatrixPMatVecHostTemplate(ia, ja, aa, nrows, ncols, trans, alpha, x, beta, y);
@@ -467,11 +467,14 @@ namespace pargemslr
 #if INTEL_MKL_VERSION >= 20260000
       return CsrMatrixPMatVecMkl<float, float>( mkl_sparse_s_create_csr, mkl_sparse_s_mv, ia, ja, aa, nrows, ncols, trans, alpha, x, beta, y);
 #else
-      /* mkl matdescra, general 0-based matrix
-       * for MKL, I is two vectors of size nrow, I_start and I_end, thus, can be discontinues on J
-       */
-      mkl_scsrmv( &trans, &nrows, &ncols, &alpha, "GXXCXX", aa, ja, ia, ia+1, x, &beta , y);
-      return PARGEMSLR_SUCCESS;
+      if(x != y)
+      {
+         /* mkl matdescra, general 0-based matrix
+          * for MKL, I is two vectors of size nrow, I_start and I_end, thus, can be discontinues on J
+          */
+         mkl_scsrmv( &trans, &nrows, &ncols, &alpha, "GXXCXX", aa, ja, ia, ia+1, x, &beta , y);
+         return PARGEMSLR_SUCCESS;
+      }
 #endif
 #endif
       return CsrMatrixPMatVecHostTemplate(ia, ja, aa, nrows, ncols, trans, alpha, x, beta, y);
@@ -483,11 +486,14 @@ namespace pargemslr
 #if INTEL_MKL_VERSION >= 20260000
       return CsrMatrixPMatVecMkl<double, double>( mkl_sparse_d_create_csr, mkl_sparse_d_mv, ia, ja, aa, nrows, ncols, trans, alpha, x, beta, y);
 #else
-      /* mkl matdescra, general 0-based matrix
-       * for MKL, I is two vectors of size nrow, I_start and I_end, thus, can be discontinues on J
-       */
-      mkl_dcsrmv( &trans, &nrows, &ncols, &alpha, "GXXCXX", aa, ja, ia, ia+1, x, &beta, y);
-      return PARGEMSLR_SUCCESS;
+      if(x != y)
+      {
+         /* mkl matdescra, general 0-based matrix
+          * for MKL, I is two vectors of size nrow, I_start and I_end, thus, can be discontinues on J
+          */
+         mkl_dcsrmv( &trans, &nrows, &ncols, &alpha, "GXXCXX", aa, ja, ia, ia+1, x, &beta, y);
+         return PARGEMSLR_SUCCESS;
+      }
 #endif
 #endif
       return CsrMatrixPMatVecHostTemplate(ia, ja, aa, nrows, ncols, trans, alpha, x, beta, y);
@@ -499,11 +505,14 @@ namespace pargemslr
 #if INTEL_MKL_VERSION >= 20260000
       return CsrMatrixPMatVecMkl<complexs, MKL_Complex8>( mkl_sparse_c_create_csr, mkl_sparse_c_mv, ia, ja, aa, nrows, ncols, trans, alpha, x, beta, y);
 #else
-      /* mkl matdescra, general 0-based matrix
-       * for MKL, I is two vectors of size nrow, I_start and I_end, thus, can be discontinues on J
-       */
-      mkl_ccsrmv( &trans, &nrows, &ncols, (MKL_Complex8*)&alpha, "GXXCXX", (MKL_Complex8*)aa, ja, ia, ia+1, (MKL_Complex8*)x, (MKL_Complex8*)&beta , (MKL_Complex8*)y);
-      return PARGEMSLR_SUCCESS;
+      if(x != y)
+      {
+         /* mkl matdescra, general 0-based matrix
+          * for MKL, I is two vectors of size nrow, I_start and I_end, thus, can be discontinues on J
+          */
+         mkl_ccsrmv( &trans, &nrows, &ncols, (MKL_Complex8*)&alpha, "GXXCXX", (MKL_Complex8*)aa, ja, ia, ia+1, (MKL_Complex8*)x, (MKL_Complex8*)&beta , (MKL_Complex8*)y);
+         return PARGEMSLR_SUCCESS;
+      }
 #endif
 #endif
       return CsrMatrixPMatVecHostTemplate(ia, ja, aa, nrows, ncols, trans, alpha, x, beta, y);
@@ -515,11 +524,14 @@ namespace pargemslr
 #if INTEL_MKL_VERSION >= 20260000
       return CsrMatrixPMatVecMkl<complexd, MKL_Complex16>( mkl_sparse_z_create_csr, mkl_sparse_z_mv, ia, ja, aa, nrows, ncols, trans, alpha, x, beta, y);
 #else
-      /* mkl matdescra, general 0-based matrix
-       * for MKL, I is two vectors of size nrow, I_start and I_end, thus, can be discontinues on J
-       */
-      mkl_zcsrmv( &trans, &nrows, &ncols, (MKL_Complex16*)&alpha, "GXXCXX", (MKL_Complex16*)aa, ja, ia, ia+1, (MKL_Complex16*)x, (MKL_Complex16*)&beta , (MKL_Complex16*)y);
-      return PARGEMSLR_SUCCESS;
+      if(x != y)
+      {
+         /* mkl matdescra, general 0-based matrix
+          * for MKL, I is two vectors of size nrow, I_start and I_end, thus, can be discontinues on J
+          */
+         mkl_zcsrmv( &trans, &nrows, &ncols, (MKL_Complex16*)&alpha, "GXXCXX", (MKL_Complex16*)aa, ja, ia, ia+1, (MKL_Complex16*)x, (MKL_Complex16*)&beta , (MKL_Complex16*)y);
+         return PARGEMSLR_SUCCESS;
+      }
 #endif
 #endif
       return CsrMatrixPMatVecHostTemplate(ia, ja, aa, nrows, ncols, trans, alpha, x, beta, y);

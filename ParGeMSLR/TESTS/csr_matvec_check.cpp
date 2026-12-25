@@ -1,5 +1,6 @@
 /* y = alpha*op(A)*x + beta*y on the host against a plain loop. All values are small multiples of 0.5, so the results are exact. */
 #include "pargemslr.hpp"
+#include <algorithm>
 #include <cstdio>
 #include <limits>
 #include <vector>
@@ -37,6 +38,7 @@ static int CheckProduct(int m, int n, const std::vector<int> &ia, const std::vec
 {
    const int      lx = trans == 'N' ? n : m, ly = trans == 'N' ? m : n;
    std::vector<T> x = Entries<T>(lx, seed), y = Entries<T>(ly, seed), exact(ly);
+   const std::vector<T> y0 = y;
 
    for(int i = 0 ; i < ly ; i ++)
    {
@@ -68,6 +70,20 @@ static int CheckProduct(int m, int n, const std::vector<int> &ia, const std::vec
    for(int i = 0 ; i < ly ; i ++)
    {
       bad |= !(y[i] == exact[i]);
+   }
+
+   /* x and y are the same vector, so beta*x is added in place of beta*y */
+   std::vector<T> z(std::max(lx, ly)), z0;
+   for(int i = 0 ; i < (int)z.size() ; i ++)
+   {
+      z[i] = i < lx ? x[i] : T(1.0);
+   }
+   z0 = z;
+   bad |= CsrMatrixPMatVecHost(ia.data(), ja.empty() ? NULL : ja.data(), aa.empty() ? NULL : aa.data(),
+                               m, n, trans, alpha, z.data(), beta, z.data()) != PARGEMSLR_SUCCESS;
+   for(int i = 0 ; i < ly ; i ++)
+   {
+      bad |= !(z[i] == exact[i] - beta*y0[i] + beta*z0[i]);
    }
    return bad;
 }
