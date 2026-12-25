@@ -65,8 +65,9 @@ The problems are the lines `64 64 64 0.0 0.01 -0.01 0.0`, `32 32 32 0.1 0.01 -0.
 
 1. Check the build: `CMAKE_BUILD_TYPE=Release` and `PARGEMSLR_ENABLE_BLAS=ON`.
 2. Look at the timing that the drivers print. The low-rank setup is often the largest part.
-3. Set `lr_block_size` to 8. In our tests it made the whole setup 1.2 to 2.2 times faster. On a few
-   difficult matrices the solver then no longer converged.
+3. Set `lr_block_size` to 8. On the problems of Table 5.2 in the
+   [user's guide](../ParGeMSLR/DOCS/Documentation.pdf) the whole setup is 1.5 to 2.7 times faster. A few
+   difficult matrices no longer converge with it.
 4. On easy problems use a smaller rank, or rank 0. The table shows a problem that does not need the
    correction and one that does.
 
@@ -90,8 +91,8 @@ several values on a line have one name per value, in the order of the line.
 | `b_precond_top` | 3 | `ILUT`, `ILUK`, `GEMSLR` | `ILUT` | `ILUT` | Solver of the B blocks on the top levels. `GEMSLR` is a local GeMSLR on each rank. |
 | `b_precond_top_levels` | 4 | integer | `1` | `1` | Number of levels that use `b_precond_top`. |
 | `b_precond_lower` | 5 | `ILUT`, `ILUK`, `GEMSLR` | `ILUT` | `ILUT` | Solver of the B blocks on the other levels. |
-| `c_precond` | 6 | `ILUT`, `ILUK`, `BJILUT`, `BJILUK`, `BJILUT2`, `BJILUK2` | `BJILUT` | `ILUT` | Solver of the last level: one ILU of the whole level on one rank (`ILUT`, `ILUK`), block Jacobi (`BJ...`), or block Jacobi with power iterations and a low-rank correction (`BJ...2`). |
-| `c_iter` | 7 | integer | `1` | `3` | Number of these power iterations. |
+| `c_precond` | 6 | `ILUT`, `ILUK`, `BJILUT`, `BJILUK`, `BJILUT2`, `BJILUK2` | `BJILUT` | `ILUT` | Solver of the last level: one ILU of the whole level on one rank (`ILUT`, `ILUK`), block Jacobi (`BJILUT`, `BJILUK`), or the same with a low-rank correction that the setup computes with power iterations and the solve does not use (`BJILUT2`, `BJILUK2`). |
+| `c_iter` | 7 | integer | `1` | `3` | Number of these power iterations, without effect on the solve. |
 | `matching` | | `0`, `1`, `2` | | `0` | [Column matching](#column-matching): put large entries on the diagonal first. It is not in the `inputs` files. |
 | `global_solve` | 32 | `LU`, `U`, `MUL` | `LU` | `LU` | `LU` is the block LU solve, `U` skips the block L solve, `MUL` is a multiplicative solve. |
 | `diag_shift` | 31 | `0`, `1` | `0` | `0` | Complex shift in the ILUT, for complex matrices. |
@@ -152,13 +153,13 @@ These belong to the drivers and `FlexGmresClass`. The interfaces use the solver 
 
 | Name | Line | Values | File | Default | Meaning |
 |---|---|---|---|---|---|
-| `npx, npy, npz` | 33 | integers | `1 1 2` | | Grid drivers: ranks in each direction. If the product is not the number of ranks, `1 np 1` is used. |
-| `ndx, ndy, ndz` | 34 | integers | `4 4 2` | | Grid drivers: subdomains in each direction, for `use_global_partition 0`. |
+| `npx, npy, npz` | 33 | integers | `1 1 2` | | Grid drivers: ranks in each direction. If the product is not the number of ranks, the real driver uses `1 np 1` and the complex one `1 1 np`. |
+| `ndx, ndy, ndz` | 34 | integers | `4 4 2` | | Read by the real grid driver, without effect on the preconditioner. They must be multiples of `npx, npy, npz` and at most `nx, ny, nz`, otherwise the grid is split as `1 np 1`. |
 | `print_level` | 35 | `0`, `1`, `2` | `1` | `1` | `1` prints the levels and every iteration, `2` also writes plots with gnuplot. The interfaces start with `0`. |
 
 The C interface has three more names, which are lines 28 to 30 of `TESTS/hypre/inputs`:
 `residual_correction`, `gs_option` and `b_smoother`. `global_precond` also accepts `PSLR`, which is
-the same as `GEMSLR` for now.
+the same as `GEMSLR`.
 
 ## Column matching
 

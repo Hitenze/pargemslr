@@ -52,11 +52,15 @@ stops:
 
 - `Can't open file.`: the run goes on with the library defaults, which are block Jacobi and at most
   100 iterations.
-- `Error in inputs format at line ...`: that line and all lines after it keep the library defaults.
+- `Error in inputs format at line ...`: a keyword on that line is unknown. That line and all lines after
+  it keep the library defaults.
+
+A number that cannot be read keeps its library default without a message, and the next lines are read.
 
 In the grid problem files, the first line is again the number of problems. Each problem is
 `nx ny nz s ax ay az`: the grid, the shift and the convection in each direction. A positive
-shift is subtracted from the diagonal and makes the problem indefinite. The complex files have
+shift is subtracted from the diagonal. The problem is indefinite when the shift is larger than the
+smallest eigenvalue. The complex files have
 the real and imaginary parts of `s ax ay az`.
 
 ### Command line
