@@ -390,13 +390,13 @@ namespace pargemslr
       
       /* split comm by shared memory region to know the number of GPU availiable in each range */
       
-      int dc;
+      int dc = 0;
       PARGEMSLR_CUDA_CALL( (cudaGetDeviceCount(&dc)) );
       
-      if(dc == 0 && parallel_log::_grank == 0)
+      if(dc == 0)
       {
-         printf("Error: no availiable device for MPI rank %d.\n", parallel_log::_grank == 0);
-         exit(0);
+         fprintf(stderr, "Error: no available GPU for MPI rank %d.\n", parallel_log::_grank);
+         exit(1);
       }
       
 #ifdef PARGEMSLR_DEBUG
