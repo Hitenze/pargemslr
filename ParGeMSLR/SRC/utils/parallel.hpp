@@ -536,6 +536,15 @@ namespace pargemslr
    int PargemslrInitOpenMP(int nthreads);
    
    /**
+    * @brief   Turn on the reproducible mode of MKL 2026 and later, the other init functions call this.
+    * @details All ranks decompose the same small matrices in the low-rank setup and need the same bits. In MKL 2026 the last bits
+    *          depend on the memory alignment without this mode. The mode can only be set before the first computation of MKL,
+    *          and a mode set with MKL_CBWR stays.
+    * @return           Return error message.
+    */
+   int PargemslrInitMkl();
+   
+   /**
     * @brief   Initilize CUDA.
     * @details Initilize CUDA.
     * @return  Return error message.                                                         

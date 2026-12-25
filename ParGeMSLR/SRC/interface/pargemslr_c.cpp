@@ -897,6 +897,7 @@ int PargemslrSolverCreate(PargemslrScalarType type, PargemslrSolver *solver)
       return PARGEMSLR_C_ERR_ARGUMENT;
    }
    *solver = NULL;
+   PargemslrInitMkl();
    try
    {
       switch(type)

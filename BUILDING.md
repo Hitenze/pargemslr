@@ -47,8 +47,9 @@ cmake -S . -B build-mkl -DCMAKE_BUILD_TYPE=Release \
   -DPARGEMSLR_ENABLE_OPENMP=ON
 ```
 
-MKL and OpenBLAS are mutually exclusive. MKL must be 2025.3 or older, version 2026.0
-removed the `mkl_dcsrmv` functions that ParGeMSLR calls.
+MKL and OpenBLAS are mutually exclusive. With MKL 2026 ParGeMSLR turns on the reproducible
+mode of MKL, because all ranks need the same bits in the low-rank setup. If your program
+calls MKL before ParGeMSLR, set `MKL_CBWR=AUTO` in the environment.
 
 ### macOS
 

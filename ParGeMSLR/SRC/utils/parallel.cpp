@@ -359,6 +359,8 @@ namespace pargemslr
       
       PARGEMSLR_MALLOC( parallel_log::_lcomm, 1, kMemoryHost, MPI_Comm);
       PARGEMSLR_MPI_CALL( MPI_Comm_split(comm, rank, rank, parallel_log::_lcomm) );
+
+      PargemslrInitMkl();
       
       return PARGEMSLR_SUCCESS;
       
@@ -366,6 +368,7 @@ namespace pargemslr
    
    int PargemslrInitOpenMP(int nthreads)
    {
+      PargemslrInitMkl();
 #ifdef PARGEMSLR_OPENMP     
       omp_set_num_threads(nthreads);
 #endif
@@ -376,6 +379,22 @@ namespace pargemslr
       mkl_set_num_threads(nthreads);
       /* set to 0 to fix the thread on each node to be nthreads, otherwise MKL might change this number during runtime */
       mkl_set_dynamic(1);
+#endif
+      return PARGEMSLR_SUCCESS;
+   }
+
+   int PargemslrInitMkl()
+   {
+#if defined(PARGEMSLR_MKL) && INTEL_MKL_VERSION >= 20260000
+      static bool warned = false;
+      if(mkl_cbwr_get(MKL_CBWR_BRANCH) == MKL_CBWR_BRANCH_OFF && mkl_cbwr_set(MKL_CBWR_AUTO) != MKL_CBWR_SUCCESS && !warned)
+      {
+         warned = true;
+         if(parallel_log::_grank == 0)
+         {
+            PARGEMSLR_WARNING("MKL was used before ParGeMSLR, set MKL_CBWR=AUTO so that all ranks compute the same bits");
+         }
+      }
 #endif
       return PARGEMSLR_SUCCESS;
    }
