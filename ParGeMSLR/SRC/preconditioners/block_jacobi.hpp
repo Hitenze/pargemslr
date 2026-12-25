@@ -69,9 +69,8 @@ namespace pargemslr
       virtual ~BlockJacobiClass();
       
       /**
-       * @brief   The copy constructor of BlockJacobiClass. Note that this is not the true copy. We only copy the pointer to the local preconditioner.
-       * @details The copy constructor of BlockJacobiClass. Note that this is not the true copy. We only copy the pointer to the local preconditioner. \n
-       *          The onwer is not this preconditioner.
+       * @brief   The copy constructor of BlockJacobiClass. An IluClass or GemslrClass is copied too, for other types only the pointer is copied.
+       * @details The copy constructor of BlockJacobiClass. An IluClass or GemslrClass is copied too, for other types only the pointer is copied.
        * @param   [in]   solve The target solver.
        */
       BlockJacobiClass(const BlockJacobiClass<ParallelMatrixType, ParallelVectorType, LocalMatrixType, LocalVectorType, DataType> &solver);
@@ -84,9 +83,8 @@ namespace pargemslr
       BlockJacobiClass(BlockJacobiClass<ParallelMatrixType, ParallelVectorType, LocalMatrixType, LocalVectorType, DataType> &&solver);
       
       /**
-       * @brief   The = operator of BlockJacobiClass. Note that this is not the true copy. We only copy the pointer to the local preconditioner.
-       * @details The = operator of BlockJacobiClass. Note that this is not the true copy. We only copy the pointer to the local preconditioner. \n
-       *          The onwer is not this preconditioner.
+       * @brief   The = operator of BlockJacobiClass. An IluClass or GemslrClass is copied too, for other types only the pointer is copied.
+       * @details The = operator of BlockJacobiClass. An IluClass or GemslrClass is copied too, for other types only the pointer is copied.
        * @param   [in]   solve The target solver.
        * @return     Return the solver.
        */
@@ -147,9 +145,9 @@ namespace pargemslr
       SolverClass<LocalMatrixType, LocalVectorType, DataType>* GetLocalPreconditionerP();
       
       /**
-       * @brief   Set the own preconditioenr. If set to true, the preconditioner will be freed when destrooy
-       * @details Set the own preconditioenr.
-       * @return     Return the total number of nonzeros the ILU.
+       * @brief   Set the own preconditioner. If set to true, the local preconditioner is deleted by Clear and the destructor.
+       * @details Set the own preconditioner. If set to true, the local preconditioner is deleted by Clear and the destructor.
+       * @return     Return error message.
        */
       int         SetOwnLocalPreconditioner(bool own_local_preconditioner);
       

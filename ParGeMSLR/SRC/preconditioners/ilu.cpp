@@ -10,9 +10,126 @@
 #include "../matrices/csr_matrix.hpp"
 #include "../matrices/dense_matrix.hpp"
 #include "ilu.hpp"
+#include "ilu_supernodal.hpp"
+#include <cstdlib>
+#include <cstring>
 
 namespace pargemslr
 {
+   
+   /* default supernodal settings of new ILU objects, read once from the environment */
+   static int     ilu_supernodal_default_option = -1;
+   static double  ilu_supernodal_default_droptol = -1.0;
+   static double  ilu_supernodal_default_fill_ratio = -1.0;
+   static int     ilu_supernodal_default_fallback = -1;
+   
+   static void IluReadSupernodalDefaults()
+   {
+      if(ilu_supernodal_default_option < 0)
+      {
+         ilu_supernodal_default_option = kIluSupernodalAuto;
+         const char *s = std::getenv("PARGEMSLR_ILU_SUPERNODAL");
+         if(s)
+         {
+            if(std::strcmp(s, "never") == 0 || std::strcmp(s, "0") == 0)
+            {
+               ilu_supernodal_default_option = kIluSupernodalNever;
+            }
+            else if(std::strcmp(s, "always") == 0 || std::strcmp(s, "1") == 0)
+            {
+               ilu_supernodal_default_option = kIluSupernodalAlways;
+            }
+         }
+      }
+      if(ilu_supernodal_default_droptol < 0.0)
+      {
+         ilu_supernodal_default_droptol = PARGEMSLR_ILU_SUPERNODAL_DROPTOL_DEFAULT;
+         const char *s = std::getenv("PARGEMSLR_ILU_SUPERNODAL_TOL");
+         if(s)
+         {
+            double v = std::atof(s);
+            if(v >= 0.0)
+            {
+               ilu_supernodal_default_droptol = v;
+            }
+         }
+      }
+      if(ilu_supernodal_default_fill_ratio < 0.0)
+      {
+         ilu_supernodal_default_fill_ratio = PARGEMSLR_ILU_SUPERNODAL_FILL_RATIO_DEFAULT;
+         const char *s = std::getenv("PARGEMSLR_ILU_SUPERNODAL_FILL_RATIO");
+         if(s)
+         {
+            double v = std::atof(s);
+            if(v >= 0.0)
+            {
+               ilu_supernodal_default_fill_ratio = v;
+            }
+         }
+      }
+      if(ilu_supernodal_default_fallback < 0)
+      {
+         ilu_supernodal_default_fallback = 0;
+         const char *s = std::getenv("PARGEMSLR_ILU_SUPERNODAL_FALLBACK");
+         if(s && (std::strcmp(s, "1") == 0 || std::strcmp(s, "on") == 0))
+         {
+            ilu_supernodal_default_fallback = 1;
+         }
+         else if(s && (std::strcmp(s, "0") == 0 || std::strcmp(s, "off") == 0))
+         {
+            ilu_supernodal_default_fallback = 0;
+         }
+      }
+   }
+   
+   void IluSetDefaultSupernodalOption( int option)
+   {
+      IluReadSupernodalDefaults();
+      ilu_supernodal_default_option = option;
+   }
+   
+   void IluSetDefaultSupernodalDroptol( double droptol)
+   {
+      IluReadSupernodalDefaults();
+      ilu_supernodal_default_droptol = droptol;
+   }
+   
+   int IluGetDefaultSupernodalOption()
+   {
+      IluReadSupernodalDefaults();
+      return ilu_supernodal_default_option;
+   }
+   
+   double IluGetDefaultSupernodalDroptol()
+   {
+      IluReadSupernodalDefaults();
+      return ilu_supernodal_default_droptol;
+   }
+   
+   void IluSetDefaultSupernodalFillRatio( double ratio)
+   {
+      IluReadSupernodalDefaults();
+      ilu_supernodal_default_fill_ratio = ratio;
+   }
+   
+   double IluGetDefaultSupernodalFillRatio()
+   {
+      IluReadSupernodalDefaults();
+      return ilu_supernodal_default_fill_ratio;
+   }
+   
+   void IluSetDefaultSupernodalFallback( bool fallback)
+   {
+      IluReadSupernodalDefaults();
+      ilu_supernodal_default_fallback = fallback ? 1 : 0;
+   }
+   
+   bool IluGetDefaultSupernodalFallback()
+   {
+      IluReadSupernodalDefaults();
+      return ilu_supernodal_default_fallback != 0;
+   }
+   
 	
    template <class MatrixType, class VectorType, typename DataType>
    IluClass<MatrixType, VectorType, DataType>::IluClass() : SolverClass<MatrixType, VectorType, DataType>()
@@ -21,19 +138,34 @@ namespace pargemslr
 #ifdef PARGEMSLR_CUDA
       this->_matL_info = NULL;
       this->_matU_info = NULL;
+#if PARGEMSLR_CUSPARSE_GENERIC_API
+      this->_matL_spsv_info = NULL;
+      this->_matU_spsv_info = NULL;
+      this->_matL_spsv_buffer = NULL;
+      this->_matU_spsv_buffer = NULL;
+      this->_matL_spsv_buffer_length = 0;
+      this->_matU_spsv_buffer_length = 0;
+#endif
 #endif
       this->_location = kMemoryHost;
       this->_n = 0;
       this->_modified = false;
       this->_complex_shift = 0;
+      this->_diag_shift_milu = 0;
       this->_nB = 0;
       this->_nnz = 0;
       this->_fill_level = 1;
       this->_droptol = 1e-02;
       this->_max_row_nnz = 100;
+      this->_max_row_nnz_s = 200;
       this->_option = kIluOptionILUT;
-      this->_perm_option = kIluReorderingRcm;
-      this->_omp_option = kIluOpenMPLevelScheduling;
+      this->_perm_option = kIluReorderingAmd;
+      this->_supernodal_option = IluGetDefaultSupernodalOption();
+      this->_supernodal_droptol = IluGetDefaultSupernodalDroptol();
+      this->_supernodal_fill_ratio = IluGetDefaultSupernodalFillRatio();
+      this->_supernodal_fallback = IluGetDefaultSupernodalFallback();
+      this->_supernodal_used = false;
+      this->_omp_option = kIluOpenMPNo;
       this->_poly_order = 3;
    }
    template precond_ilu_csr_seq_float::IluClass();
@@ -44,16 +176,40 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    IluClass<MatrixType, VectorType, DataType>::IluClass(const IluClass<MatrixType, VectorType, DataType> &precond) : SolverClass<MatrixType, VectorType, DataType>(precond)
    {
-      this->Clear();
+#ifdef PARGEMSLR_CUDA
+      this->_matL_info = NULL;
+      this->_matU_info = NULL;
+#if PARGEMSLR_CUSPARSE_GENERIC_API
+      this->_matL_spsv_info = NULL;
+      this->_matU_spsv_info = NULL;
+      this->_matL_spsv_buffer = NULL;
+      this->_matU_spsv_buffer = NULL;
+      this->_matL_spsv_buffer_length = 0;
+      this->_matU_spsv_buffer_length = 0;
+#endif
+#endif
 #ifdef PARGEMSLR_CUDA
       this->_LDU = precond._LDU;
-      this->_matL_info = precond._matL_info;
-      this->_matU_info = precond._matU_info;
-      this->_cusparse_ready = precond._cusparse_ready;
+#if PARGEMSLR_CUSPARSE_GENERIC_API
+      this->_matL_info = NULL;
+      this->_matU_info = NULL;
+      this->_matL_spsv_info = NULL;
+      this->_matU_spsv_info = NULL;
+      this->_matL_spsv_buffer = NULL;
+      this->_matU_spsv_buffer = NULL;
+      this->_matL_spsv_buffer_length = 0;
+      this->_matU_spsv_buffer_length = 0;
+      this->_cusparse_ready = false;
+#else
+      this->_matL_info = NULL;
+      this->_matU_info = NULL;
+      this->_cusparse_ready = false;
+#endif
 #endif
       this->_location = precond._location;
       this->_n = precond._n;
       this->_complex_shift = precond._complex_shift;
+      this->_diag_shift_milu = precond._diag_shift_milu;
       this->_nnz = precond._nnz;
       this->_L = precond._L;
       this->_D = precond._D;
@@ -81,10 +237,18 @@ namespace pargemslr
       this->_z_temp = precond._z_temp;
 #endif
       this->_droptol = precond._droptol;
+      this->_droptol_ef = precond._droptol_ef;
+      this->_droptol_s = precond._droptol_s;
       this->_fill_level = precond._fill_level;
       this->_max_row_nnz = precond._max_row_nnz;
+      this->_max_row_nnz_s = precond._max_row_nnz_s;
       this->_option = precond._option;
       this->_perm_option = precond._perm_option;
+      this->_supernodal_option = precond._supernodal_option;
+      this->_supernodal_droptol = precond._supernodal_droptol;
+      this->_supernodal_fill_ratio = precond._supernodal_fill_ratio;
+      this->_supernodal_fallback = precond._supernodal_fallback;
+      this->_supernodal_used = precond._supernodal_used;
       this->_omp_option = precond._omp_option;
       this->_poly_order = precond._poly_order;
       this->_row_perm_vec = precond._row_perm_vec;
@@ -101,13 +265,38 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    IluClass<MatrixType, VectorType, DataType>::IluClass( IluClass<MatrixType, VectorType, DataType> &&precond) : SolverClass<MatrixType, VectorType, DataType>(std::move(precond))
    {
-      this->Clear();
+#ifdef PARGEMSLR_CUDA
+      this->_matL_info = NULL;
+      this->_matU_info = NULL;
+#if PARGEMSLR_CUSPARSE_GENERIC_API
+      this->_matL_spsv_info = NULL;
+      this->_matU_spsv_info = NULL;
+      this->_matL_spsv_buffer = NULL;
+      this->_matU_spsv_buffer = NULL;
+      this->_matL_spsv_buffer_length = 0;
+      this->_matU_spsv_buffer_length = 0;
+#endif
+#endif
 #ifdef PARGEMSLR_CUDA
       this->_LDU = std::move(precond._LDU);
       this->_matL_info = precond._matL_info;
       precond._matL_info = NULL;
       this->_matU_info = precond._matU_info;
       precond._matU_info = NULL;
+#if PARGEMSLR_CUSPARSE_GENERIC_API
+      this->_matL_spsv_info = precond._matL_spsv_info;
+      precond._matL_spsv_info = NULL;
+      this->_matU_spsv_info = precond._matU_spsv_info;
+      precond._matU_spsv_info = NULL;
+      this->_matL_spsv_buffer = precond._matL_spsv_buffer;
+      precond._matL_spsv_buffer = NULL;
+      this->_matU_spsv_buffer = precond._matU_spsv_buffer;
+      precond._matU_spsv_buffer = NULL;
+      this->_matL_spsv_buffer_length = precond._matL_spsv_buffer_length;
+      precond._matL_spsv_buffer_length = 0;
+      this->_matU_spsv_buffer_length = precond._matU_spsv_buffer_length;
+      precond._matU_spsv_buffer_length = 0;
+#endif
       this->_cusparse_ready = precond._cusparse_ready;
       precond._cusparse_ready = false;
 #endif
@@ -117,6 +306,8 @@ namespace pargemslr
       precond._n = 0;
       this->_complex_shift = precond._complex_shift;
       precond._complex_shift = 0;
+      this->_diag_shift_milu = precond._diag_shift_milu;
+      precond._diag_shift_milu = 0;
       this->_nnz = precond._nnz;
       precond._nnz = 0;
       this->_L = std::move(precond._L);
@@ -148,26 +339,37 @@ namespace pargemslr
       precond._levels_u_end = 0;
       this->_y_temp = std::move(precond._y_temp);
       this->_z_temp = std::move(precond._z_temp);
-      this->_modified = precond._modified;
-      precond._modified = false;
 #endif
       this->_droptol = precond._droptol;
       precond._droptol = 1e-02;
+      this->_droptol_ef = precond._droptol_ef;
+      precond._droptol_ef = 1e-02;
+      this->_droptol_s = precond._droptol_s;
+      precond._droptol_s = 1e-03;
       this->_fill_level = precond._fill_level;
       precond._fill_level = 1;
       this->_max_row_nnz = precond._max_row_nnz;
       precond._max_row_nnz = 100;
+      this->_max_row_nnz_s = precond._max_row_nnz_s;
+      precond._max_row_nnz_s = 200;
       this->_option = precond._option;
       precond._option = kIluOptionILUT;
       this->_perm_option = precond._perm_option;
-      precond._perm_option = kIluReorderingRcm;
+      this->_supernodal_option = precond._supernodal_option;
+      this->_supernodal_droptol = precond._supernodal_droptol;
+      this->_supernodal_fill_ratio = precond._supernodal_fill_ratio;
+      this->_supernodal_fallback = precond._supernodal_fallback;
+      this->_supernodal_used = precond._supernodal_used;
+      precond._perm_option = kIluReorderingAmd;
       this->_omp_option = precond._omp_option;
-      precond._omp_option = kIluOpenMPLevelScheduling;
+      precond._omp_option = kIluOpenMPNo;
       this->_poly_order = precond._poly_order;
       precond._poly_order = 3;
       this->_row_perm_vec = std::move(precond._row_perm_vec);
       this->_col_perm_vec = std::move(precond._col_perm_vec);
       this->_x_temp = std::move(precond._x_temp);
+      this->_modified = precond._modified;
+      precond._modified = false;
       
    }
    template precond_ilu_csr_seq_float::IluClass( precond_ilu_csr_seq_float &&precond);
@@ -178,17 +380,34 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    IluClass<MatrixType, VectorType, DataType>& IluClass<MatrixType, VectorType, DataType>::operator= (const IluClass<MatrixType, VectorType, DataType> &precond)
    {
+      if(this == &precond)
+      {
+         return *this;
+      }
       this->Clear();
       SolverClass<MatrixType, VectorType, DataType>::operator=(precond);
 #ifdef PARGEMSLR_CUDA
       this->_LDU = precond._LDU;
-      this->_matL_info = precond._matL_info;
-      this->_matU_info = precond._matU_info;
-      this->_cusparse_ready = precond._cusparse_ready;
+#if PARGEMSLR_CUSPARSE_GENERIC_API
+      this->_matL_info = NULL;
+      this->_matU_info = NULL;
+      this->_matL_spsv_info = NULL;
+      this->_matU_spsv_info = NULL;
+      this->_matL_spsv_buffer = NULL;
+      this->_matU_spsv_buffer = NULL;
+      this->_matL_spsv_buffer_length = 0;
+      this->_matU_spsv_buffer_length = 0;
+      this->_cusparse_ready = false;
+#else
+      this->_matL_info = NULL;
+      this->_matU_info = NULL;
+      this->_cusparse_ready = false;
+#endif
 #endif
       this->_location = precond._location;
       this->_n = precond._n;
       this->_complex_shift = precond._complex_shift;
+      this->_diag_shift_milu = precond._diag_shift_milu;
       this->_nnz = precond._nnz;
       this->_L = precond._L;
       this->_D = precond._D;
@@ -216,10 +435,18 @@ namespace pargemslr
       this->_z_temp = precond._z_temp;
 #endif
       this->_droptol = precond._droptol;
+      this->_droptol_ef = precond._droptol_ef;
+      this->_droptol_s = precond._droptol_s;
       this->_fill_level = precond._fill_level;
       this->_max_row_nnz = precond._max_row_nnz;
+      this->_max_row_nnz_s = precond._max_row_nnz_s;
       this->_option = precond._option;
       this->_perm_option = precond._perm_option;
+      this->_supernodal_option = precond._supernodal_option;
+      this->_supernodal_droptol = precond._supernodal_droptol;
+      this->_supernodal_fill_ratio = precond._supernodal_fill_ratio;
+      this->_supernodal_fallback = precond._supernodal_fallback;
+      this->_supernodal_used = precond._supernodal_used;
       this->_omp_option = precond._omp_option;
       this->_poly_order = precond._poly_order;
       this->_row_perm_vec = precond._row_perm_vec;
@@ -237,6 +464,10 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    IluClass<MatrixType, VectorType, DataType>& IluClass<MatrixType, VectorType, DataType>::operator= ( IluClass<MatrixType, VectorType, DataType> &&precond)
    {
+      if(this == &precond)
+      {
+         return *this;
+      }
       this->Clear();
       SolverClass<MatrixType, VectorType, DataType>::operator=(std::move(precond));
 #ifdef PARGEMSLR_CUDA
@@ -245,6 +476,20 @@ namespace pargemslr
       precond._matL_info = NULL;
       this->_matU_info = precond._matU_info;
       precond._matU_info = NULL;
+#if PARGEMSLR_CUSPARSE_GENERIC_API
+      this->_matL_spsv_info = precond._matL_spsv_info;
+      precond._matL_spsv_info = NULL;
+      this->_matU_spsv_info = precond._matU_spsv_info;
+      precond._matU_spsv_info = NULL;
+      this->_matL_spsv_buffer = precond._matL_spsv_buffer;
+      precond._matL_spsv_buffer = NULL;
+      this->_matU_spsv_buffer = precond._matU_spsv_buffer;
+      precond._matU_spsv_buffer = NULL;
+      this->_matL_spsv_buffer_length = precond._matL_spsv_buffer_length;
+      precond._matL_spsv_buffer_length = 0;
+      this->_matU_spsv_buffer_length = precond._matU_spsv_buffer_length;
+      precond._matU_spsv_buffer_length = 0;
+#endif
       this->_cusparse_ready = precond._cusparse_ready;
       precond._cusparse_ready = false;
 #endif
@@ -254,6 +499,8 @@ namespace pargemslr
       precond._n = 0;
       this->_complex_shift = precond._complex_shift;
       precond._complex_shift = 0;
+      this->_diag_shift_milu = precond._diag_shift_milu;
+      precond._diag_shift_milu = 0;
       this->_nnz = precond._nnz;
       precond._nnz = 0;
       this->_L = std::move(precond._L);
@@ -288,16 +535,27 @@ namespace pargemslr
 #endif
       this->_droptol = precond._droptol;
       precond._droptol = 1e-02;
+      this->_droptol_ef = precond._droptol_ef;
+      precond._droptol_ef = 1e-02;
+      this->_droptol_s = precond._droptol_s;
+      precond._droptol_s = 1e-03;
       this->_fill_level = precond._fill_level;
       precond._fill_level = 1;
       this->_max_row_nnz = precond._max_row_nnz;
       precond._max_row_nnz = 100;
+      this->_max_row_nnz_s = precond._max_row_nnz_s;
+      precond._max_row_nnz_s = 200;
       this->_option = precond._option;
       precond._option = kIluOptionILUT;
       this->_perm_option = precond._perm_option;
-      precond._perm_option = kIluReorderingRcm;
+      this->_supernodal_option = precond._supernodal_option;
+      this->_supernodal_droptol = precond._supernodal_droptol;
+      this->_supernodal_fill_ratio = precond._supernodal_fill_ratio;
+      this->_supernodal_fallback = precond._supernodal_fallback;
+      this->_supernodal_used = precond._supernodal_used;
+      precond._perm_option = kIluReorderingAmd;
       this->_omp_option = precond._omp_option;
-      precond._omp_option = kIluOpenMPLevelScheduling;
+      precond._omp_option = kIluOpenMPNo;
       this->_poly_order = precond._poly_order;
       precond._poly_order = 3;
       this->_row_perm_vec = std::move(precond._row_perm_vec);
@@ -331,6 +589,7 @@ namespace pargemslr
       SolverClass<MatrixType, VectorType, DataType>::Clear();
       this->_location = kMemoryHost;
       this->_n = 0;
+      this->_diag_shift_milu = 0;
       this->_nnz = 0;
       this->_L.Clear();
       this->_D.Clear();
@@ -360,9 +619,15 @@ namespace pargemslr
       this->_droptol = 1e-02;
       this->_fill_level = 1;
       this->_max_row_nnz = 100;
+      this->_max_row_nnz_s = 200;
       this->_option = kIluOptionILUT;
-      this->_perm_option = kIluReorderingRcm;
-      this->_omp_option = kIluOpenMPLevelScheduling;
+      this->_perm_option = kIluReorderingAmd;
+      this->_supernodal_option = IluGetDefaultSupernodalOption();
+      this->_supernodal_droptol = IluGetDefaultSupernodalDroptol();
+      this->_supernodal_fill_ratio = IluGetDefaultSupernodalFillRatio();
+      this->_supernodal_fallback = IluGetDefaultSupernodalFallback();
+      this->_supernodal_used = false;
+      this->_omp_option = kIluOpenMPNo;
       this->_poly_order = 3;
       this->_row_perm_vec.Clear();
       this->_col_perm_vec.Clear();
@@ -399,8 +664,19 @@ namespace pargemslr
       /* set the backup location of the matrix, might need to move during the setup phase */
       this->_matrix_location = this->_matrix->GetDataLocation();
       
+      /* the supernodal ILU makes its own nested dissection ordering */
+      bool use_supernodal = this->UseSupernodal();
+      /* the factorizations scale the complex shift by the average |a_ii|, keep the option itself */
+      const auto complex_shift = this->_complex_shift;
+      this->_supernodal_used = false;
+      
       /* build the local permutation (for example RCM) */
-      this->SetupPermutation( x, rhs);
+      int err = PARGEMSLR_SUCCESS;
+      if(!use_supernodal)
+      {
+         err = this->SetupPermutation( x, rhs);
+         PARGEMSLR_RETURN_ON_ERROR(err);
+      }
       
       /* start the real factorization */
       switch(this->_option)
@@ -413,7 +689,30 @@ namespace pargemslr
                PARGEMSLR_WARNING("ILUT only works on the host memory. Moving data to the host.");
                this->_matrix->MoveData(kMemoryHost);
             }
-            this->SetupILUT( x, rhs);
+            err = PARGEMSLR_ILU_SUPERNODAL_DECLINED;
+            if(use_supernodal)
+            {
+               err = this->SetupILUTSupernodal( x, rhs);
+               this->_complex_shift = complex_shift;
+               if(err == PARGEMSLR_SUCCESS)
+               {
+                  this->_supernodal_used = true;
+               }
+               else if(err != PARGEMSLR_ILU_SUPERNODAL_DECLINED)
+               {
+                  return err;
+               }
+            }
+            if(err == PARGEMSLR_ILU_SUPERNODAL_DECLINED)
+            {
+               /* lfil would cut the factors a lot, the row-based ILUT is faster */
+               if(use_supernodal)
+               {
+                  err = this->SetupPermutation( x, rhs);
+                  PARGEMSLR_RETURN_ON_ERROR(err);
+               }
+               err = this->SetupILUT( x, rhs);
+            }
             break;
          }
          case kIluOptionILUK:
@@ -424,7 +723,7 @@ namespace pargemslr
                PARGEMSLR_WARNING("ILUK only works on the host memory. Moving data to the host.");
                this->_matrix->MoveData(kMemoryHost);
             }
-            this->SetupILUK( x, rhs);
+            err = this->SetupILUK( x, rhs);
             break;
          }
          case kIluOptionPartialILUT:
@@ -435,7 +734,7 @@ namespace pargemslr
                PARGEMSLR_WARNING("ILUT only works on the host memory. Moving data to the host.");
                this->_matrix->MoveData(kMemoryHost);
             }
-            this->SetupPartialILUT( x, rhs);
+            err = this->SetupPartialILUT( x, rhs);
             break;
          }
          default:
@@ -446,10 +745,14 @@ namespace pargemslr
          }
       }
       
+      this->_complex_shift = complex_shift;
+      PARGEMSLR_RETURN_ON_ERROR(err);
+
       /* setup the solve buffer */
-      if(this->_x_temp.GetLengthLocal() != this->_n)
+      int solve_size = (this->_option == kIluOptionPartialILUT) ? this->_nB : this->_n;
+      if(this->_x_temp.GetLengthLocal() != solve_size)
       {
-         this->_x_temp.Setup( this->_n, this->_location, true);
+         this->_x_temp.Setup( solve_size, this->_location, true);
       }
       
       /* the the preconditioner is ready, move to location */
@@ -1685,6 +1988,8 @@ namespace pargemslr
       T                                diag_shift;
       bool                             standard_milu = true;
       bool                             small_warning = false;
+      bool                             zero_warning = false;
+      bool                             has_diag;
       SequentialVectorClass<DataType>  milu_v;
       
       int                              *pperm, *qperm, *rqperm;
@@ -1752,7 +2057,7 @@ namespace pargemslr
       A_a = this->_matrix->GetData();
       
       /* guess initial memory */
-      init_nnz = PargemslrMin((int)(n + this->_matrix->GetNumNonzeros() / 2.0), (int)(n * lfil));
+      init_nnz = (int)PargemslrMin(n + this->_matrix->GetNumNonzeros() / 2.0, (double)n * lfil);
       nnzL_max = init_nnz;
       nnzU_max = init_nnz;
       
@@ -1828,6 +2133,7 @@ namespace pargemslr
          lenl = 0;
          jbuf[ii] = ii;
          w[ii] = 0.0;
+         has_diag = false;
          if(_modified)
          {
             if(standard_milu)
@@ -1846,7 +2152,12 @@ namespace pargemslr
             col = rqperm[A_j[j]];
             t = A_a[j];
             tnorm += PargemslrAbs(t);
-            if( col < ii ) 
+            if( col != ii && iw[col] != -1 )
+            {
+               /* repeated entry, add up */
+               w[iw[col]] += t;
+            }
+            else if( col < ii ) 
             {
                iw[col] = lenl;
                jbuf[lenl] = col;
@@ -1855,7 +2166,8 @@ namespace pargemslr
             } 
             else if( col == ii ) 
             {
-               w[ii] = t+diag_shift;
+               w[ii] += t;
+               has_diag = true;
             } 
             else 
             {
@@ -1866,23 +2178,33 @@ namespace pargemslr
                w[jpos] = t;
             }
          }
+         if( has_diag )
+         {
+            w[ii] += diag_shift;
+         }
          j = -1;
          len = 0;
 
          if( tnorm == 0.0 ) 
          {
-            PARGEMSLR_WARNING("ILUT zero row encountered.");
-            return PARGEMSLR_ERROR_ILU_EMPTY_ROW;
+            /* empty or all-zero row: use a unit pivot, so the factorization stays finite */
+            if(!zero_warning)
+            {
+               PARGEMSLR_WARNING("ILUT zero row encountered, using a unit pivot.");
+               zero_warning = true;
+            }
+            w[ii] = T(PARGEMSLR_ILU_ZERO_ROW_PIVOT) + diag_shift;
+            tnorm = 1.0;
          }
          
          /* apply the complex diagonal shift */
          if(!_modified)
          {
             /* only apply the shift when modified ILU is not used */
-            this->ApplyShift(w[ii], j2-j1, tnorm);
+            this->ApplyShift(w[ii], PargemslrMax(j2-j1, 1), tnorm);
          }
          
-         tnorm /= (RealDataType) (j2-j1);
+         tnorm /= (RealDataType) PargemslrMax(j2-j1, 1);
          tolnorm = tol * tnorm;
 /*---------- eliminate previous rows */
          while( ++j < lenl ) 
@@ -1928,7 +2250,7 @@ namespace pargemslr
                jpos = iw[col];
                lxu = -fact * U_a[k];
    /*---------- if fill-in element is small then disregard */
-               if( PargemslrAbs( lxu ) < tolnorm && jpos == -1 ) 
+               if( jpos == -1 && PargemslrAbs( lxu ) < tolnorm ) 
                {  
                   if(_modified)
                   {
@@ -1963,7 +2285,8 @@ namespace pargemslr
                else 
                {
    /*---------- dealing with upper part */
-                  if( jpos == -1 && PargemslrAbs(lxu) > tolnorm) 
+                  /* small fill was dropped above, so jpos == -1 is a kept fill-in */
+                  if( jpos == -1 ) 
                   {
    /*---------- this is a fill-in element */
                      lenu++;
@@ -2017,7 +2340,7 @@ namespace pargemslr
             nnzL_max2 = nnzL_max;
             while( nnzL > nnzL_max2 )
             {
-               nnzL_max2 = PargemslrMax(nnzL_max+1, (int)(nnzL_max*pargemslr::pargemslr_global::_expand_fact));
+               nnzL_max2 = PargemslrMax(nnzL_max2+1, (int)(nnzL_max2*pargemslr::pargemslr_global::_expand_fact));
             }
             PARGEMSLR_REALLOC(L_j, nnzL_max, nnzL_max2, kMemoryHost, int);
             PARGEMSLR_REALLOC(L_a, nnzL_max, nnzL_max2, kMemoryHost, T);
@@ -2067,7 +2390,7 @@ namespace pargemslr
             nnzU_max2 = nnzU_max;
             while( nnzU > nnzU_max2 )
             {
-               nnzU_max2 = PargemslrMax(nnzU_max+1, (int)(nnzU_max*pargemslr::pargemslr_global::_expand_fact));
+               nnzU_max2 = PargemslrMax(nnzU_max2+1, (int)(nnzU_max2*pargemslr::pargemslr_global::_expand_fact));
             }
             PARGEMSLR_REALLOC(U_j, nnzU_max, nnzU_max2, kMemoryHost, int);
             PARGEMSLR_REALLOC(U_a, nnzU_max, nnzU_max2, kMemoryHost, T);
@@ -2148,14 +2471,30 @@ namespace pargemslr
       this->_n = n;
       this->_nnz = n + nnzL + nnzU;
       
-      /* update pointers and nnz for L and u */
-      this->_L.GetJVector().SetupPtr( L_j, nnzL, kMemoryHost, true);
-      this->_L.GetDataVector().SetupPtr( L_a, nnzL, kMemoryHost, true);
+      /* update pointers and nnz for L and u; free empty buffers, a zero-length vector won't */
+      if(nnzL > 0)
+      {
+         this->_L.GetJVector().SetupPtr( L_j, nnzL, kMemoryHost, true);
+         this->_L.GetDataVector().SetupPtr( L_a, nnzL, kMemoryHost, true);
+      }
+      else
+      {
+         PARGEMSLR_FREE( L_j, kMemoryHost);
+         PARGEMSLR_FREE( L_a, kMemoryHost);
+      }
       
       this->_L.SetNumNonzeros();
       
-      this->_U.GetJVector().SetupPtr( U_j, nnzU, kMemoryHost, true);
-      this->_U.GetDataVector().SetupPtr( U_a, nnzU, kMemoryHost, true);
+      if(nnzU > 0)
+      {
+         this->_U.GetJVector().SetupPtr( U_j, nnzU, kMemoryHost, true);
+         this->_U.GetDataVector().SetupPtr( U_a, nnzU, kMemoryHost, true);
+      }
+      else
+      {
+         PARGEMSLR_FREE( U_j, kMemoryHost);
+         PARGEMSLR_FREE( U_a, kMemoryHost);
+      }
       
       this->_U.SetNumNonzeros();
       
@@ -2182,6 +2521,184 @@ namespace pargemslr
    template int precond_ilu_csr_seq_double::SetupILUT( SequentialVectorClass<double> &x, SequentialVectorClass<double> &rhs);
    template int precond_ilu_csr_seq_complexs::SetupILUT( SequentialVectorClass<complexs> &x, SequentialVectorClass<complexs> &rhs);
    template int precond_ilu_csr_seq_complexd::SetupILUT( SequentialVectorClass<complexd> &x, SequentialVectorClass<complexd> &rhs);
+   
+   template <class MatrixType, class VectorType, typename DataType>
+   int IluClass<MatrixType, VectorType, DataType>::SetupILUTSupernodal( VectorType &x, VectorType &rhs)
+   {
+      if(this->_ready)
+      {
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      if(!this->_matrix)
+      {
+         PARGEMSLR_ERROR("Call ILU without matrix.");
+         return PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+      
+      typedef typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, double, float>::type RealDataType;
+      typedef DataType T;
+      
+      int   n = this->_matrix->GetNumRowsLocal();
+      int   i, j, nzrow;
+      
+      PARGEMSLR_CHKERR(n != this->_matrix->GetNumColsLocal())
+      
+      if(this->_print_option>0)
+      {
+         PARGEMSLR_PRINT("Start supernodal ILUT\n");
+         PARGEMSLR_PRINT("Droptol: %e\n", this->_droptol);
+      }
+      
+      int   *A_i = this->_matrix->GetI();
+      int   *A_j = this->_matrix->GetJ();
+      T     *A_a = this->_matrix->GetData();
+      
+      /* same diagonal shift as SetupILUT */
+      T diag_shift;
+      this->_matrix->GetComplexShift(diag_shift);
+      
+      if(this->_complex_shift > 0)
+      {
+         RealDataType diag_sum = 0.0;
+         for( i = 0; i < n; i++ )
+         {
+            for( j = A_i[i]; j < A_i[i+1]; j++ )
+            {
+               if(A_j[j] == i)
+               {
+                  diag_sum += PargemslrAbs(A_a[j]);
+               }
+            }
+         }
+         diag_sum /= n;
+         this->_complex_shift *= diag_sum;
+      }
+      
+      std::vector<T> dadd( n, diag_shift);
+      for( i = 0; i < n; i++ )
+      {
+         RealDataType tnorm = 0.0;
+         T w = diag_shift;
+         nzrow = A_i[i+1] - A_i[i];
+         for( j = A_i[i]; j < A_i[i+1]; j++ )
+         {
+            tnorm += PargemslrAbs(A_a[j]);
+            if(A_j[j] == i)
+            {
+               w += A_a[j];
+            }
+         }
+         if(tnorm == 0.0)
+         {
+            /* empty or all-zero row: the factorization replaces its zero pivot like a small one */
+            continue;
+         }
+         T w0 = w;
+         this->ApplyShift( w, nzrow, tnorm);
+         dadd[i] += w - w0;
+      }
+      
+      std::vector<int>  perm, L_i, L_j, U_i, U_j;
+      std::vector<T>    L_a, D, U_a;
+      IluSupernodalStats stats;
+      
+      /* in auto mode, decline if lfil would cut the complete factors a lot */
+      double max_avg_row_nnz = 0.0;
+      if(this->_supernodal_option == kIluSupernodalAuto && this->_supernodal_fill_ratio > 0.0 &&
+         this->_max_row_nnz > 0 && 2.0 * this->_max_row_nnz + 1.0 < (double)n)
+      {
+         max_avg_row_nnz = (2.0 * this->_max_row_nnz + 1.0) / this->_supernodal_fill_ratio;
+      }
+      
+      int err = IluSupernodalFactorHost( n, A_i, A_j, A_a, (double)this->_droptol, dadd.data(), max_avg_row_nnz, perm,
+                                          L_i, L_j, L_a, D, U_i, U_j, U_a, stats, this->_supernodal_fallback);
+      if(err == PARGEMSLR_ILU_SUPERNODAL_DECLINED)
+      {
+         if(this->_print_option > 0)
+         {
+            if(stats._nnz_symbolic > 0)
+            {
+               PARGEMSLR_PRINT("Supernodal ILU: complete factors have %.1f nonzeros per row, lfil %d, using ILUT.\n",
+                                 (double)stats._nnz_symbolic / n, this->_max_row_nnz);
+            }
+            else
+            {
+               PARGEMSLR_PRINT("Supernodal ILU: complete factors in the given order have %.1f nonzeros per row, lfil %d, using ILUT.\n",
+                                 (double)stats._nnz_given_order / n, this->_max_row_nnz);
+            }
+         }
+         return err;
+      }
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         return err;
+      }
+      
+      if(stats._small_pivots > 0)
+      {
+         PARGEMSLR_WARNING("Small diagonal entry in supernodal ILU, set to 1e-06.");
+      }
+      
+      int nnzL = L_i[n];
+      int nnzU = U_i[n];
+      
+      this->_L.Setup(n, n, 0);
+      this->_D.Setup(n);
+      this->_U.Setup(n, n, 0);
+      
+      std::copy( L_i.begin(), L_i.end(), this->_L.GetI());
+      std::copy( U_i.begin(), U_i.end(), this->_U.GetI());
+      std::copy( D.begin(), D.end(), this->_D.GetData());
+      
+      /* hand over only nonempty arrays, a zero-length vector won't free its pointer */
+      if(nnzL > 0)
+      {
+         int   *L_jp;
+         T     *L_ap;
+         PARGEMSLR_MALLOC(L_jp, nnzL, kMemoryHost, int);
+         PARGEMSLR_MALLOC(L_ap, nnzL, kMemoryHost, T);
+         std::copy( L_j.begin(), L_j.end(), L_jp);
+         std::copy( L_a.begin(), L_a.end(), L_ap);
+         this->_L.GetJVector().SetupPtr( L_jp, nnzL, kMemoryHost, true);
+         this->_L.GetDataVector().SetupPtr( L_ap, nnzL, kMemoryHost, true);
+      }
+      this->_L.SetNumNonzeros();
+      if(nnzU > 0)
+      {
+         int   *U_jp;
+         T     *U_ap;
+         PARGEMSLR_MALLOC(U_jp, nnzU, kMemoryHost, int);
+         PARGEMSLR_MALLOC(U_ap, nnzU, kMemoryHost, T);
+         std::copy( U_j.begin(), U_j.end(), U_jp);
+         std::copy( U_a.begin(), U_a.end(), U_ap);
+         this->_U.GetJVector().SetupPtr( U_jp, nnzU, kMemoryHost, true);
+         this->_U.GetDataVector().SetupPtr( U_ap, nnzU, kMemoryHost, true);
+      }
+      this->_U.SetNumNonzeros();
+      
+      /* the solve applies p to both rows and columns */
+      this->_row_perm_vec.Setup(n);
+      std::copy( perm.begin(), perm.end(), this->_row_perm_vec.GetData());
+      this->_col_perm_vec.Setup(0);
+      
+      this->_n = n;
+      this->_nnz = n + nnzL + nnzU;
+      
+      if(this->_print_option>0)
+      {
+         PARGEMSLR_PRINT("Supernodal ILUT: %d supernodes, max front %d, fill %f, %ld dropped rows, %ld dropped cols\n",
+                           stats._nsupernodes, stats._max_front, (double)this->_nnz/(double)PargemslrMax(A_i[n],1),
+                           (long)stats._dropped_rows, (long)stats._dropped_cols);
+         PARGEMSLR_PRINT("Supernodal ILUT time: order %f symbolic %f numeric %f\n", stats._t_order, stats._t_symbolic, stats._t_numeric);
+      }
+      
+      return PARGEMSLR_SUCCESS;
+   }
+   template int precond_ilu_csr_seq_float::SetupILUTSupernodal( SequentialVectorClass<float> &x, SequentialVectorClass<float> &rhs);
+   template int precond_ilu_csr_seq_double::SetupILUTSupernodal( SequentialVectorClass<double> &x, SequentialVectorClass<double> &rhs);
+   template int precond_ilu_csr_seq_complexs::SetupILUTSupernodal( SequentialVectorClass<complexs> &x, SequentialVectorClass<complexs> &rhs);
+   template int precond_ilu_csr_seq_complexd::SetupILUTSupernodal( SequentialVectorClass<complexd> &x, SequentialVectorClass<complexd> &rhs);
    
    template <class MatrixType, class VectorType, typename DataType>
    int IluClass<MatrixType, VectorType, DataType>::SetupILUK( VectorType &x, VectorType &rhs)
@@ -2410,18 +2927,18 @@ namespace pargemslr
             icol = iw[col];
             /* for complex shift */
             tnorm += PargemslrAbs(A_a[j]);
-            /* A for sure to be inside the pattern */
+            /* A for sure to be inside the pattern, add up repeated entries */
             if(col < ii)
             {
-               L_a[icol] = A_a[j];
+               L_a[icol] += A_a[j];
             }
             else if(col == ii)
             {
-               D[ii] = A_a[j];
+               D[ii] += A_a[j];
             }
             else
             {
-               U_a[icol] = A_a[j];
+               U_a[icol] += A_a[j];
             }
          }
          
@@ -2538,14 +3055,28 @@ namespace pargemslr
       this->_n = n;
       this->_nnz = n + L_i[n] + U_i[n];
       
-      /* update pointers and nnz for L and u */
-      this->_L.GetJVector().SetupPtr( L_j, L_i[n], kMemoryHost, true);
-      this->_L.GetDataVector().SetupPtr( L_a, L_i[n], kMemoryHost, true);
+      /* update pointers and nnz for L and u; free empty buffers, a zero-length vector won't */
+      if(L_i[n] > 0)
+      {
+         this->_L.GetJVector().SetupPtr( L_j, L_i[n], kMemoryHost, true);
+         this->_L.GetDataVector().SetupPtr( L_a, L_i[n], kMemoryHost, true);
+      }
+      else
+      {
+         PARGEMSLR_FREE( L_j, kMemoryHost);
+      }
       
       this->_L.SetNumNonzeros();
       
-      this->_U.GetJVector().SetupPtr( U_j, U_i[n], kMemoryHost, true);
-      this->_U.GetDataVector().SetupPtr( U_a, U_i[n], kMemoryHost, true);
+      if(U_i[n] > 0)
+      {
+         this->_U.GetJVector().SetupPtr( U_j, U_i[n], kMemoryHost, true);
+         this->_U.GetDataVector().SetupPtr( U_a, U_i[n], kMemoryHost, true);
+      }
+      else
+      {
+         PARGEMSLR_FREE( U_j, kMemoryHost);
+      }
       
       this->_U.SetNumNonzeros();
       
@@ -2627,6 +3158,11 @@ namespace pargemslr
          {
             /* get the neworder of that col */
             col = rqperm[A_j[j]];
+            if(iw[col] >= 0)
+            {
+               /* repeated entry */
+               continue;
+            }
             if(col < ii)
             {
                /*
@@ -2975,7 +3511,12 @@ namespace pargemslr
          {
             /* get now col number */
             col = rperm[A_j[j]];
-            if(col < ii)
+            if(col != ii && iw[col] != -1)
+            {
+               /* repeated entry, add up */
+               w[iw[col]] += A_data[j];
+            }
+            else if(col < ii)
             {
                /* L part of it */
                iL[lenhll] = col;
@@ -2986,7 +3527,7 @@ namespace pargemslr
             }
             else if(col == ii)
             {
-               w[ii] = A_data[j];
+               w[ii] += A_data[j];
             }
             else
             {
@@ -3195,6 +3736,7 @@ namespace pargemslr
          {
             /* Everything is in U */
             u_end[ii] = ctrU;
+            ctrUB = ctrU;
          }
       }/* end of ii loop from 0 to nLU-1 */
 
@@ -3222,14 +3764,22 @@ namespace pargemslr
          itols = this->_droptol_s * inorm;
          itolef = this->_droptol_ef * inorm;
 
-         /* reset displacement */
+         /* reset displacement, the diagonal entry of S is always kept */
          lenhll = lenhlr = lenu = 0;
+         iL[nLU] = ii;
+         w[nLU] = 0.0;
+         iw[ii] = nLU;
          /* copy in data from A */
          for(j = k1 ; j < k2 ; j ++)
          {
             /* get now col number */
             col = rperm[A_j[j]];
-            if(col < nLU)
+            if(iw[col] != -1)
+            {
+               /* the diagonal or a repeated entry, add up */
+               w[iw[col]] += A_data[j];
+            }
+            else if(col < nLU)
             {
                /* L part of it */
                iL[lenhll] = col;
@@ -3237,13 +3787,6 @@ namespace pargemslr
                iw[col] = lenhll++;
                /* add to heap, by col number */
                IluClass<MatrixType, VectorType, DataType>::MinHeapAdd_NNR<T, int>(iL,w,iw,lenhll);
-            }
-            else if(col == ii)
-            {
-               /* the diagonla entry of S */
-               iL[nLU] = col;
-               w[nLU] = A_data[j];
-               iw[col] = nLU;
             }
             else
             {
@@ -3307,13 +3850,6 @@ namespace pargemslr
                      iw[col] = lenhll++;
                      /* add to heap, by col number */
                      IluClass<MatrixType, VectorType, DataType>::MinHeapAdd_NNR<T, int>(iL,w,iw,lenhll);
-                  }
-                  else if(col == ii)
-                  {
-                     /* the diagonla entry of S */
-                     iL[nLU] = col;
-                     w[nLU] = A_data[j];
-                     iw[col] = nLU;
                   }
                   else
                   {
@@ -3848,6 +4384,104 @@ namespace pargemslr
    template int precond_ilu_csr_seq_double::SetOption( int option);
    template int precond_ilu_csr_seq_complexs::SetOption( int option);
    template int precond_ilu_csr_seq_complexd::SetOption( int option);
+   
+   template <class MatrixType, class VectorType, typename DataType>
+   int IluClass<MatrixType, VectorType, DataType>::SetSupernodalOption( int option)
+   {
+      if(this->_ready)
+      {
+         PARGEMSLR_ERROR("Change ILU option after Setup is not allowed.");
+         return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
+      }
+      
+      this->_supernodal_option = option;
+      
+      return PARGEMSLR_SUCCESS;
+   }
+   template int precond_ilu_csr_seq_float::SetSupernodalOption( int option);
+   template int precond_ilu_csr_seq_double::SetSupernodalOption( int option);
+   template int precond_ilu_csr_seq_complexs::SetSupernodalOption( int option);
+   template int precond_ilu_csr_seq_complexd::SetSupernodalOption( int option);
+   
+   template <class MatrixType, class VectorType, typename DataType>
+   int IluClass<MatrixType, VectorType, DataType>::SetSupernodalDroptol( double droptol_switch)
+   {
+      if(this->_ready)
+      {
+         PARGEMSLR_ERROR("Change ILU option after Setup is not allowed.");
+         return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
+      }
+      
+      this->_supernodal_droptol = droptol_switch;
+      
+      return PARGEMSLR_SUCCESS;
+   }
+   template int precond_ilu_csr_seq_float::SetSupernodalDroptol( double droptol_switch);
+   
+   template <class MatrixType, class VectorType, typename DataType>
+   int IluClass<MatrixType, VectorType, DataType>::SetSupernodalFillRatio( double ratio)
+   {
+      if(this->_ready)
+      {
+         PARGEMSLR_ERROR("Change ILU option after Setup is not allowed.");
+         return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
+      }
+      
+      this->_supernodal_fill_ratio = ratio;
+      
+      return PARGEMSLR_SUCCESS;
+   }
+   template int precond_ilu_csr_seq_float::SetSupernodalFillRatio( double ratio);
+   template int precond_ilu_csr_seq_double::SetSupernodalFillRatio( double ratio);
+   template int precond_ilu_csr_seq_complexs::SetSupernodalFillRatio( double ratio);
+   template int precond_ilu_csr_seq_complexd::SetSupernodalFillRatio( double ratio);
+   
+   template <class MatrixType, class VectorType, typename DataType>
+   int IluClass<MatrixType, VectorType, DataType>::SetSupernodalFallback( bool fallback)
+   {
+      if(this->_ready)
+      {
+         PARGEMSLR_ERROR("Change ILU option after Setup is not allowed.");
+         return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
+      }
+      
+      this->_supernodal_fallback = fallback;
+      
+      return PARGEMSLR_SUCCESS;
+   }
+   template int precond_ilu_csr_seq_float::SetSupernodalFallback( bool fallback);
+   template int precond_ilu_csr_seq_double::SetSupernodalFallback( bool fallback);
+   template int precond_ilu_csr_seq_complexs::SetSupernodalFallback( bool fallback);
+   template int precond_ilu_csr_seq_complexd::SetSupernodalFallback( bool fallback);
+   template int precond_ilu_csr_seq_double::SetSupernodalDroptol( double droptol_switch);
+   template int precond_ilu_csr_seq_complexs::SetSupernodalDroptol( double droptol_switch);
+   template int precond_ilu_csr_seq_complexd::SetSupernodalDroptol( double droptol_switch);
+   
+   template <class MatrixType, class VectorType, typename DataType>
+   bool IluClass<MatrixType, VectorType, DataType>::UseSupernodal()
+   {
+      if(this->_option != kIluOptionILUT || this->_supernodal_option == kIluSupernodalNever)
+      {
+         return false;
+      }
+      
+      bool supported = !this->_modified && this->_perm_option != kIluReorderingInput;
+      
+      if(this->_supernodal_option == kIluSupernodalAlways)
+      {
+         if(!supported)
+         {
+            PARGEMSLR_WARNING("Supernodal ILU does not support modified ILU or an input permutation, using ILUT.");
+         }
+         return supported;
+      }
+      
+      return supported && (double)this->_droptol < this->_supernodal_droptol;
+   }
+   template bool precond_ilu_csr_seq_float::UseSupernodal();
+   template bool precond_ilu_csr_seq_double::UseSupernodal();
+   template bool precond_ilu_csr_seq_complexs::UseSupernodal();
+   template bool precond_ilu_csr_seq_complexd::UseSupernodal();
    
    template <class MatrixType, class VectorType, typename DataType>
    int IluClass<MatrixType, VectorType, DataType>::SetOpenMPOption( int omp_option)

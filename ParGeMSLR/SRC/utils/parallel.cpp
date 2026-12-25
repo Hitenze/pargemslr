@@ -17,17 +17,19 @@ namespace pargemslr
    cudaStream_t parallel_log::_stream = 0;
    cusparseIndexBase_t parallel_log::_cusparse_idx_base = CUSPARSE_INDEX_BASE_ZERO;
    cusparseMatDescr_t parallel_log::_mat_des = NULL;
+#if !PARGEMSLR_CUSPARSE_GENERIC_API
    cusparseMatDescr_t parallel_log::_matL_des = NULL;
    cusparseMatDescr_t parallel_log::_matU_des = NULL;
    //cusparseSolvePolicy_t parallel_log::_ilu_solve_policy = CUSPARSE_SOLVE_POLICY_NO_LEVEL;
    cusparseSolvePolicy_t parallel_log::_ilu_solve_policy = CUSPARSE_SOLVE_POLICY_USE_LEVEL;
+#endif
    void* parallel_log::_cusparse_buffer = NULL;
    size_t parallel_log::_cusparse_buffer_length = 0;
 
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
 
    cusparseIndexType_t parallel_log::_cusparse_idx_type = CUSPARSE_INDEX_32I;
-   cusparseSpMVAlg_t parallel_log::_cusparse_spmv_algorithm = CUSPARSE_CSRMV_ALG1;
+   cusparseSpMVAlg_t parallel_log::_cusparse_spmv_algorithm = CUSPARSE_SPMV_CSR_ALG1;
 
 #endif
 #endif
@@ -339,6 +341,12 @@ namespace pargemslr
    int PargemslrInitMpi(MPI_Comm comm)
    {
       int size, rank;
+      /* if this is not null, we have called the init */
+      if(parallel_log::_gcomm != NULL)
+      {
+         return PARGEMSLR_ERROR_DOUBLE_INIT_FREE;
+      }
+      
       /* We do not directly use MPI_COMM_WORLD */
       PARGEMSLR_MALLOC( parallel_log::_gcomm, 1, kMemoryHost, MPI_Comm);
       PARGEMSLR_MPI_CALL( MPI_Comm_dup(comm, parallel_log::_gcomm) );
@@ -382,13 +390,13 @@ namespace pargemslr
       
       /* split comm by shared memory region to know the number of GPU availiable in each range */
       
-      int dc;
+      int dc = 0;
       PARGEMSLR_CUDA_CALL( (cudaGetDeviceCount(&dc)) );
       
-      if(dc == 0 && parallel_log::_grank == 0)
+      if(dc == 0)
       {
-         printf("Error: no availiable device for MPI rank %d.\n", parallel_log::_grank == 0);
-         exit(0);
+         fprintf(stderr, "Error: no available GPU for MPI rank %d.\n", parallel_log::_grank);
+         exit(1);
       }
       
 #ifdef PARGEMSLR_DEBUG
@@ -427,6 +435,7 @@ namespace pargemslr
       PARGEMSLR_CUSPARSE_CALL( (cusparseSetMatIndexBase(parallel_log::_mat_des, CUSPARSE_INDEX_BASE_ZERO)) );
       PARGEMSLR_CUSPARSE_CALL( (cusparseSetMatType(parallel_log::_mat_des, CUSPARSE_MATRIX_TYPE_GENERAL)) );
       
+#if !PARGEMSLR_CUSPARSE_GENERIC_API
       PARGEMSLR_CUSPARSE_CALL( (cusparseCreateMatDescr(&(parallel_log::_matL_des)))  );
       PARGEMSLR_CUSPARSE_CALL( (cusparseSetMatIndexBase(parallel_log::_matL_des, CUSPARSE_INDEX_BASE_ZERO)) );
       PARGEMSLR_CUSPARSE_CALL( (cusparseSetMatType(parallel_log::_matL_des, CUSPARSE_MATRIX_TYPE_GENERAL)) );
@@ -441,10 +450,11 @@ namespace pargemslr
   
       /* ilu solving policy */
       parallel_log::_ilu_solve_policy        = CUSPARSE_SOLVE_POLICY_USE_LEVEL;
+#endif
       parallel_log::_cusparse_buffer_length  = 0;
       parallel_log::_cusparse_buffer         = NULL;
       
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
 
       /* cusparse general API */
       int size_of_int = sizeof(int);
@@ -468,7 +478,7 @@ namespace pargemslr
             break;
          }
       }
-      parallel_log::_cusparse_spmv_algorithm = CUSPARSE_CSRMV_ALG1;
+      parallel_log::_cusparse_spmv_algorithm = CUSPARSE_SPMV_CSR_ALG1;
       
 #endif
     
@@ -572,12 +582,14 @@ namespace pargemslr
       PARGEMSLR_CUSPARSE_CALL( (cusparseDestroyMatDescr(parallel_log::_mat_des)) );
       parallel_log::_mat_des = NULL;
       
+#if !PARGEMSLR_CUSPARSE_GENERIC_API
       PARGEMSLR_CUSPARSE_CALL( (cusparseDestroyMatDescr(parallel_log::_matL_des)) );
       parallel_log::_matL_des = NULL;
       
       PARGEMSLR_CUSPARSE_CALL( (cusparseDestroyMatDescr(parallel_log::_matU_des)) );
       parallel_log::_matU_des = NULL;
       
+#endif
       PARGEMSLR_CUSPARSE_CALL( (cusparseDestroy(parallel_log::_cusparse_handle)) );
       parallel_log::_cusparse_handle = NULL;
       

@@ -421,12 +421,12 @@ namespace pargemslr
       this->_nnz = n;
       
       /* create I, J, and A */
-      err = this->_j_vec.Setup(n); PARGEMSLR_CHKERR(err);
-      err = this->_i_vec.UnitPerm(); PARGEMSLR_CHKERR(err);
-      err = this->_j_vec.Setup(n); PARGEMSLR_CHKERR(err);
-      err = this->_j_vec.UnitPerm(); PARGEMSLR_CHKERR(err);
-      err = this->_a_vec.Setup(n); PARGEMSLR_CHKERR(err);
-      err = this->_a_vec.Fill(1.0); PARGEMSLR_CHKERR(err);
+      err = this->_i_vec.Setup(n); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->_i_vec.UnitPerm(); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->_j_vec.Setup(n); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->_j_vec.UnitPerm(); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->_a_vec.Setup(n); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->_a_vec.Fill(1.0); PARGEMSLR_RETURN_ON_ERROR(err);
       
       return err;
       
@@ -453,7 +453,7 @@ namespace pargemslr
    {
       int err = 0;
       
-      err = this->_a_vec.Fill(v); PARGEMSLR_CHKERR(err);
+      err = this->_a_vec.Fill(v); PARGEMSLR_RETURN_ON_ERROR(err);
       
       return err;
    }
@@ -507,7 +507,8 @@ namespace pargemslr
       
       CooMatrixP2CsrMatrixPHost<0,0>( nrows, ncols, nnz, this->GetData(), this->GetJ(), this->GetI(), csrmat_out.GetData(), csrmat_out.GetJ(), csrmat_out.GetI());
       
-      return PARGEMSLR_SUCCESS;
+      /* a (row, col) pair may be given more than once */
+      return csrmat_out.SumDuplicates();
       
    }
    template int CooMatrixClass<float>::ToCsr(int location, CsrMatrixClass<float> &csrmat_out);

@@ -100,6 +100,84 @@ namespace pargemslr
    };
    
    /**
+    * @brief   Which factorization kIluOptionILUT uses.
+    * @details Auto uses the supernodal ILU when droptol is below the switch tolerance and lfil does
+    *          not cut the fill much (see IluClass::SetSupernodalFillRatio), the row-based ILUT otherwise.
+    * @note    The supernodal ILU uses its own nested dissection ordering and ignores lfil. With modified
+    *          ILU or an input permutation the row-based ILUT is always used.
+    */
+   /**
+    * @brief   Default switch tolerance of kIluSupernodalAuto.
+    * @details Default switch tolerance of kIluSupernodalAuto.
+    */
+#define PARGEMSLR_ILU_SUPERNODAL_DROPTOL_DEFAULT 1e-04
+   
+   /**
+    * @brief   Default fill ratio of kIluSupernodalAuto, see IluClass::SetSupernodalFillRatio.
+    * @details Default fill ratio of kIluSupernodalAuto, see IluClass::SetSupernodalFillRatio.
+    */
+#define PARGEMSLR_ILU_SUPERNODAL_FILL_RATIO_DEFAULT 0.6
+   
+   enum IluSupernodalOptionEnum
+   {
+      kIluSupernodalAuto,
+      kIluSupernodalNever,
+      kIluSupernodalAlways
+   };
+   
+   /**
+    * @brief   Set the default supernodal option of new ILU objects. See IluSupernodalOptionEnum.
+    * @details Initial value from PARGEMSLR_ILU_SUPERNODAL (auto, never or always).
+    * @param   [in]   option The new default option.
+    */
+   void IluSetDefaultSupernodalOption( int option);
+   
+   /**
+    * @brief   Set the default switch tolerance of new ILU objects.
+    * @details Initial value from PARGEMSLR_ILU_SUPERNODAL_TOL.
+    * @param   [in]   droptol The new default switch tolerance.
+    */
+   void IluSetDefaultSupernodalDroptol( double droptol);
+   
+   /**
+    * @brief   Set the default fill ratio of new ILU objects, see IluClass::SetSupernodalFillRatio.
+    * @details Initial value from PARGEMSLR_ILU_SUPERNODAL_FILL_RATIO.
+    * @param   [in]   ratio The new default fill ratio, 0 to ignore lfil.
+    */
+   void IluSetDefaultSupernodalFillRatio( double ratio);
+   
+   /**
+    * @brief   Get the default supernodal option of new ILU objects.
+    * @return  The default option.
+    */
+   int IluGetDefaultSupernodalOption();
+   
+   /**
+    * @brief   Get the default switch tolerance of new ILU objects.
+    * @return  The default switch tolerance.
+    */
+   double IluGetDefaultSupernodalDroptol();
+   
+   /**
+    * @brief   Get the default fill ratio of new ILU objects.
+    * @return  The default fill ratio.
+    */
+   double IluGetDefaultSupernodalFillRatio();
+   
+   /**
+    * @brief   Set the default fallback switch of new ILU objects, see IluClass::SetSupernodalFallback.
+    * @details Initial value from PARGEMSLR_ILU_SUPERNODAL_FALLBACK (default off).
+    * @param   [in]   fallback The new default.
+    */
+   void IluSetDefaultSupernodalFallback( bool fallback);
+   
+   /**
+    * @brief   Get the default fallback switch of new ILU objects.
+    * @return  The default fallback switch.
+    */
+   bool IluGetDefaultSupernodalFallback();
+   
+   /**
     * @brief   The ilu OpenMP solve option.
     * @details The ilu OpenMP solve option.
     * @note    Note that ILUT + RCM might not suiteble for LevelScheduling solve.
@@ -140,17 +218,19 @@ namespace pargemslr
        */
       CsrMatrixClass<DataType>            _LDU;
       
-      /**
-       * @brief   The ILU info for L matrix of cusparse.
-       * @details The ILU info for L matrix of cusparse.
-       */
+#if PARGEMSLR_CUSPARSE_GENERIC_API
+      cusparseSpMatDescr_t                _matL_info;
+      cusparseSpMatDescr_t                _matU_info;
+      cusparseSpSVDescr_t                 _matL_spsv_info;
+      cusparseSpSVDescr_t                 _matU_spsv_info;
+      void                                *_matL_spsv_buffer;
+      void                                *_matU_spsv_buffer;
+      size_t                              _matL_spsv_buffer_length;
+      size_t                              _matU_spsv_buffer_length;
+#else
       csrsv2Info_t                        _matL_info;
-      
-      /**
-       * @brief   The ILU info for U matrix of cusparse.
-       * @details The ILU info for U matrix of cusparse.
-       */
       csrsv2Info_t                        _matU_info;
+#endif
       
 #endif
       
@@ -339,7 +419,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _droptol_ef;
+                                 float>::type _droptol_ef = 1e-02;
       
       /**
        * @brief   Set the drop tols for PartialILUT in the S part.
@@ -347,7 +427,7 @@ namespace pargemslr
        */
       typename std::conditional<PargemslrIsDoublePrecision<DataType>::value, 
                                  double, 
-                                 float>::type _droptol_s;
+                                 float>::type _droptol_s = 1e-03;
       
       /**
        * @brief   Set the max fill allowed for each row/col of L and U.
@@ -384,6 +464,36 @@ namespace pargemslr
        * @details The ILU permutation option. See IluReorderingOptionEnum.
        */
       int                                 _perm_option;
+      
+      /**
+       * @brief   Which factorization kIluOptionILUT uses. See IluSupernodalOptionEnum.
+       * @details Which factorization kIluOptionILUT uses. See IluSupernodalOptionEnum.
+       */
+      int                                 _supernodal_option;
+      
+      /**
+       * @brief   In kIluSupernodalAuto, use the supernodal ILU when droptol < this value.
+       * @details In kIluSupernodalAuto, use the supernodal ILU when droptol < this value.
+       */
+      double                              _supernodal_droptol;
+      
+      /**
+       * @brief   In kIluSupernodalAuto, use the row-based ILUT when 2*lfil+1 < this value times the fill of the complete factors.
+       * @details In kIluSupernodalAuto, use the row-based ILUT when 2*lfil+1 < this value times the fill of the complete factors.
+       */
+      double                              _supernodal_fill_ratio;
+      
+      /**
+       * @brief   In kIluSupernodalAuto, allow the fallback to ILUT after the nested dissection and symbolic analysis.
+       * @details In kIluSupernodalAuto, allow the fallback to ILUT after the nested dissection and symbolic analysis.
+       */
+      bool                                _supernodal_fallback;
+      
+      /**
+       * @brief   True if the last Setup used the supernodal ILU.
+       * @details True if the last Setup used the supernodal ILU.
+       */
+      bool                                _supernodal_used;
       
       /**
        * @brief   Enbale modified ILU or not. Default is false.
@@ -656,6 +766,22 @@ namespace pargemslr
       int SetupILUT( VectorType &x, VectorType &rhs);
       
       /**
+       * @brief   Setup the supernodal threshold ILU, see ilu_supernodal.hpp.
+       * @details Same factor layout as SetupILUT, with its own nested dissection permutation; ignores lfil.
+       * @param   [in]   x The initial guess.
+       * @param   [in]   rhs The right-hand-side.
+       * @return     Return error message.
+       */
+      int SetupILUTSupernodal( VectorType &x, VectorType &rhs);
+      
+      /**
+       * @brief   Whether kIluOptionILUT should use the supernodal ILU with the current settings.
+       * @details Whether kIluOptionILUT should use the supernodal ILU with the current settings.
+       * @return     Return true if the supernodal ILU should be used.
+       */
+      bool UseSupernodal();
+      
+      /**
        * @brief   Setup ILU(K).
        * @details Setup ILU(K).
        * @param   [in]   x The initial guess.
@@ -906,6 +1032,18 @@ namespace pargemslr
       virtual int Solve( VectorType &x, VectorType &rhs);
       
       /**
+       * @brief   Solve with several right-hand sides, same results as calling Solve on each of them.
+       * @details On the host, groups of right-hand sides go through the triangular solves together.
+       * @param   [in]     nrhs The number of right-hand sides.
+       * @param   [out]    x The solutions, stored by columns.
+       * @param   [in]     ldx The leading dimension of x.
+       * @param   [in]     rhs The right-hand sides, stored by columns.
+       * @param   [in]     ldrhs The leading dimension of rhs.
+       * @return     Return error message.
+       */
+      int SolveMultiRhs( int nrhs, DataType *x, int ldx, DataType *rhs, int ldrhs);
+      
+      /**
        * @brief   Solve with L only. Call this function after Setup. Solve with cusparse if unified memory/device memory is used.
        * @details Solve with L only. Call this function after Setup. Solve with cusparse if unified memory/device memory is used.
        * @param   [in,out] x The initial guess.
@@ -962,6 +1100,23 @@ namespace pargemslr
          this->_max_row_nnz_s = params[PARGEMSLR_IO_ILU_ROWNNZ_S_LOCAL];
          this->_perm_option = params[PARGEMSLR_IO_ILU_PERM_OPTION_LOCAL];
          this->_omp_option = params[PARGEMSLR_IO_ILU_OMP_OPTION_LOCAL];
+         /* negative supernodal entries keep the library defaults */
+         if(params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_LOCAL] >= 0)
+         {
+            this->_supernodal_option = params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_LOCAL];
+         }
+         if(params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_LOCAL] >= 0)
+         {
+            this->_supernodal_droptol = params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_LOCAL];
+         }
+         if(params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_LOCAL] >= 0)
+         {
+            this->_supernodal_fill_ratio = params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_LOCAL];
+         }
+         if(params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_LOCAL] >= 0)
+         {
+            this->_supernodal_fallback = params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_LOCAL] != 0;
+         }
          this->_poly_order = params[PARGEMSLR_IO_POLY_ORDER];
          this->_print_option = params[PARGEMSLR_IO_GENERAL_PRINT_LEVEL];
          this->_complex_shift = params[PARGEMSLR_IO_ADVANCED_USE_COMPLEX_SHIFT];
@@ -1109,6 +1264,47 @@ namespace pargemslr
        * @return     Return error message.
        */
       int         SetPermutationOption( int perm_option);
+      
+      /**
+       * @brief   Set which factorization kIluOptionILUT uses. See IluSupernodalOptionEnum.
+       * @details Set which factorization kIluOptionILUT uses. See IluSupernodalOptionEnum.
+       * @param   [in]   option The new supernodal option.
+       * @return     Return error message.
+       */
+      int         SetSupernodalOption( int option);
+      
+      /**
+       * @brief   Set the switch tolerance: in kIluSupernodalAuto the supernodal ILU is used when droptol < droptol_switch.
+       * @details Set the switch tolerance: in kIluSupernodalAuto the supernodal ILU is used when droptol < droptol_switch.
+       * @param   [in]   droptol_switch The new switch tolerance.
+       * @return     Return error message.
+       */
+      int         SetSupernodalDroptol( double droptol_switch);
+      
+      /**
+       * @brief   Set the fill ratio used by kIluSupernodalAuto together with lfil.
+       * @details With q the nonzeros per row of the complete factors, auto uses the row-based ILUT when
+       *          2*lfil+1 < ratio*q. A ratio of 0 ignores lfil.
+       * @param   [in]   ratio The new fill ratio.
+       * @return     Return error message.
+       */
+      int         SetSupernodalFillRatio( double ratio);
+      
+      /**
+       * @brief   Allow or forbid the lfil fallback after the ordering in kIluSupernodalAuto.
+       * @details Auto always runs a cheap lfil check in the given order before the ordering. With fallback
+       *          on it also checks the exact fill after the ordering and may then switch to ILUT, wasting
+       *          the ordering. Default off.
+       * @param   [in]   fallback True to allow the second test.
+       * @return     Return error message.
+       */
+      int         SetSupernodalFallback( bool fallback);
+      
+      /**
+       * @brief   Check if the last Setup used the supernodal ILU.
+       * @return  True if the supernodal ILU was used.
+       */
+      bool        GetSupernodalUsed() const { return this->_supernodal_used; }
       
       /**
        * @brief   Enable/Disable modified ILU.

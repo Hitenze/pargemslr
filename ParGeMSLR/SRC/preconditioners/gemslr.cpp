@@ -329,405 +329,6 @@ namespace pargemslr
    template int precond_gemslr_schur_seq_complexs::Solve( SequentialVectorClass<complexs> &x, SequentialVectorClass<complexs> &rhs);
    template int precond_gemslr_schur_seq_complexd::Solve( SequentialVectorClass<complexd> &x, SequentialVectorClass<complexd> &rhs);
    
-   template <typename DataType>
-   void GemslrLevelSetupStruct<DataType>::SetDefault()
-   {
-      this->_lr_option1_setup                = kGemslrLowrankThickRestart;
-      this->_lr_option2_setup                = kGemslrLowrankThickRestart;
-      this->_lr_rand_init_setup              = true;
-      this->_lr_rank_factor1_setup           = 1.0;
-      this->_lr_rank_factor2_setup           = 1.0;
-      this->_lr_rank1_setup                  = 50;
-      this->_lr_rank2_setup                  = 20;
-      this->_lr_arnoldi_factor1_setup        = 3.0;
-      this->_lr_arnoldi_factor2_setup        = 3.0;
-      this->_lr_maxits1_setup                = 3;
-      this->_lr_maxits2_setup                = 3;
-      this->_lr_tol_eig1_setup               = 1e-05;
-      this->_lr_tol_eig2_setup               = 1e-09;
-      
-      this->_B_solve_option1                 = kGemslrBSolveILUT;
-      this->_B_solve_option1_levels          = 1;
-      this->_B_solve_option2                 = kGemslrBSolveILUT;
-      this->_C_solve_option                  = kGemslrCSolveILUT;
-      this->_B_smooth_option1                = kGemslrBSmoothBMILU;
-      this->_C_lr_pslr                       = false;
-      this->_B_ilu_tol_setup                 = 1e-02;
-      this->_C_ilu_tol_setup                 = 1e-03;
-      this->_S_ilu_tol_setup                 = 1e-03;
-      this->_B_ilu_max_row_nnz_setup         = 100;
-      this->_S_ilu_max_row_nnz_setup         = 200;
-      this->_B_poly_order                    = 2;
-      
-      this->_lr_option1_B_setup              = kGemslrLowrankThickRestart;
-      this->_lr_option2_B_setup              = kGemslrLowrankThickRestart;
-      this->_lr_rand_init_B_setup            = true;
-      this->_lr_rank_factor1_B_setup         = 1.0;
-      this->_lr_rank_factor2_B_setup         = 1.0;
-      this->_lr_rank1_B_setup                = 50;
-      this->_lr_rank2_B_setup                = 20;
-      this->_lr_arnoldi_factor1_B_setup      = 3.0;
-      this->_lr_arnoldi_factor2_B_setup      = 3.0;
-      this->_lr_maxits1_B_setup              = 3;
-      this->_lr_maxits2_B_setup              = 3;
-      this->_lr_tol_eig1_B_setup             = 1e-05;
-      this->_lr_tol_eig2_B_setup             = 1e-09;
-      
-      this->_B_solve_option1_B               = kGemslrBSolveILUT;
-      this->_B_solve_option1_levels_B        = 1;
-      this->_B_solve_option2_B               = kGemslrBSolveILUT;
-      this->_C_solve_option_B                = kGemslrCSolveILUT;
-      this->_B_ilu_tol_B_setup               = 1e-02;
-      this->_C_ilu_tol_B_setup               = 1e-03;
-      this->_B_ilu_max_row_nnz_B_setup       = 100;
-      this->_C_ilu_max_row_nnz_B_setup       = 200;
-      this->_B_poly_order_B                  = 2;
-   }
-   template void GemslrLevelSetupStruct<float>::SetDefault();
-   template void GemslrLevelSetupStruct<double>::SetDefault();
-   template void GemslrLevelSetupStruct<complexs>::SetDefault();
-   template void GemslrLevelSetupStruct<complexd>::SetDefault();
-   
-   template <typename DataType>
-   GemslrLevelSetupStruct<DataType>::GemslrLevelSetupStruct()
-   {
-      this->_lr_option1_setup                = kGemslrLowrankThickRestart;
-      this->_lr_option2_setup                = kGemslrLowrankThickRestart;
-      this->_lr_rand_init_setup              = true;
-      this->_lr_rank_factor1_setup           = 1.0;
-      this->_lr_rank_factor2_setup           = 1.0;
-      this->_lr_rank1_setup                  = 50;
-      this->_lr_rank2_setup                  = 20;
-      this->_lr_arnoldi_factor1_setup        = 3.0;
-      this->_lr_arnoldi_factor2_setup        = 3.0;
-      this->_lr_maxits1_setup                = 3;
-      this->_lr_maxits2_setup                = 3;
-      this->_lr_tol_eig1_setup               = 1e-05;
-      this->_lr_tol_eig2_setup               = 1e-09;
-      
-      this->_B_solve_option1                 = kGemslrBSolveILUT;
-      this->_B_solve_option1_levels          = 1;
-      this->_B_solve_option2                 = kGemslrBSolveILUT;
-      this->_C_solve_option                  = kGemslrCSolveILUT;
-      this->_B_smooth_option1                = kGemslrBSmoothBMILU;
-      this->_C_lr_pslr                       = false;
-      this->_B_ilu_tol_setup                 = 1e-02;
-      this->_C_ilu_tol_setup                 = 1e-03;
-      this->_S_ilu_tol_setup                 = 1e-03;
-      this->_B_ilu_max_row_nnz_setup         = 100;
-      this->_S_ilu_max_row_nnz_setup         = 200;
-      this->_B_ilu_fill_level_setup          = 1;
-      this->_C_ilu_fill_level_setup          = 1;
-      this->_B_poly_order                    = 2;
-      
-      this->_lr_option1_B_setup              = kGemslrLowrankThickRestart;
-      this->_lr_option2_B_setup              = kGemslrLowrankThickRestart;
-      this->_lr_rand_init_B_setup            = true;
-      this->_lr_rank_factor1_B_setup         = 1.0;
-      this->_lr_rank_factor2_B_setup         = 1.0;
-      this->_lr_rank1_B_setup                = 50;
-      this->_lr_rank2_B_setup                = 20;
-      this->_lr_arnoldi_factor1_B_setup      = 3.0;
-      this->_lr_arnoldi_factor2_B_setup      = 3.0;
-      this->_lr_maxits1_B_setup              = 3;
-      this->_lr_maxits2_B_setup              = 3;
-      this->_lr_tol_eig1_B_setup             = 1e-05;
-      this->_lr_tol_eig2_B_setup             = 1e-09;
-      
-      this->_B_solve_option1_B               = kGemslrBSolveILUT;
-      this->_B_solve_option1_levels_B        = 1;
-      this->_B_solve_option2_B               = kGemslrBSolveILUT;
-      this->_C_solve_option_B                = kGemslrCSolveILUT;
-      this->_B_ilu_tol_B_setup               = 1e-02;
-      this->_C_ilu_tol_B_setup               = 1e-03;
-      this->_B_ilu_max_row_nnz_B_setup       = 100;
-      this->_C_ilu_max_row_nnz_B_setup       = 200;
-      this->_B_ilu_fill_level_B_setup        = 1;
-      this->_C_ilu_fill_level_B_setup        = 1;
-      this->_B_poly_order_B                  = 2;
-      
-      this->_ilu_complex_shift               = false;
-      this->_ilu_residual_iters              = 1;
-      
-   }
-   template GemslrLevelSetupStruct<float>::GemslrLevelSetupStruct();
-   template GemslrLevelSetupStruct<double>::GemslrLevelSetupStruct();
-   template GemslrLevelSetupStruct<complexs>::GemslrLevelSetupStruct();
-   template GemslrLevelSetupStruct<complexd>::GemslrLevelSetupStruct();
-   
-   template <typename DataType>
-   GemslrLevelSetupStruct<DataType>::GemslrLevelSetupStruct(const GemslrLevelSetupStruct<DataType> &str)
-   {
-      this->_lr_option1_setup                = str._lr_option1_setup;
-      this->_lr_option2_setup                = str._lr_option2_setup;
-      this->_lr_rand_init_setup              = str._lr_rand_init_setup;
-      this->_lr_rank_factor1_setup           = str._lr_rank_factor1_setup;
-      this->_lr_rank_factor2_setup           = str._lr_rank_factor2_setup;
-      this->_lr_rank1_setup                  = str._lr_rank1_setup;
-      this->_lr_rank2_setup                  = str._lr_rank2_setup;
-      this->_lr_arnoldi_factor1_setup        = str._lr_arnoldi_factor1_setup;
-      this->_lr_arnoldi_factor2_setup        = str._lr_arnoldi_factor2_setup;
-      this->_lr_maxits1_setup                = str._lr_maxits1_setup;
-      this->_lr_maxits2_setup                = str._lr_maxits2_setup;
-      this->_lr_tol_eig1_setup               = str._lr_tol_eig1_setup;
-      this->_lr_tol_eig2_setup               = str._lr_tol_eig2_setup;
-      
-      this->_B_solve_option1                 = str._B_solve_option1;
-      this->_B_solve_option1_levels          = str._B_solve_option1_levels;
-      this->_B_solve_option2                 = str._B_solve_option2;
-      this->_C_solve_option                  = str._C_solve_option;
-      this->_B_smooth_option1                = str._B_smooth_option1;
-      this->_C_lr_pslr                       = str._C_lr_pslr;
-      this->_B_ilu_tol_setup                 = str._B_ilu_tol_setup;
-      this->_C_ilu_tol_setup                 = str._C_ilu_tol_setup;
-      this->_S_ilu_tol_setup                 = str._S_ilu_tol_setup;
-      this->_B_ilu_max_row_nnz_setup         = str._B_ilu_max_row_nnz_setup;
-      this->_S_ilu_max_row_nnz_setup         = str._S_ilu_max_row_nnz_setup;
-      this->_B_ilu_fill_level_setup          = str._B_ilu_fill_level_setup;
-      this->_C_ilu_fill_level_setup          = str._C_ilu_fill_level_setup;
-      this->_B_poly_order                    = str._B_poly_order;
-      
-      this->_lr_option1_B_setup              = str._lr_option1_B_setup;
-      this->_lr_option2_B_setup              = str._lr_option2_B_setup;
-      this->_lr_rand_init_B_setup            = str._lr_rand_init_B_setup;
-      this->_lr_rank_factor1_B_setup         = str._lr_rank_factor1_B_setup;
-      this->_lr_rank_factor2_B_setup         = str._lr_rank_factor2_B_setup;
-      this->_lr_rank1_B_setup                = str._lr_rank1_B_setup;
-      this->_lr_rank2_B_setup                = str._lr_rank2_B_setup;
-      this->_lr_arnoldi_factor1_B_setup      = str._lr_arnoldi_factor1_B_setup;
-      this->_lr_arnoldi_factor2_B_setup      = str._lr_arnoldi_factor2_B_setup;
-      this->_lr_maxits1_B_setup              = str._lr_maxits1_B_setup;
-      this->_lr_maxits2_B_setup              = str._lr_maxits2_B_setup;
-      this->_lr_tol_eig1_B_setup             = str._lr_tol_eig1_B_setup;
-      this->_lr_tol_eig2_B_setup             = str._lr_tol_eig2_B_setup;
-      
-      this->_B_solve_option1_B               = str._B_solve_option1_B;
-      this->_B_solve_option1_levels_B        = str._B_solve_option1_levels_B;
-      this->_B_solve_option2_B               = str._B_solve_option2_B;
-      this->_C_solve_option_B                = str._C_solve_option_B;
-      this->_B_ilu_tol_B_setup               = str._B_ilu_tol_B_setup;
-      this->_C_ilu_tol_B_setup               = str._C_ilu_tol_B_setup;
-      this->_B_ilu_max_row_nnz_B_setup       = str._B_ilu_max_row_nnz_B_setup;
-      this->_C_ilu_max_row_nnz_B_setup       = str._C_ilu_max_row_nnz_B_setup;
-      this->_B_ilu_fill_level_B_setup        = str._B_ilu_fill_level_B_setup;
-      this->_C_ilu_fill_level_B_setup        = str._C_ilu_fill_level_B_setup;
-      this->_B_poly_order_B                  = str._B_poly_order_B;
-      
-      this->_ilu_complex_shift               = str._ilu_complex_shift;
-      this->_ilu_residual_iters              = str._ilu_residual_iters;
-      
-   }
-   template GemslrLevelSetupStruct<float>::GemslrLevelSetupStruct(const GemslrLevelSetupStruct<float> &str);
-   template GemslrLevelSetupStruct<double>::GemslrLevelSetupStruct(const GemslrLevelSetupStruct<double> &str);
-   template GemslrLevelSetupStruct<complexs>::GemslrLevelSetupStruct(const GemslrLevelSetupStruct<complexs> &str);
-   template GemslrLevelSetupStruct<complexd>::GemslrLevelSetupStruct(const GemslrLevelSetupStruct<complexd> &str);
-   
-   template <typename DataType>
-   GemslrLevelSetupStruct<DataType>::GemslrLevelSetupStruct(GemslrLevelSetupStruct<DataType> &&str)
-   {
-      this->_lr_option1_setup                = str._lr_option1_setup;
-      this->_lr_option2_setup                = str._lr_option2_setup;
-      this->_lr_rand_init_setup              = str._lr_rand_init_setup;
-      this->_lr_rank_factor1_setup           = str._lr_rank_factor1_setup;
-      this->_lr_rank_factor2_setup           = str._lr_rank_factor2_setup;
-      this->_lr_rank1_setup                  = str._lr_rank1_setup;
-      this->_lr_rank2_setup                  = str._lr_rank2_setup;
-      this->_lr_arnoldi_factor1_setup        = str._lr_arnoldi_factor1_setup;
-      this->_lr_arnoldi_factor2_setup        = str._lr_arnoldi_factor2_setup;
-      this->_lr_maxits1_setup                = str._lr_maxits1_setup;
-      this->_lr_maxits2_setup                = str._lr_maxits2_setup;
-      this->_lr_tol_eig1_setup               = str._lr_tol_eig1_setup;
-      this->_lr_tol_eig2_setup               = str._lr_tol_eig2_setup;
-      
-      this->_B_solve_option1                 = str._B_solve_option1;
-      this->_B_solve_option1_levels          = str._B_solve_option1_levels;
-      this->_B_solve_option2                 = str._B_solve_option2;
-      this->_C_solve_option                  = str._C_solve_option;
-      this->_B_smooth_option1                = str._B_smooth_option1;
-      this->_C_lr_pslr                       = str._C_lr_pslr;
-      this->_B_ilu_tol_setup                 = str._B_ilu_tol_setup;
-      this->_C_ilu_tol_setup                 = str._C_ilu_tol_setup;
-      this->_S_ilu_tol_setup                 = str._S_ilu_tol_setup;
-      this->_B_ilu_max_row_nnz_setup         = str._B_ilu_max_row_nnz_setup;
-      this->_S_ilu_max_row_nnz_setup         = str._S_ilu_max_row_nnz_setup;
-      this->_B_ilu_fill_level_setup          = str._B_ilu_fill_level_setup;
-      this->_C_ilu_fill_level_setup          = str._C_ilu_fill_level_setup;
-      this->_B_poly_order                    = str._B_poly_order;
-      
-      this->_lr_option1_B_setup              = str._lr_option1_B_setup;
-      this->_lr_option2_B_setup              = str._lr_option2_B_setup;
-      this->_lr_rand_init_B_setup            = str._lr_rand_init_B_setup;
-      this->_lr_rank_factor1_B_setup         = str._lr_rank_factor1_B_setup;
-      this->_lr_rank_factor2_B_setup         = str._lr_rank_factor2_B_setup;
-      this->_lr_rank1_B_setup                = str._lr_rank1_B_setup;
-      this->_lr_rank2_B_setup                = str._lr_rank2_B_setup;
-      this->_lr_arnoldi_factor1_B_setup      = str._lr_arnoldi_factor1_B_setup;
-      this->_lr_arnoldi_factor2_B_setup      = str._lr_arnoldi_factor2_B_setup;
-      this->_lr_maxits1_B_setup              = str._lr_maxits1_B_setup;
-      this->_lr_maxits2_B_setup              = str._lr_maxits2_B_setup;
-      this->_lr_tol_eig1_B_setup             = str._lr_tol_eig1_B_setup;
-      this->_lr_tol_eig2_B_setup             = str._lr_tol_eig2_B_setup;
-      
-      this->_B_solve_option1_B               = str._B_solve_option1_B;
-      this->_B_solve_option1_levels_B        = str._B_solve_option1_levels_B;
-      this->_B_solve_option2_B               = str._B_solve_option2_B;
-      this->_C_solve_option_B                = str._C_solve_option_B;
-      this->_B_ilu_tol_B_setup               = str._B_ilu_tol_B_setup;
-      this->_C_ilu_tol_B_setup               = str._C_ilu_tol_B_setup;
-      this->_B_ilu_max_row_nnz_B_setup       = str._B_ilu_max_row_nnz_B_setup;
-      this->_C_ilu_max_row_nnz_B_setup       = str._C_ilu_max_row_nnz_B_setup;
-      this->_B_ilu_fill_level_B_setup        = str._B_ilu_fill_level_B_setup;
-      this->_C_ilu_fill_level_B_setup        = str._C_ilu_fill_level_B_setup;
-      this->_B_poly_order_B                  = str._B_poly_order_B;
-      
-      this->_ilu_complex_shift               = str._ilu_complex_shift;
-      this->_ilu_residual_iters              = str._ilu_residual_iters;
-      
-      str.SetDefault();
-   }
-   template GemslrLevelSetupStruct<float>::GemslrLevelSetupStruct(GemslrLevelSetupStruct<float> &&str);
-   template GemslrLevelSetupStruct<double>::GemslrLevelSetupStruct(GemslrLevelSetupStruct<double> &&str);
-   template GemslrLevelSetupStruct<complexs>::GemslrLevelSetupStruct(GemslrLevelSetupStruct<complexs> &&str);
-   template GemslrLevelSetupStruct<complexd>::GemslrLevelSetupStruct(GemslrLevelSetupStruct<complexd> &&str);
-   
-   template <typename DataType>
-   GemslrLevelSetupStruct<DataType>& GemslrLevelSetupStruct<DataType>::operator=(const GemslrLevelSetupStruct<DataType> &str)
-   {
-      this->_lr_option1_setup                = str._lr_option1_setup;
-      this->_lr_option2_setup                = str._lr_option2_setup;
-      this->_lr_rand_init_setup              = str._lr_rand_init_setup;
-      this->_lr_rank_factor1_setup           = str._lr_rank_factor1_setup;
-      this->_lr_rank_factor2_setup           = str._lr_rank_factor2_setup;
-      this->_lr_rank1_setup                  = str._lr_rank1_setup;
-      this->_lr_rank2_setup                  = str._lr_rank2_setup;
-      this->_lr_arnoldi_factor1_setup        = str._lr_arnoldi_factor1_setup;
-      this->_lr_arnoldi_factor2_setup        = str._lr_arnoldi_factor2_setup;
-      this->_lr_maxits1_setup                = str._lr_maxits1_setup;
-      this->_lr_maxits2_setup                = str._lr_maxits2_setup;
-      this->_lr_tol_eig1_setup               = str._lr_tol_eig1_setup;
-      this->_lr_tol_eig2_setup               = str._lr_tol_eig2_setup;
-      
-      this->_B_solve_option1                 = str._B_solve_option1;
-      this->_B_solve_option1_levels          = str._B_solve_option1_levels;
-      this->_B_solve_option2                 = str._B_solve_option2;
-      this->_C_solve_option                  = str._C_solve_option;
-      this->_B_smooth_option1                = str._B_smooth_option1;
-      this->_C_lr_pslr                       = str._C_lr_pslr;
-      this->_B_ilu_tol_setup                 = str._B_ilu_tol_setup;
-      this->_C_ilu_tol_setup                 = str._C_ilu_tol_setup;
-      this->_S_ilu_tol_setup                 = str._S_ilu_tol_setup;
-      this->_B_ilu_max_row_nnz_setup         = str._B_ilu_max_row_nnz_setup;
-      this->_S_ilu_max_row_nnz_setup         = str._S_ilu_max_row_nnz_setup;
-      this->_B_ilu_fill_level_setup          = str._B_ilu_fill_level_setup;
-      this->_C_ilu_fill_level_setup          = str._C_ilu_fill_level_setup;
-      this->_B_poly_order                    = str._B_poly_order;
-      
-      this->_lr_option1_B_setup              = str._lr_option1_B_setup;
-      this->_lr_option2_B_setup              = str._lr_option2_B_setup;
-      this->_lr_rand_init_B_setup            = str._lr_rand_init_B_setup;
-      this->_lr_rank_factor1_B_setup         = str._lr_rank_factor1_B_setup;
-      this->_lr_rank_factor2_B_setup         = str._lr_rank_factor2_B_setup;
-      this->_lr_rank1_B_setup                = str._lr_rank1_B_setup;
-      this->_lr_rank2_B_setup                = str._lr_rank2_B_setup;
-      this->_lr_arnoldi_factor1_B_setup      = str._lr_arnoldi_factor1_B_setup;
-      this->_lr_arnoldi_factor2_B_setup      = str._lr_arnoldi_factor2_B_setup;
-      this->_lr_maxits1_B_setup              = str._lr_maxits1_B_setup;
-      this->_lr_maxits2_B_setup              = str._lr_maxits2_B_setup;
-      this->_lr_tol_eig1_B_setup             = str._lr_tol_eig1_B_setup;
-      this->_lr_tol_eig2_B_setup             = str._lr_tol_eig2_B_setup;
-      
-      this->_B_solve_option1_B               = str._B_solve_option1_B;
-      this->_B_solve_option1_levels_B        = str._B_solve_option1_levels_B;
-      this->_B_solve_option2_B               = str._B_solve_option2_B;
-      this->_C_solve_option_B                = str._C_solve_option_B;
-      this->_B_ilu_tol_B_setup               = str._B_ilu_tol_B_setup;
-      this->_C_ilu_tol_B_setup               = str._C_ilu_tol_B_setup;
-      this->_B_ilu_max_row_nnz_B_setup       = str._B_ilu_max_row_nnz_B_setup;
-      this->_C_ilu_max_row_nnz_B_setup       = str._C_ilu_max_row_nnz_B_setup;
-      this->_B_ilu_fill_level_B_setup        = str._B_ilu_fill_level_B_setup;
-      this->_C_ilu_fill_level_B_setup        = str._C_ilu_fill_level_B_setup;
-      this->_B_poly_order_B                  = str._B_poly_order_B;
-      
-      this->_ilu_complex_shift               = str._ilu_complex_shift;
-      this->_ilu_residual_iters              = str._ilu_residual_iters;
-      
-      return *this;
-   }
-   template GemslrLevelSetupStruct<float>& GemslrLevelSetupStruct<float>::operator=(const GemslrLevelSetupStruct<float> &str);
-   template GemslrLevelSetupStruct<double>& GemslrLevelSetupStruct<double>::operator=(const GemslrLevelSetupStruct<double> &str);
-   template GemslrLevelSetupStruct<complexs>& GemslrLevelSetupStruct<complexs>::operator=(const GemslrLevelSetupStruct<complexs> &str);
-   template GemslrLevelSetupStruct<complexd>& GemslrLevelSetupStruct<complexd>::operator=(const GemslrLevelSetupStruct<complexd> &str);
-   
-   template <typename DataType>
-   GemslrLevelSetupStruct<DataType>& GemslrLevelSetupStruct<DataType>::operator=(GemslrLevelSetupStruct<DataType> &&str)
-   {
-      this->_lr_option1_setup                = str._lr_option1_setup;
-      this->_lr_option2_setup                = str._lr_option2_setup;
-      this->_lr_rand_init_setup              = str._lr_rand_init_setup;
-      this->_lr_rank_factor1_setup           = str._lr_rank_factor1_setup;
-      this->_lr_rank_factor2_setup           = str._lr_rank_factor2_setup;
-      this->_lr_rank1_setup                  = str._lr_rank1_setup;
-      this->_lr_rank2_setup                  = str._lr_rank2_setup;
-      this->_lr_arnoldi_factor1_setup        = str._lr_arnoldi_factor1_setup;
-      this->_lr_arnoldi_factor2_setup        = str._lr_arnoldi_factor2_setup;
-      this->_lr_maxits1_setup                = str._lr_maxits1_setup;
-      this->_lr_maxits2_setup                = str._lr_maxits2_setup;
-      this->_lr_tol_eig1_setup               = str._lr_tol_eig1_setup;
-      this->_lr_tol_eig2_setup               = str._lr_tol_eig2_setup;
-      
-      this->_B_solve_option1                 = str._B_solve_option1;
-      this->_B_solve_option1_levels          = str._B_solve_option1_levels;
-      this->_B_solve_option2                 = str._B_solve_option2;
-      this->_C_solve_option                  = str._C_solve_option;
-      this->_B_smooth_option1                = str._B_smooth_option1;
-      this->_C_lr_pslr                       = str._C_lr_pslr;
-      this->_B_ilu_tol_setup                 = str._B_ilu_tol_setup;
-      this->_C_ilu_tol_setup                 = str._C_ilu_tol_setup;
-      this->_S_ilu_tol_setup                 = str._S_ilu_tol_setup;
-      this->_B_ilu_max_row_nnz_setup         = str._B_ilu_max_row_nnz_setup;
-      this->_S_ilu_max_row_nnz_setup         = str._S_ilu_max_row_nnz_setup;
-      this->_B_ilu_fill_level_setup          = str._B_ilu_fill_level_setup;
-      this->_C_ilu_fill_level_setup          = str._C_ilu_fill_level_setup;
-      this->_B_poly_order                    = str._B_poly_order;
-      
-      this->_lr_option1_B_setup              = str._lr_option1_B_setup;
-      this->_lr_option2_B_setup              = str._lr_option2_B_setup;
-      this->_lr_rand_init_B_setup            = str._lr_rand_init_B_setup;
-      this->_lr_rank_factor1_B_setup         = str._lr_rank_factor1_B_setup;
-      this->_lr_rank_factor2_B_setup         = str._lr_rank_factor2_B_setup;
-      this->_lr_rank1_B_setup                = str._lr_rank1_B_setup;
-      this->_lr_rank2_B_setup                = str._lr_rank2_B_setup;
-      this->_lr_arnoldi_factor1_B_setup      = str._lr_arnoldi_factor1_B_setup;
-      this->_lr_arnoldi_factor2_B_setup      = str._lr_arnoldi_factor2_B_setup;
-      this->_lr_maxits1_B_setup              = str._lr_maxits1_B_setup;
-      this->_lr_maxits2_B_setup              = str._lr_maxits2_B_setup;
-      this->_lr_tol_eig1_B_setup             = str._lr_tol_eig1_B_setup;
-      this->_lr_tol_eig2_B_setup             = str._lr_tol_eig2_B_setup;
-      
-      this->_B_solve_option1_B               = str._B_solve_option1_B;
-      this->_B_solve_option1_levels_B        = str._B_solve_option1_levels_B;
-      this->_B_solve_option2_B               = str._B_solve_option2_B;
-      this->_C_solve_option_B                = str._C_solve_option_B;
-      this->_B_ilu_tol_B_setup               = str._B_ilu_tol_B_setup;
-      this->_C_ilu_tol_B_setup               = str._C_ilu_tol_B_setup;
-      this->_B_ilu_max_row_nnz_B_setup       = str._B_ilu_max_row_nnz_B_setup;
-      this->_C_ilu_max_row_nnz_B_setup       = str._C_ilu_max_row_nnz_B_setup;
-      this->_B_ilu_fill_level_B_setup        = str._B_ilu_fill_level_B_setup;
-      this->_C_ilu_fill_level_B_setup        = str._C_ilu_fill_level_B_setup;
-      this->_B_poly_order_B                  = str._B_poly_order_B;
-      
-      this->_ilu_complex_shift               = str._ilu_complex_shift;
-      this->_ilu_residual_iters              = str._ilu_residual_iters;
-      
-      str.SetDefault();
-      
-      return *this;
-   }
-   template GemslrLevelSetupStruct<float>& GemslrLevelSetupStruct<float>::operator=(GemslrLevelSetupStruct<float> &&str);
-   template GemslrLevelSetupStruct<double>& GemslrLevelSetupStruct<double>::operator=(GemslrLevelSetupStruct<double> &&str);
-   template GemslrLevelSetupStruct<complexs>& GemslrLevelSetupStruct<complexs>::operator=(GemslrLevelSetupStruct<complexs> &&str);
-   template GemslrLevelSetupStruct<complexd>& GemslrLevelSetupStruct<complexd>::operator=(GemslrLevelSetupStruct<complexd> &&str);
-   
    template <class MatrixType, class VectorType, typename DataType>
    GemslrLevelClass<MatrixType, VectorType, DataType>::GemslrLevelClass()
    {
@@ -752,83 +353,9 @@ namespace pargemslr
    template precond_gemslrlevel_csr_seq_complexd::~GemslrLevelClass();
    
    template <class MatrixType, class VectorType, typename DataType>
-   GemslrLevelClass<MatrixType, VectorType, DataType>::GemslrLevelClass(const GemslrLevelClass<MatrixType, VectorType, DataType> &str)
+   GemslrLevelClass<MatrixType, VectorType, DataType>::GemslrLevelClass(const GemslrLevelClass<MatrixType, VectorType, DataType> &str) : GemslrLevelClass()
    {
-      int i;
-      
-      this->_lrc                             = str._lrc;
-      this->_ncomps                          = str._ncomps;
-      
-      if(str._B_solver)
-      {
-         PARGEMSLR_MALLOC( this->_B_solver, this->_ncomps, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
-         switch(str._B_solver[0]->GetSolverType())
-         {
-            case kSolverIlu:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, IluClass<MatrixType, VectorType, DataType>);
-                  
-                  IluClass<MatrixType, VectorType, DataType> &ilu1 = *(IluClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  IluClass<MatrixType, VectorType, DataType> &ilu2 = *(IluClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  ilu2 = ilu1;
-                  
-               }
-               
-               break;
-            }
-            case kSolverGemslr:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, GemslrClass<MatrixType, VectorType, DataType>);
-                  
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr1 = *(GemslrClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr2 = *(GemslrClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  gemslr2 = gemslr1;
-                  
-               }
-               
-               break;
-            }
-            default:
-            {
-               PARGEMSLR_ERROR("Unknown B solver type, copy failed.");
-            }
-         }
-      }
-      
-      /* no B_preconditioner yet */
-      this->_B_precond = NULL;
-      
-      this->_B_mat_v.resize(str._B_mat_v.size());
-      for(i = 0 ; i < this->_ncomps ;  i++)
-      {
-         this->_B_mat_v[i] = str._B_mat_v[i];
-      }
-      
-      this->_y_temp = str._y_temp;
-      this->_z_temp = str._z_temp;
-      this->_v_temp = str._v_temp;
-      this->_w_temp = str._w_temp;
-      this->_xlr_temp = str._xlr_temp;
-      this->_xlr1_temp = str._xlr1_temp;
-      this->_xlr2_temp = str._xlr2_temp;
-      
-      this->_E_mat = str._E_mat;
-      this->_F_mat = str._F_mat;
-      this->_C_mat = str._C_mat;
-      this->_D_mat = str._D_mat;
-      this->_EBFC = str._EBFC;
-      this->_Hk = str._Hk;
-      this->_Wk = str._Wk;
-      this->_WHk = str._WHk;
-      
+      *this = str;
    }
    template precond_gemslrlevel_csr_seq_float::GemslrLevelClass(const precond_gemslrlevel_csr_seq_float &str);
    template precond_gemslrlevel_csr_seq_double::GemslrLevelClass(const precond_gemslrlevel_csr_seq_double &str);
@@ -836,85 +363,9 @@ namespace pargemslr
    template precond_gemslrlevel_csr_seq_complexd::GemslrLevelClass(const precond_gemslrlevel_csr_seq_complexd &str);
    
    template <class MatrixType, class VectorType, typename DataType>
-   GemslrLevelClass<MatrixType, VectorType, DataType>::GemslrLevelClass(GemslrLevelClass<MatrixType, VectorType, DataType> &&str)
+   GemslrLevelClass<MatrixType, VectorType, DataType>::GemslrLevelClass(GemslrLevelClass<MatrixType, VectorType, DataType> &&str) : GemslrLevelClass()
    {
-      int i;
-      
-      this->_lrc                             = str._lrc;str._lrc = 0;
-      this->_ncomps                          = str._ncomps;str._ncomps = 0;
-      
-      if(str._B_solver)
-      {
-         PARGEMSLR_MALLOC( this->_B_solver, this->_ncomps, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
-         switch(str._B_solver[0]->GetSolverType())
-         {
-            case kSolverIlu:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, IluClass<MatrixType, VectorType, DataType>);
-                  
-                  IluClass<MatrixType, VectorType, DataType> &ilu1 = *(IluClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  IluClass<MatrixType, VectorType, DataType> &ilu2 = *(IluClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  ilu2 = ilu1;
-                  PARGEMSLR_FREE(str._B_solver[i], kMemoryHost);
-               }
-               
-               break;
-            }
-            case kSolverGemslr:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, GemslrClass<MatrixType, VectorType, DataType>);
-                  
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr1 = *(GemslrClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr2 = *(GemslrClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  gemslr2 = gemslr1;
-                  PARGEMSLR_FREE(str._B_solver[i], kMemoryHost);
-               }
-               
-               break;
-            }
-            default:
-            {
-               PARGEMSLR_ERROR("Unknown B solver type, copy failed.");
-            }
-         }
-         PARGEMSLR_FREE(str._B_solver, kMemoryHost);
-      }
-      
-      /* no B_preconditioner yet */
-      this->_B_precond = NULL;
-      
-      this->_B_mat_v.resize(str._B_mat_v.size());
-      for(i = 0 ; i < this->_ncomps ;  i++)
-      {
-         this->_B_mat_v[i] = str._B_mat_v[i];
-         str._B_mat_v[i].Clear();
-      }
-      std::vector<MatrixType >().swap(str._B_mat_v);
-      
-      this->_y_temp = std::move(str._y_temp);
-      this->_z_temp = std::move(str._z_temp);
-      this->_v_temp = std::move(str._v_temp);
-      this->_w_temp = std::move(str._w_temp);
-      this->_xlr_temp = std::move(str._xlr_temp);
-      this->_xlr1_temp = std::move(str._xlr1_temp);
-      this->_xlr2_temp = std::move(str._xlr2_temp);
-      
-      this->_E_mat = std::move(str._E_mat);
-      this->_F_mat = std::move(str._F_mat);
-      this->_C_mat = std::move(str._C_mat);
-      this->_D_mat = std::move(str._D_mat);
-      this->_EBFC = std::move(str._EBFC);
-      this->_Hk = std::move(str._Hk);
-      this->_Wk = std::move(str._Wk);
-      this->_WHk = std::move(str._WHk);
+      *this = std::move(str);
    }
    template precond_gemslrlevel_csr_seq_float::GemslrLevelClass(precond_gemslrlevel_csr_seq_float &&str);
    template precond_gemslrlevel_csr_seq_double::GemslrLevelClass(precond_gemslrlevel_csr_seq_double &&str);
@@ -924,65 +375,17 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    GemslrLevelClass<MatrixType, VectorType, DataType>& GemslrLevelClass<MatrixType, VectorType, DataType>::operator=(const GemslrLevelClass<MatrixType, VectorType, DataType> &str)
    {
+      if(this == &str)
+      {
+         return *this;
+      }
+      
       this->Clear();
       
-      int i;
-      
-      this->_lrc                             = str._lrc;
-      this->_ncomps                          = str._ncomps;
-      
-      if(str._B_solver)
-      {
-         PARGEMSLR_MALLOC( this->_B_solver, this->_ncomps, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
-         switch(str._B_solver[0]->GetSolverType())
-         {
-            case kSolverIlu:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, IluClass<MatrixType, VectorType, DataType>);
-                  
-                  IluClass<MatrixType, VectorType, DataType> &ilu1 = *(IluClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  IluClass<MatrixType, VectorType, DataType> &ilu2 = *(IluClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  ilu2 = ilu1;
-                  
-               }
-               
-               break;
-            }
-            case kSolverGemslr:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, GemslrClass<MatrixType, VectorType, DataType>);
-                  
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr1 = *(GemslrClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr2 = *(GemslrClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  gemslr2 = gemslr1;
-                  
-               }
-               
-               break;
-            }
-            default:
-            {
-               PARGEMSLR_ERROR("Unknown B solver type, copy failed.");
-            }
-         }
-      }
-      
-      /* no B_preconditioner yet */
-      this->_B_precond = NULL;
-      
-      this->_B_mat_v.resize(str._B_mat_v.size());
-      for(i = 0 ; i < this->_ncomps ;  i++)
-      {
-         this->_B_mat_v[i] = str._B_mat_v[i];
-      }
+      this->_lrc = str._lrc;
+      this->_ncomps = str._ncomps;
+      this->_B_mat_v = str._B_mat_v;
+      this->_B_solver = GemslrCopyBSolvers<MatrixType, VectorType, DataType>(str._B_solver, this->_B_mat_v, this->_ncomps);
       
       this->_y_temp = str._y_temp;
       this->_z_temp = str._z_temp;
@@ -996,6 +399,7 @@ namespace pargemslr
       this->_F_mat = str._F_mat;
       this->_C_mat = str._C_mat;
       this->_D_mat = str._D_mat;
+      
       this->_EBFC = str._EBFC;
       this->_Hk = str._Hk;
       this->_Wk = str._Wk;
@@ -1011,68 +415,19 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    GemslrLevelClass<MatrixType, VectorType, DataType>& GemslrLevelClass<MatrixType, VectorType, DataType>::operator=(GemslrLevelClass<MatrixType, VectorType, DataType> &&str)
    {
+      if(this == &str)
+      {
+         return *this;
+      }
+      
       this->Clear();
       
-      int i;
-      
-      this->_lrc                             = str._lrc;str._lrc = 0;
-      this->_ncomps                          = str._ncomps;str._ncomps = 0;
-      
-      if(str._B_solver)
-      {
-         PARGEMSLR_MALLOC( this->_B_solver, this->_ncomps, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
-         switch(str._B_solver[0]->GetSolverType())
-         {
-            case kSolverIlu:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, IluClass<MatrixType, VectorType, DataType>);
-                  
-                  IluClass<MatrixType, VectorType, DataType> &ilu1 = *(IluClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  IluClass<MatrixType, VectorType, DataType> &ilu2 = *(IluClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  ilu2 = ilu1;
-                  PARGEMSLR_FREE(str._B_solver[i], kMemoryHost);
-               }
-               
-               break;
-            }
-            case kSolverGemslr:
-            {
-               /* ILU solve on the next level */
-               for(i = 0 ; i < this->_ncomps ; i ++)
-               {
-                  PARGEMSLR_PLACEMENT_NEW( this->_B_solver[i], kMemoryHost, GemslrClass<MatrixType, VectorType, DataType>);
-                  
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr1 = *(GemslrClass<MatrixType, VectorType, DataType>*) str._B_solver[i];
-                  GemslrClass<MatrixType, VectorType, DataType> &gemslr2 = *(GemslrClass<MatrixType, VectorType, DataType>*) this->_B_solver[i];
-                  
-                  gemslr2 = gemslr1;
-                  PARGEMSLR_FREE(str._B_solver[i], kMemoryHost);
-               }
-               
-               break;
-            }
-            default:
-            {
-               PARGEMSLR_ERROR("Unknown B solver type, copy failed.");
-            }
-         }
-         PARGEMSLR_FREE(str._B_solver, kMemoryHost);
-      }
-      
-      /* no B_preconditioner yet */
-      this->_B_precond = NULL;
-      
-      this->_B_mat_v.resize(str._B_mat_v.size());
-      for(i = 0 ; i < this->_ncomps ;  i++)
-      {
-         this->_B_mat_v[i] = str._B_mat_v[i];
-         str._B_mat_v[i].Clear();
-      }
-      std::vector<MatrixType >().swap(str._B_mat_v);
+      /* the B solvers point to the matrices in _B_mat_v, both are taken over at the same address */
+      std::swap(this->_lrc, str._lrc);
+      std::swap(this->_ncomps, str._ncomps);
+      std::swap(this->_B_solver, str._B_solver);
+      std::swap(this->_B_precond, str._B_precond);
+      this->_B_mat_v.swap(str._B_mat_v);
       
       this->_y_temp = std::move(str._y_temp);
       this->_z_temp = std::move(str._z_temp);
@@ -1083,9 +438,10 @@ namespace pargemslr
       this->_xlr2_temp = std::move(str._xlr2_temp);
       
       this->_E_mat = std::move(str._E_mat);
-      this->_E_mat = std::move(str._E_mat);
+      this->_F_mat = std::move(str._F_mat);
       this->_C_mat = std::move(str._C_mat);
       this->_D_mat = std::move(str._D_mat);
+      
       this->_EBFC = std::move(str._EBFC);
       this->_Hk = std::move(str._Hk);
       this->_Wk = std::move(str._Wk);
@@ -1123,10 +479,6 @@ namespace pargemslr
          PARGEMSLR_FREE(this->_B_precond, kMemoryHost);
       }
       
-      for(i = 0 ; i < this->_ncomps ;  i++)
-      {
-         this->_B_mat_v[i].Clear();
-      }
       std::vector<MatrixType >().swap(this->_B_mat_v);
       this->_y_temp.Clear();
       this->_z_temp.Clear();
@@ -1186,208 +538,19 @@ namespace pargemslr
    template int precond_gemslrlevel_csr_seq_complexs::GetNumNonzeros(long int &nnz_bsolver, long int &nnz_lr);
    template int precond_gemslrlevel_csr_seq_complexd::GetNumNonzeros(long int &nnz_bsolver, long int &nnz_lr);
    
-   template <typename DataType>
-   GemslrSetupStruct<DataType>::GemslrSetupStruct()
-   {
-      this->_location                                    = kMemoryHost;
-      this->_partition_option_setup                      = kGemslrPartitionRKway;
-      this->_partition_option_B_setup                    = kGemslrPartitionND;
-      this->_perm_option_setup                           = kIluReorderingRcm;
-      this->_perm_option_B_setup                         = kIluReorderingRcm;
-      this->_nlev_setup                                  = 5;
-      this->_nlev_B_setup                                = 5;
-      this->_ncomp_setup                                 = 4;
-      this->_ncomp_B_setup                               = 4;
-      this->_kmin_setup                                  = 4;
-      this->_kmin_B_setup                                = 4;
-      this->_kfactor_setup                               = 1;
-      this->_kfactor_B_setup                             = 1;
-      this->_vertexsep_setup                             = true;
-      this->_vertexsep_B_setup                           = true;
-      this->_solve_phase_setup                           = kGemslrPhaseSetup;
-      this->_cuda_lowrank_only                           = false;
-      this->_enable_inner_iters_setup                    = true;
-      this->_inner_iters_tol_setup                       = 1e-02;
-      this->_inner_iters_maxits_setup                    = 5;
-      this->_solve_option_setup                          = kGemslrCSolveILUT;
-      this->_diag_shift_milu                             = DataType();
-   }
-   template GemslrSetupStruct<float>::GemslrSetupStruct();
-   template GemslrSetupStruct<double>::GemslrSetupStruct();
-   template GemslrSetupStruct<complexs>::GemslrSetupStruct();
-   template GemslrSetupStruct<complexd>::GemslrSetupStruct();
 
    template <typename DataType>
    void GemslrSetupStruct<DataType>::SetDefault()
    {
-      this->_location                                    = kMemoryHost;
-      this->_partition_option_setup                      = kGemslrPartitionRKway;
-      this->_partition_option_B_setup                    = kGemslrPartitionND;
-      this->_perm_option_setup                           = kIluReorderingRcm;
-      this->_perm_option_B_setup                         = kIluReorderingRcm;
-      this->_nlev_setup                                  = 5;
-      this->_nlev_B_setup                                = 5;
-      this->_ncomp_setup                                 = 4;
-      this->_ncomp_B_setup                               = 4;
-      this->_kmin_setup                                  = 4;
-      this->_kmin_B_setup                                = 4;
-      this->_kfactor_setup                               = 1;
-      this->_kfactor_B_setup                             = 1;
-      this->_vertexsep_setup                             = true;
-      this->_vertexsep_B_setup                           = true;
-      this->_solve_phase_setup                           = kGemslrPhaseSetup;
-      this->_cuda_lowrank_only                           = false;
-      this->_enable_inner_iters_setup                    = true;
-      this->_inner_iters_tol_setup                       = 1e-02;
-      this->_inner_iters_maxits_setup                    = 5;
-      this->_solve_option_setup                          = kGemslrCSolveILUT;
-      this->_diag_shift_milu                             = DataType();
+      GemslrLevelSetupStruct<DataType> level_setups = this->_level_setups;
+      *this = GemslrSetupStruct<DataType>();
+      this->_level_setups = level_setups;
    }
+
    template void GemslrSetupStruct<float>::SetDefault();
    template void GemslrSetupStruct<double>::SetDefault();
    template void GemslrSetupStruct<complexs>::SetDefault();
    template void GemslrSetupStruct<complexd>::SetDefault();
-
-   template <typename DataType>
-   GemslrSetupStruct<DataType>::GemslrSetupStruct(const GemslrSetupStruct<DataType> &str)
-   {
-      this->SetDefault();
-      
-      this->_location                                    = str._location;
-      this->_partition_option_setup                      = str._partition_option_setup;
-      this->_partition_option_B_setup                    = str._partition_option_B_setup;
-      this->_perm_option_setup                           = str._perm_option_setup;
-      this->_perm_option_B_setup                         = str._perm_option_B_setup;
-      this->_nlev_setup                                  = str._nlev_setup;
-      this->_nlev_B_setup                                = str._nlev_B_setup;
-      this->_ncomp_setup                                 = str._ncomp_setup;
-      this->_ncomp_B_setup                               = str._ncomp_B_setup;
-      this->_kmin_setup                                  = str._kmin_setup;
-      this->_kmin_B_setup                                = str._kmin_B_setup;
-      this->_kfactor_setup                               = str._kfactor_setup;
-      this->_kfactor_B_setup                             = str._kfactor_B_setup;
-      this->_vertexsep_setup                             = str._vertexsep_setup;
-      this->_vertexsep_B_setup                           = str._vertexsep_B_setup;
-      this->_solve_phase_setup                           = str._solve_phase_setup;
-      this->_cuda_lowrank_only                           = str._cuda_lowrank_only;
-      this->_enable_inner_iters_setup                    = str._enable_inner_iters_setup;
-      this->_inner_iters_tol_setup                       = str._inner_iters_tol_setup;
-      this->_inner_iters_maxits_setup                    = str._inner_iters_maxits_setup;
-      this->_solve_option_setup                          = str._solve_option_setup;
-      this->_diag_shift_milu                             = str._diag_shift_milu;
-   }
-   template GemslrSetupStruct<float>::GemslrSetupStruct(const GemslrSetupStruct<float> &str);
-   template GemslrSetupStruct<double>::GemslrSetupStruct(const GemslrSetupStruct<double> &str);
-   template GemslrSetupStruct<complexs>::GemslrSetupStruct(const GemslrSetupStruct<complexs> &str);
-   template GemslrSetupStruct<complexd>::GemslrSetupStruct(const GemslrSetupStruct<complexd> &str);
-
-   template <typename DataType>
-   GemslrSetupStruct<DataType>::GemslrSetupStruct(GemslrSetupStruct<DataType> &&str)
-   {
-      this->SetDefault();
-      
-      this->_location                                    = str._location;
-      this->_partition_option_setup                      = str._partition_option_setup;
-      this->_partition_option_B_setup                    = str._partition_option_B_setup;
-      this->_perm_option_setup                           = str._perm_option_setup;
-      this->_perm_option_B_setup                         = str._perm_option_B_setup;
-      this->_nlev_setup                                  = str._nlev_setup;
-      this->_nlev_B_setup                                = str._nlev_B_setup;
-      this->_ncomp_setup                                 = str._ncomp_setup;
-      this->_ncomp_B_setup                               = str._ncomp_B_setup;
-      this->_kmin_setup                                  = str._kmin_setup;
-      this->_kmin_B_setup                                = str._kmin_B_setup;
-      this->_kfactor_setup                               = str._kfactor_setup;
-      this->_kfactor_B_setup                             = str._kfactor_B_setup;
-      this->_vertexsep_setup                             = str._vertexsep_setup;
-      this->_vertexsep_B_setup                           = str._vertexsep_B_setup;
-      this->_solve_phase_setup                           = str._solve_phase_setup;
-      this->_cuda_lowrank_only                           = str._cuda_lowrank_only;
-      this->_enable_inner_iters_setup                    = str._enable_inner_iters_setup;
-      this->_inner_iters_tol_setup                       = str._inner_iters_tol_setup;
-      this->_inner_iters_maxits_setup                    = str._inner_iters_maxits_setup;
-      this->_solve_option_setup                          = str._solve_option_setup;
-      this->_diag_shift_milu                             = str._diag_shift_milu;
-      
-      str.SetDefault();
-      
-   }
-   template GemslrSetupStruct<float>::GemslrSetupStruct(GemslrSetupStruct<float> &&str);
-   template GemslrSetupStruct<double>::GemslrSetupStruct(GemslrSetupStruct<double> &&str);
-   template GemslrSetupStruct<complexs>::GemslrSetupStruct(GemslrSetupStruct<complexs> &&str);
-   template GemslrSetupStruct<complexd>::GemslrSetupStruct(GemslrSetupStruct<complexd> &&str);
-
-   template <typename DataType>
-   GemslrSetupStruct<DataType>& GemslrSetupStruct<DataType>::operator=(const GemslrSetupStruct<DataType> &str)
-   {
-      this->SetDefault();
-      
-      this->_location                                    = str._location;
-      this->_partition_option_setup                      = str._partition_option_setup;
-      this->_partition_option_B_setup                    = str._partition_option_B_setup;
-      this->_perm_option_setup                           = str._perm_option_setup;
-      this->_perm_option_B_setup                         = str._perm_option_B_setup;
-      this->_nlev_setup                                  = str._nlev_setup;
-      this->_nlev_B_setup                                = str._nlev_B_setup;
-      this->_ncomp_setup                                 = str._ncomp_setup;
-      this->_ncomp_B_setup                               = str._ncomp_B_setup;
-      this->_kmin_setup                                  = str._kmin_setup;
-      this->_kmin_B_setup                                = str._kmin_B_setup;
-      this->_kfactor_setup                               = str._kfactor_setup;
-      this->_kfactor_B_setup                             = str._kfactor_B_setup;
-      this->_vertexsep_setup                             = str._vertexsep_setup;
-      this->_vertexsep_B_setup                           = str._vertexsep_B_setup;
-      this->_solve_phase_setup                           = str._solve_phase_setup;
-      this->_cuda_lowrank_only                           = str._cuda_lowrank_only;
-      this->_enable_inner_iters_setup                    = str._enable_inner_iters_setup;
-      this->_inner_iters_tol_setup                       = str._inner_iters_tol_setup;
-      this->_inner_iters_maxits_setup                    = str._inner_iters_maxits_setup;
-      this->_solve_option_setup                          = str._solve_option_setup;
-      this->_diag_shift_milu                             = str._diag_shift_milu;
-      
-      return *this;
-   }
-   template GemslrSetupStruct<float>& GemslrSetupStruct<float>::operator=(const GemslrSetupStruct<float> &str);
-   template GemslrSetupStruct<double>& GemslrSetupStruct<double>::operator=(const GemslrSetupStruct<double> &str);
-   template GemslrSetupStruct<complexs>& GemslrSetupStruct<complexs>::operator=(const GemslrSetupStruct<complexs> &str);
-   template GemslrSetupStruct<complexd>& GemslrSetupStruct<complexd>::operator=(const GemslrSetupStruct<complexd> &str);
-
-   template <typename DataType>
-   GemslrSetupStruct<DataType>& GemslrSetupStruct<DataType>::operator=(GemslrSetupStruct<DataType> &&str)
-   {
-      this->SetDefault();
-      
-      this->_location                                    = str._location;
-      this->_partition_option_setup                      = str._partition_option_setup;
-      this->_partition_option_B_setup                    = str._partition_option_B_setup;
-      this->_perm_option_setup                           = str._perm_option_setup;
-      this->_perm_option_B_setup                         = str._perm_option_B_setup;
-      this->_nlev_setup                                  = str._nlev_setup;
-      this->_nlev_B_setup                                = str._nlev_B_setup;
-      this->_ncomp_setup                                 = str._ncomp_setup;
-      this->_ncomp_B_setup                               = str._ncomp_B_setup;
-      this->_kmin_setup                                  = str._kmin_setup;
-      this->_kmin_B_setup                                = str._kmin_B_setup;
-      this->_kfactor_setup                               = str._kfactor_setup;
-      this->_kfactor_B_setup                             = str._kfactor_B_setup;
-      this->_vertexsep_setup                             = str._vertexsep_setup;
-      this->_vertexsep_B_setup                           = str._vertexsep_B_setup;
-      this->_solve_phase_setup                           = str._solve_phase_setup;
-      this->_cuda_lowrank_only                           = str._cuda_lowrank_only;
-      this->_enable_inner_iters_setup                    = str._enable_inner_iters_setup;
-      this->_inner_iters_tol_setup                       = str._inner_iters_tol_setup;
-      this->_inner_iters_maxits_setup                    = str._inner_iters_maxits_setup;
-      this->_solve_option_setup                          = str._solve_option_setup;
-      this->_diag_shift_milu                             = str._diag_shift_milu;
-      
-      str.SetDefault();
-      
-      return *this;
-   }
-   template GemslrSetupStruct<float>& GemslrSetupStruct<float>::operator=(GemslrSetupStruct<float> &&str);
-   template GemslrSetupStruct<double>& GemslrSetupStruct<double>::operator=(GemslrSetupStruct<double> &&str);
-   template GemslrSetupStruct<complexs>& GemslrSetupStruct<complexs>::operator=(GemslrSetupStruct<complexs> &&str);
-   template GemslrSetupStruct<complexd>& GemslrSetupStruct<complexd>::operator=(GemslrSetupStruct<complexd> &&str);
 
    template <class MatrixType, class VectorType, typename DataType>
    GemslrClass<MatrixType, VectorType, DataType>::GemslrClass() : SolverClass<MatrixType, VectorType, DataType>()
@@ -1395,6 +558,7 @@ namespace pargemslr
       
       this->_n                                  = 0;
       this->_solver_type                        = kSolverGemslr;
+      this->_print_option                       = 1;
       this->_nlev_max                           = 0;
       this->_nlev_used                          = 0;
       this->_location                           = kMemoryHost;
@@ -1406,32 +570,9 @@ namespace pargemslr
    template precond_gemslr_csr_seq_complexd::GemslrClass();
    
    template <class MatrixType, class VectorType, typename DataType>
-   GemslrClass<MatrixType, VectorType, DataType>::GemslrClass(const GemslrClass<MatrixType, VectorType, DataType> &precond) : SolverClass<MatrixType, VectorType, DataType>(precond)
+   GemslrClass<MatrixType, VectorType, DataType>::GemslrClass(const GemslrClass<MatrixType, VectorType, DataType> &precond) : GemslrClass()
    {
-      int i;
-      this->_n = precond._n;
-      this->_gemslr_setups = precond._gemslr_setups;
-      this->_inner_iters_matrix = precond._inner_iters_matrix;
-      this->_inner_iters_precond = precond._inner_iters_precond;
-      this->_inner_iters_solver = precond._inner_iters_solver;
-      this->_nlev_max = precond._nlev_max;
-      this->_nlev_used = precond._nlev_used;
-      this->_location = precond._location;
-      
-      this->_lev_ptr_v = precond._lev_ptr_v;
-      this->_dom_ptr_v2.resize(this->_nlev_used);
-      this->_levs_v.resize(this->_nlev_used);
-      for(i = 0 ; i < this->_nlev_used ; i ++)
-      {
-         this->_levs_v[i] = precond._levs_v[i];
-         this->_dom_ptr_v2[i] = precond._dom_ptr_v2[i];
-      }
-      
-      this->_pperm = precond._pperm;
-      this->_qperm = precond._qperm;
-      this->_x_temp = precond._x_temp;
-      this->_rhs_temp = precond._rhs_temp;
-      
+      *this = precond;
    }
    template precond_gemslr_csr_seq_float::GemslrClass(const precond_gemslr_csr_seq_float &precond);
    template precond_gemslr_csr_seq_double::GemslrClass(const precond_gemslr_csr_seq_double &precond);
@@ -1439,34 +580,9 @@ namespace pargemslr
    template precond_gemslr_csr_seq_complexd::GemslrClass(const precond_gemslr_csr_seq_complexd &precond);
    
    template <class MatrixType, class VectorType, typename DataType>
-   GemslrClass<MatrixType, VectorType, DataType>::GemslrClass(GemslrClass<MatrixType, VectorType, DataType> &&precond) : SolverClass<MatrixType, VectorType, DataType>(std::move(precond))
+   GemslrClass<MatrixType, VectorType, DataType>::GemslrClass(GemslrClass<MatrixType, VectorType, DataType> &&precond) : GemslrClass()
    {
-      int i;
-      this->_n = precond._n;precond._n = 0;
-      this->_gemslr_setups = precond._gemslr_setups;precond._gemslr_setups.SetDefault();
-      this->_inner_iters_matrix = std::move(precond._inner_iters_matrix);
-      this->_inner_iters_precond = std::move(precond._inner_iters_precond);
-      this->_inner_iters_solver = std::move(precond._inner_iters_solver);
-      this->_nlev_max = precond._nlev_max;precond._nlev_max = 0;
-      this->_nlev_used = precond._nlev_used;precond._nlev_used = 0;
-      this->_location = precond._location;precond._location = 0;
-      
-      this->_lev_ptr_v = std::move(precond._lev_ptr_v);
-      this->_dom_ptr_v2.resize(this->_nlev_used);
-      this->_levs_v.resize(this->_nlev_used);
-      for(i = 0 ; i < this->_nlev_used ; i ++)
-      {
-         this->_levs_v[i] = std::move(precond._levs_v[i]);
-         this->_dom_ptr_v2[i] = std::move(precond._dom_ptr_v2[i]);
-      }
-      std::vector<IntVectorClass<int> >().swap(precond._dom_ptr_v2);      
-      std::vector<GemslrLevelClass< MatrixType, VectorType, DataType> >().swap(precond._levs_v);      
-      
-      this->_pperm = std::move(precond._pperm);
-      this->_qperm = std::move(precond._qperm);
-      this->_x_temp = std::move(precond._x_temp);
-      this->_rhs_temp = std::move(precond._rhs_temp);
-      
+      *this = std::move(precond);
    }
    template precond_gemslr_csr_seq_float::GemslrClass(precond_gemslr_csr_seq_float &&precond);
    template precond_gemslr_csr_seq_double::GemslrClass(precond_gemslr_csr_seq_double &&precond);
@@ -1476,32 +592,34 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    GemslrClass<MatrixType, VectorType, DataType>& GemslrClass<MatrixType, VectorType, DataType>::operator=(const GemslrClass<MatrixType, VectorType, DataType> &precond)
    {
-      int i;
+      if(this == &precond)
+      {
+         return *this;
+      }
+      
       this->Clear();
+      
       SolverClass<MatrixType, VectorType, DataType>::operator=(precond);
       
       this->_n = precond._n;
       this->_gemslr_setups = precond._gemslr_setups;
-      this->_inner_iters_matrix = precond._inner_iters_matrix;
-      this->_inner_iters_precond = precond._inner_iters_precond;
-      this->_inner_iters_solver = precond._inner_iters_solver;
       this->_nlev_max = precond._nlev_max;
       this->_nlev_used = precond._nlev_used;
       this->_location = precond._location;
       
       this->_lev_ptr_v = precond._lev_ptr_v;
-      this->_dom_ptr_v2.resize(this->_nlev_used);
-      this->_levs_v.resize(this->_nlev_used);
-      for(i = 0 ; i < this->_nlev_used ; i ++)
-      {
-         this->_levs_v[i] = precond._levs_v[i];
-         this->_dom_ptr_v2[i] = precond._dom_ptr_v2[i];
-      }
-      
+      this->_dom_ptr_v2 = precond._dom_ptr_v2;
+      this->_levs_v = precond._levs_v;
       this->_pperm = precond._pperm;
       this->_qperm = precond._qperm;
       this->_x_temp = precond._x_temp;
       this->_rhs_temp = precond._rhs_temp;
+      
+      this->_inner_iters_matrix = precond._inner_iters_matrix;
+      this->_inner_iters_precond = precond._inner_iters_precond;
+      this->_inner_iters_solver = precond._inner_iters_solver;
+      
+      this->UpdateSelfPointers();
       
       return *this;
    }
@@ -1513,34 +631,34 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    GemslrClass<MatrixType, VectorType, DataType>& GemslrClass<MatrixType, VectorType, DataType>::operator=(GemslrClass<MatrixType, VectorType, DataType> &&precond)
    {
-      int i;
+      if(this == &precond)
+      {
+         return *this;
+      }
+      
       this->Clear();
+      
       SolverClass<MatrixType, VectorType, DataType>::operator=(std::move(precond));
       
       this->_n = precond._n;precond._n = 0;
       this->_gemslr_setups = precond._gemslr_setups;precond._gemslr_setups.SetDefault();
-      this->_inner_iters_matrix = std::move(precond._inner_iters_matrix);
-      this->_inner_iters_precond = std::move(precond._inner_iters_precond);
-      this->_inner_iters_solver = std::move(precond._inner_iters_solver);
       this->_nlev_max = precond._nlev_max;precond._nlev_max = 0;
       this->_nlev_used = precond._nlev_used;precond._nlev_used = 0;
-      this->_location = precond._location;precond._location = 0;
+      this->_location = precond._location;precond._location = kMemoryHost;
       
       this->_lev_ptr_v = std::move(precond._lev_ptr_v);
-      this->_dom_ptr_v2.resize(this->_nlev_used);
-      this->_levs_v.resize(this->_nlev_used);
-      for(i = 0 ; i < this->_nlev_used ; i ++)
-      {
-         this->_levs_v[i] = std::move(precond._levs_v[i]);
-         this->_dom_ptr_v2[i] = std::move(precond._dom_ptr_v2[i]);
-      }
-      std::vector<IntVectorClass<int> >().swap(precond._dom_ptr_v2);      
-      std::vector<GemslrLevelClass< MatrixType, VectorType, DataType> >().swap(precond._levs_v);      
-      
+      this->_dom_ptr_v2 = std::move(precond._dom_ptr_v2);
+      this->_levs_v = std::move(precond._levs_v);
       this->_pperm = std::move(precond._pperm);
       this->_qperm = std::move(precond._qperm);
       this->_x_temp = std::move(precond._x_temp);
       this->_rhs_temp = std::move(precond._rhs_temp);
+      
+      this->_inner_iters_matrix = std::move(precond._inner_iters_matrix);
+      this->_inner_iters_precond = std::move(precond._inner_iters_precond);
+      this->_inner_iters_solver = std::move(precond._inner_iters_solver);
+      
+      this->UpdateSelfPointers();
       
       return *this;
    }
@@ -1548,6 +666,29 @@ namespace pargemslr
    template precond_gemslr_csr_seq_double& precond_gemslr_csr_seq_double::operator=(precond_gemslr_csr_seq_double &&precond);
    template precond_gemslr_csr_seq_complexs& precond_gemslr_csr_seq_complexs::operator=(precond_gemslr_csr_seq_complexs &&precond);
    template precond_gemslr_csr_seq_complexd& precond_gemslr_csr_seq_complexd::operator=(precond_gemslr_csr_seq_complexd &&precond);
+   
+   template <class MatrixType, class VectorType, typename DataType>
+   int GemslrClass<MatrixType, VectorType, DataType>::UpdateSelfPointers()
+   {
+      for(size_t i = 0 ; i < this->_levs_v.size() ; i ++)
+      {
+         this->_levs_v[i]._EBFC.UpdateGemslr(*this);
+      }
+      
+      if(this->_inner_iters_solver.IsReady())
+      {
+         this->_inner_iters_matrix.UpdateGemslr(*this);
+         this->_inner_iters_precond.UpdateMatrixP(&(this->_inner_iters_matrix));
+         this->_inner_iters_solver.UpdateMatrixP(&(this->_inner_iters_matrix));
+         this->_inner_iters_solver.SetPreconditioner(this->_inner_iters_precond);
+      }
+      
+      return PARGEMSLR_SUCCESS;
+   }
+   template int precond_gemslr_csr_seq_float::UpdateSelfPointers();
+   template int precond_gemslr_csr_seq_double::UpdateSelfPointers();
+   template int precond_gemslr_csr_seq_complexs::UpdateSelfPointers();
+   template int precond_gemslr_csr_seq_complexd::UpdateSelfPointers();
    
    template <class MatrixType, class VectorType, typename DataType>
    GemslrClass<MatrixType, VectorType, DataType>::~GemslrClass()
@@ -1560,21 +701,18 @@ namespace pargemslr
    template precond_gemslr_csr_seq_complexd::~GemslrClass();
    
    template <class MatrixType, class VectorType, typename DataType>
-   int GemslrClass<MatrixType, VectorType, DataType>::Clear()
+   int GemslrClass<MatrixType, VectorType, DataType>::ClearSetup()
    {
-      SolverClass<MatrixType, VectorType, DataType>::Clear();
-      
       int i;
       
-      for(i = 0 ; i < this->_nlev_used ; i ++)
+      for(i = 0 ; i < (int)this->_levs_v.size() ; i ++)
       {
          this->_levs_v[i].Clear();
-         this->_dom_ptr_v2[i].Clear();
       }
       
       this->_lev_ptr_v.Clear();
-      std::vector<IntVectorClass<int> >().swap(_dom_ptr_v2);      
-      std::vector<GemslrLevelClass< MatrixType, VectorType, DataType> >().swap(_levs_v);      
+      std::vector<IntVectorClass<int> >().swap(this->_dom_ptr_v2); 
+      std::vector<GemslrLevelClass< MatrixType, VectorType, DataType> >().swap(this->_levs_v); 
       
       this->_x_temp.Clear();
       this->_rhs_temp.Clear();
@@ -1588,6 +726,23 @@ namespace pargemslr
       this->_n                                  = 0;
       this->_nlev_max                           = 0;
       this->_nlev_used                          = 0;
+      this->_gemslr_setups._solve_phase_setup   = kGemslrPhaseSetup;
+      
+      return PARGEMSLR_SUCCESS;
+   }
+   template int precond_gemslr_csr_seq_float::ClearSetup();
+   template int precond_gemslr_csr_seq_double::ClearSetup();
+   template int precond_gemslr_csr_seq_complexs::ClearSetup();
+   template int precond_gemslr_csr_seq_complexd::ClearSetup();
+   
+   template <class MatrixType, class VectorType, typename DataType>
+   int GemslrClass<MatrixType, VectorType, DataType>::Clear()
+   {
+      SolverClass<MatrixType, VectorType, DataType>::Clear();
+      this->_print_option = 1;
+      
+      this->ClearSetup();
+      
       this->_location                           = kMemoryHost;
       
       return PARGEMSLR_SUCCESS;
@@ -1607,6 +762,9 @@ namespace pargemslr
       {
          return PARGEMSLR_SUCCESS;
       }
+      
+      /* free what is left of the last setup */
+      this->ClearSetup();
       
       if(!this->_matrix)
       {
@@ -1636,18 +794,21 @@ namespace pargemslr
       /* first setup the permutation, this is host only 
        * after this function, permutation array could be on the device when necessary
        */
-      this->SetupPermutation();
+      int err = this->SetupPermutation();
+      PARGEMSLR_RETURN_ON_ERROR(err);
       
       /* now setup the B solver
        * note that for the device code, B, E, F,
        * and B solver should be on the device
        */
-      PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_ILUT, this->SetupBSolve( x, rhs));
+      PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_ILUT, err = this->SetupBSolve( x, rhs));
+      PARGEMSLR_RETURN_ON_ERROR(err);
       
       /* finally setup the low-rank term
        * we can have this on the device
        */
-      PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_LRC, this->SetupLowRank( x, rhs));
+      PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_LRC, err = this->SetupLowRank( x, rhs));
+      PARGEMSLR_RETURN_ON_ERROR(err);
       
       /* move the matrix back */
       this->_matrix->MoveData(location);
@@ -1719,6 +880,7 @@ namespace pargemslr
    int GemslrClass<MatrixType, VectorType, DataType>::SetupPermutation()
    {
       /* Wrapper of the permutation part of GeMSLR */
+      int         err = PARGEMSLR_SUCCESS;
       vector_int  map_v, mapptr_v;
       
       /* First step is to get the map vector
@@ -1730,13 +892,15 @@ namespace pargemslr
          case kGemslrPartitionRKway:
          {
             /* Recursive KWay, use all levels */
-            PARGEMSLR_LOCAL_FIRM_TIME_CALL( PARGEMSLR_BUILDTIME_PARTITION, this->SetupPermutationRKway( this->_nlev_max, this->_nlev_used, map_v, mapptr_v));
+            PARGEMSLR_LOCAL_FIRM_TIME_CALL( PARGEMSLR_BUILDTIME_PARTITION, err = this->SetupPermutationRKway( this->_nlev_max, this->_nlev_used, map_v, mapptr_v));
+            PARGEMSLR_RETURN_ON_ERROR(err);
             break;
          }
          case kGemslrPartitionND:
          {
             /* Recursive KWay, use all levels */
-            PARGEMSLR_LOCAL_FIRM_TIME_CALL( PARGEMSLR_BUILDTIME_PARTITION, this->SetupPermutationND( this->_nlev_max, this->_nlev_used, map_v, mapptr_v));
+            PARGEMSLR_LOCAL_FIRM_TIME_CALL( PARGEMSLR_BUILDTIME_PARTITION, err = this->SetupPermutationND( this->_nlev_max, this->_nlev_used, map_v, mapptr_v));
+            PARGEMSLR_RETURN_ON_ERROR(err);
             this->_nlev_used = this->_nlev_max;
             break;
          }
@@ -1748,7 +912,8 @@ namespace pargemslr
       }
       
       /* Now building the level structure by extracting E, B, F, and C matrices */
-      PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_STRUCTURE, this->SetupPermutationBuildLevelStructure( map_v, mapptr_v));
+      PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_STRUCTURE, err = this->SetupPermutationBuildLevelStructure( map_v, mapptr_v));
+      PARGEMSLR_RETURN_ON_ERROR(err);
       
       /* De allocation */
       map_v.Clear();
@@ -1814,7 +979,7 @@ namespace pargemslr
       
       /* 3. apply RKway, obtain map vector */
       mapptr_v[0] = 0;
-      err = SetupPermutationRKwayRecursive( AAT, this->_gemslr_setups._vertexsep_setup, clvl, tlvl, num_dom, minsep, kmin, kfactor, map_v, mapptr_v); PARGEMSLR_CHKERR(err);
+      err = SetupPermutationRKwayRecursive( AAT, this->_gemslr_setups._vertexsep_setup, clvl, tlvl, num_dom, minsep, kmin, kfactor, map_v, mapptr_v); PARGEMSLR_RETURN_ON_ERROR(err);
       mapptr_v.Resize( tlvl+1, true, false);
       AAT.Clear();
       
@@ -1855,7 +1020,7 @@ namespace pargemslr
       clvl     = 0;
       
       /* 3. apply RKway, obtain map vector */
-      err = SetupPermutationNDRecursive( AAT, this->_gemslr_setups._vertexsep_setup, clvl, tlvl, minsep, level_str); PARGEMSLR_CHKERR(err);
+      err = SetupPermutationNDRecursive( AAT, this->_gemslr_setups._vertexsep_setup, clvl, tlvl, minsep, level_str); PARGEMSLR_RETURN_ON_ERROR(err);
       
       AAT.Clear();
       
@@ -2224,7 +1389,7 @@ namespace pargemslr
        * nlev-1      => C solve
        */
       
-      int         level, option;
+      int         level, option, err = PARGEMSLR_SUCCESS;
       
       /* C solve */
       {
@@ -2235,22 +1400,22 @@ namespace pargemslr
          {
             case kGemslrCSolveILUT:
             {
-               this->SetupBSolveILUT( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUT( x, rhs, level));
                break;
             }
             case kGemslrCSolveILUK:
             {
-               this->SetupBSolveILUK( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUK( x, rhs, level));
                break;
             }
             case kGemslrCSolveBJILUT:
             {
-               this->SetupBSolveILUT( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUT( x, rhs, level));
                break;
             }
             case kGemslrCSolveBJILUK:
             {
-               this->SetupBSolveILUK( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUK( x, rhs, level));
                break;
             }
             default:
@@ -2280,17 +1445,17 @@ namespace pargemslr
          {
             case kGemslrBSolveILUT:
             {
-               this->SetupBSolveILUT( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUT( x, rhs, level));
                break;
             }
             case kGemslrBSolveILUK:
             {
-               this->SetupBSolveILUK( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveILUK( x, rhs, level));
                break;
             }
             case kGemslrBSolveGemslr:
             {
-               this->SetupBSolveGemslr( x, rhs, level);
+               err = PargemslrMax(err, this->SetupBSolveGemslr( x, rhs, level));
                break;
             }
             default:
@@ -2301,7 +1466,7 @@ namespace pargemslr
          }
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_seq_float::SetupBSolve( SequentialVectorClass<float> &x, SequentialVectorClass<float> &rhs);
@@ -2313,7 +1478,7 @@ namespace pargemslr
    int GemslrClass<MatrixType, VectorType, DataType>::SetupBSolveILUT( VectorType &x, VectorType &rhs, int level)
    {
       /* B solver/preconditioner setup with ILU */
-      int         i, ncomp;
+      int         i, ncomp, err = PARGEMSLR_SUCCESS;
       /* not going to need those in the setup */
       VectorType  dummyx, dummyrhs;
       
@@ -2326,7 +1491,7 @@ namespace pargemslr
       PARGEMSLR_MALLOC( level_str._B_solver, ncomp, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
 
 #ifdef PARGEMSLR_OPENMP
-#pragma omp parallel for private(i) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
+#pragma omp parallel for private(i) reduction(max:err) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
 #endif
       for(i = 0 ; i < ncomp ; i ++)
       {
@@ -2351,6 +1516,24 @@ namespace pargemslr
          
          /* set solve option */
          ilup->SetOption(kIluOptionILUT);
+         /* supernodal ILU for small droptol, negative values keep the library defaults */
+         if(this->_gemslr_setups._level_setups._ilu_supernodal_option_setup >= 0)
+         {
+            ilup->SetSupernodalOption(this->_gemslr_setups._level_setups._ilu_supernodal_option_setup);
+         }
+         if(this->_gemslr_setups._level_setups._ilu_supernodal_droptol_setup >= 0)
+         {
+            ilup->SetSupernodalDroptol(this->_gemslr_setups._level_setups._ilu_supernodal_droptol_setup);
+         }
+         if(this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_setup >= 0)
+         {
+            ilup->SetSupernodalFillRatio(this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_setup);
+         }
+         if(this->_gemslr_setups._level_setups._ilu_supernodal_fallback_setup >= 0)
+         {
+            ilup->SetSupernodalFallback(this->_gemslr_setups._level_setups._ilu_supernodal_fallback_setup != 0);
+         }
+         
          
          /* diagonal complex shift */
          ilup->SetIluComplexShift(this->_gemslr_setups._level_setups._ilu_complex_shift);
@@ -2362,7 +1545,7 @@ namespace pargemslr
          ilup->SetPermutationOption(kIluReorderingNo);
          
          /* setup the solver */
-         ilup->Setup(dummyx, dummyrhs);
+         err = PargemslrMax(err, ilup->Setup(dummyx, dummyrhs));
          
          /* TODO: currently the setup phase is host only, we first setup and move the preconditioner later */
          ilup->SetSolveLocation(this->_location);
@@ -2373,7 +1556,7 @@ namespace pargemslr
       level_str._E_mat.MoveData(this->_location);
       level_str._F_mat.MoveData(this->_location);
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_seq_float::SetupBSolveILUT( SequentialVectorClass<float> &x, SequentialVectorClass<float> &rhs, int level);
@@ -2385,7 +1568,7 @@ namespace pargemslr
    int GemslrClass<MatrixType, VectorType, DataType>::SetupBSolveILUK( VectorType &x, VectorType &rhs, int level)
    {
       /* B solver/preconditioner setup with ILU */
-      int         i, ncomp;
+      int         i, ncomp, err = PARGEMSLR_SUCCESS;
       /* not going to need those in the setup */
       VectorType  dummyx, dummyrhs;
       
@@ -2398,7 +1581,7 @@ namespace pargemslr
       PARGEMSLR_MALLOC( level_str._B_solver, ncomp, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
 
 #ifdef PARGEMSLR_OPENMP
-#pragma omp parallel for private(i) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
+#pragma omp parallel for private(i) reduction(max:err) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
 #endif
       for(i = 0 ; i < ncomp ; i ++)
       {
@@ -2432,7 +1615,7 @@ namespace pargemslr
          ilup->SetPermutationOption(kIluReorderingNo);
          
          /* setup the solver */
-         ilup->Setup(dummyx, dummyrhs);
+         err = PargemslrMax(err, ilup->Setup(dummyx, dummyrhs));
          
          /* TODO: currently the setup phase is host only, we first setup and move the preconditioner later */
          ilup->SetSolveLocation(this->_location);
@@ -2444,7 +1627,7 @@ namespace pargemslr
       level_str._E_mat.MoveData(this->_location);
       level_str._F_mat.MoveData(this->_location);
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_seq_float::SetupBSolveILUK( SequentialVectorClass<float> &x, SequentialVectorClass<float> &rhs, int level);
@@ -2456,7 +1639,7 @@ namespace pargemslr
    int GemslrClass<MatrixType, VectorType, DataType>::SetupBSolveGemslr( VectorType &x, VectorType &rhs, int level)
    {
       /* B solver/preconditioner setup with ILU */
-      int         i, ncomp;
+      int         i, ncomp, err = PARGEMSLR_SUCCESS;
       
       /* not going to need those in the setup */
       VectorType  dummyx, dummyrhs;
@@ -2469,7 +1652,7 @@ namespace pargemslr
       PARGEMSLR_MALLOC( level_str._B_solver, ncomp, kMemoryHost, SolverClass<MatrixType, VectorType, DataType>*);
    
 #ifdef PARGEMSLR_OPENMP
-#pragma omp parallel for private(i) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
+#pragma omp parallel for private(i) reduction(max:err) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
 #endif
       for(i = 0 ; i < ncomp ; i ++)
       {
@@ -2484,7 +1667,7 @@ namespace pargemslr
          this->SetLocalGemslr(*gemslrp);
          
          /* setup the solver */
-         gemslrp->Setup(dummyx, dummyrhs);
+         err = PargemslrMax(err, gemslrp->Setup(dummyx, dummyrhs));
          
          /* TODO: currently the setup phase is host only, we first setup and move the preconditioner later */
          gemslrp->SetSolveLocation(this->_location);
@@ -2495,7 +1678,7 @@ namespace pargemslr
       level_str._E_mat.MoveData(this->_location);
       level_str._F_mat.MoveData(this->_location);
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_seq_float::SetupBSolveGemslr( SequentialVectorClass<float> &x, SequentialVectorClass<float> &rhs, int level);
@@ -2570,6 +1753,14 @@ namespace pargemslr
                level_str._lrc = 0;
             }
          
+            if(level_str._lrc < 0)
+            {
+               /* the basis does not fit */
+               int err = -level_str._lrc;
+               level_str._lrc = 0;
+               return err;
+            }
+            
             if(level_str._lrc > 0)
             {
                level_str._xlr_temp.Setup(this->_lev_ptr_v[this->_nlev_used]-this->_lev_ptr_v[level+1], this->_location, true);
@@ -2643,7 +1834,12 @@ namespace pargemslr
        * 2: Arnoldi and get result
        *------------------------*/
       
-      PARGEMSLR_LOCAL_TIME_CALL(PARGEMSLR_BUILDTIME_ARNOLDI, PargemslrSubSpaceIteration<VectorType>( level_str._EBFC, neig_c, maxits, V, H, RealDataType()));
+      PARGEMSLR_LOCAL_TIME_CALL(PARGEMSLR_BUILDTIME_ARNOLDI, neig_c = PargemslrSubSpaceIteration<VectorType>( level_str._EBFC, neig_c, maxits, V, H, RealDataType()));
+      
+      if(neig_c <= 0)
+      {
+         return neig_c;
+      }
       
       /* free of V and H are handled inside */
       PARGEMSLR_LOCAL_TIME_CALL( PARGEMSLR_BUILDTIME_BUILD_RES, err = this->SetupLowRankBuildLowRank(x, rhs, V, H, neig_c, neig_k, level));
@@ -2716,8 +1912,12 @@ namespace pargemslr
        * Note that V can be on the device.
        * H can be on the host.
        */
-      V.Setup( n, neig_c+1, this->_location, true);
-      H.Setup( neig_c+1, neig_c, kMemoryHost, true);
+      err = V.Setup( n, neig_c+1, this->_location, true);
+      err = err ? err : H.Setup( neig_c+1, neig_c, kMemoryHost, true);
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         return -err;
+      }
    
       /* setup init guess */
       v.SetupPtr(V.GetData(), n, V.GetDataLocation() );
@@ -2848,8 +2048,12 @@ namespace pargemslr
        * Note that V can be on the device.
        * H can be on the host.
        */
-      V.Setup( n, maxsteps+1, this->_location, true);
-      H.Setup( maxsteps+1, maxsteps, kMemoryHost, true);
+      err = V.Setup( n, maxsteps+1, this->_location, true);
+      err = err ? err : H.Setup( maxsteps+1, maxsteps, kMemoryHost, true);
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         return -err;
+      }
       
       /* setup init guess */
       v.SetupPtr(V.GetData(), n, V.GetDataLocation() );
@@ -3431,6 +2635,12 @@ namespace pargemslr
    int GemslrClass<MatrixType, VectorType, DataType>::Solve( VectorType &x, VectorType &rhs)
    {
       /* Wrapper */
+      
+      if(this->_gemslr_setups._solve_phase_setup != kGemslrPhaseSolve)
+      {
+         PARGEMSLR_ERROR("Solve without setup.");
+         return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
+      }
       
       /* note that we are solving the equation with Apq, we need to apply the permutation 
        * Ax = b => PAQQ'x = Pb, we are solving with Q'x

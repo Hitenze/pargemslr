@@ -67,7 +67,8 @@ rules.ninja
 *.code-workspace
 .DS_Store
 .cursor
-.claude
+.claude/*
+!.claude/skills
 CLAUDE.md
 GEMINI.md
 
@@ -84,6 +85,7 @@ Doxyfile.bak
 
 # ParMETIS
 parmetis-*.tar.gz
+ParGeMSLR/parmetis
 ParGeMSLR/parmetis/
 
 # Log files

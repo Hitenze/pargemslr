@@ -25,6 +25,7 @@ int main (int argc, char *argv[])
    char outfile[1024], infile[1024], lapfile[1024], solfile[1024];
    bool writesol = false;
    int location;
+   int ret = PARGEMSLR_SUCCESS;
    
    /*---------parallel CSR matrix */
    ParallelCsrMatrixClass<complexd> *parcsr_mat = new ParallelCsrMatrixClass<complexd>();
@@ -83,7 +84,7 @@ int main (int argc, char *argv[])
       {
          PARGEMSLR_PRINT("Reading laplacian from file %s\n",lapfile);
       }
-      if(read_double_complex_laplacian_param(nmats, &nx, &ny, &nz, &shift, &alphax, &alphay, &alphaz, lapfile, true) != 0)
+      if(any_rank_failed(read_double_complex_laplacian_param(nmats, &nx, &ny, &nz, &shift, &alphax, &alphay, &alphaz, lapfile, true)))
       {
          if(myid == 0)
          {
@@ -100,7 +101,7 @@ int main (int argc, char *argv[])
       {
          PARGEMSLR_PRINT("Reading laplacian from file \"lapfile_real\"\n");
       }
-      if(read_double_complex_laplacian_param(nmats, &nx, &ny, &nz, &shift, &alphax, &alphay, &alphaz, lapfile, false) != 0)
+      if(any_rank_failed(read_double_complex_laplacian_param(nmats, &nx, &ny, &nz, &shift, &alphax, &alphay, &alphaz, lapfile, false)))
       {
          if(myid == 0)
          {
@@ -116,13 +117,14 @@ int main (int argc, char *argv[])
     * - - - - - - - - - - - - - - - */
    
    /* read from file "input" when necessary */
+   int input_err = PARGEMSLR_SUCCESS;
    if(PargemslrReadInputArg("fromfile", infile, argc, argv))
    {
       if(myid == 0)
       {
          PARGEMSLR_PRINT("Reading setup from file %s\n",infile);
       }
-      read_inputs_from_file( infile, params);
+      input_err = read_inputs_from_file( infile, params);
    }
    else
    {
@@ -130,7 +132,16 @@ int main (int argc, char *argv[])
       {
          PARGEMSLR_PRINT("Reading setup from file \"inputs\"\n");
       }
-      read_inputs_from_file( "inputs", params);
+      input_err = read_inputs_from_file( "inputs", params);
+   }
+   if(ranks_differ(input_err))
+   {
+      if(myid == 0)
+      {
+         PARGEMSLR_PRINT("Setup file error, not the same on all MPI ranks\n");
+      }
+      PargemslrFinalize();
+      return -1;
    }
    
    if(PargemslrReadInputArg("outfile", outfile, argc, argv))
@@ -384,13 +395,31 @@ int main (int argc, char *argv[])
        * 6. Setup phase
        * - - - - - - - - - - - - - - - */
       
-      PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SETUP_TIME, (solverp->Setup(*x, *b)));
+      int solve_err;
+      PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SETUP_TIME, (solve_err = solverp->Setup(*x, *b)));
       
       /* - - - - - - - - - - - - - - - -
        * 6. Solve phase
        * - - - - - - - - - - - - - - - */
       
-      PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SOLVE_TIME, (solverp->Solve(*x, *b)));
+      if(solve_err == PARGEMSLR_SUCCESS)
+      {
+         PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SOLVE_TIME, (solve_err = solverp->Solve(*x, *b)));
+      }
+      if(solve_err != PARGEMSLR_SUCCESS)
+      {
+         if(myid == 0)
+         {
+            PARGEMSLR_PRINT("Solver failed with error code %d\n", solve_err);
+         }
+         ret = solve_err;
+         x->Clear();
+         b->Clear();
+         parcsr_mat->Clear();
+         solverp->Clear();
+         precondp->Clear();
+         break;
+      }
       
       /* - - - - - - - - - - - - - - - -
        * 7. Get Fill Level
@@ -431,8 +460,16 @@ int main (int argc, char *argv[])
       if(writesol)
       {
          char tempsolname[2048];
-         snprintf( tempsolname, 2048, "./%s%05d%s", solfile, i, ".sol" );
-         x->WriteToDisk(tempsolname);
+         int write_err = x->MoveData(kMemoryHost);
+         if(write_err == PARGEMSLR_SUCCESS)
+         {
+            snprintf( tempsolname, 2048, "%s%05d%s", solfile, i, ".sol" );
+            write_err = x->WriteToDisk(tempsolname);
+         }
+         if(write_err != PARGEMSLR_SUCCESS)
+         {
+            ret = write_err;
+         }
       }
       
       x->Clear();
@@ -443,7 +480,7 @@ int main (int argc, char *argv[])
       
    }
    
-   if(myid == 0)
+   if(myid == 0 && ret == PARGEMSLR_SUCCESS)
    {
       printf("All tests done\n");
    }
@@ -471,5 +508,5 @@ int main (int argc, char *argv[])
    
    PargemslrFinalize();
    
-   return 0;
+   return ret;
 }

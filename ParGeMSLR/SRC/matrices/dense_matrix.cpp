@@ -6,6 +6,7 @@
 #include "dense_matrix.hpp"
 #include "matrixops.hpp"
 
+#include <climits>
 #include <cstring>
 #ifdef PARGEMSLR_CUDA
 #include <cuda_runtime.h>
@@ -253,6 +254,14 @@ namespace pargemslr
       PARGEMSLR_CHKERR(nrows < 0);
       PARGEMSLR_CHKERR(ncols < 0);
 
+      /* the length of the data and all indices into it are int */
+      if( (long int)nrows * ncols > INT_MAX)
+      {
+         this->Clear();
+         PARGEMSLR_ERROR("Dense matrix with more than 2^31-1 entries.");
+         return PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+
       /* first check if we can use current memory */
       if( location == this->GetDataLocation() && this->IsHoldingData() && this->_ldim * this->_ncols >= nrows * ncols)
       {
@@ -297,6 +306,11 @@ namespace pargemslr
       PARGEMSLR_CHKERR( ldim < nrows);
 
       this->Clear();
+      if( (long int)ldim * ncols > INT_MAX)
+      {
+         PARGEMSLR_ERROR("Dense matrix with more than 2^31-1 entries.");
+         return PARGEMSLR_ERROR_INVALED_PARAM;
+      }
       this->_nrows = nrows;
       this->_ncols = ncols;
       this->_ldim = ldim;
@@ -637,8 +651,8 @@ namespace pargemslr
       }
       
       DenseMatrixClass<T> Q1, Q2;
-      err = this->Hess(Q1); PARGEMSLR_CHKERR(err);
-      err = this->HessSchur(Q2, wr, wi); PARGEMSLR_CHKERR(err);
+      err = this->Hess(Q1); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->HessSchur(Q2, wr, wi); PARGEMSLR_RETURN_ON_ERROR(err);
       
       Q.MatMat( alpha, Q1, 'N', Q2, 'N', beta);
       
@@ -668,8 +682,8 @@ namespace pargemslr
       }
       
       DenseMatrixClass<T> Q1, Q2;
-      err = this->Hess(Q1, start, end); PARGEMSLR_CHKERR(err);
-      err = this->HessSchur(Q2, start, end, wr, wi); PARGEMSLR_CHKERR(err);
+      err = this->Hess(Q1, start, end); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->HessSchur(Q2, start, end, wr, wi); PARGEMSLR_RETURN_ON_ERROR(err);
       
       Q.MatMat( alpha, Q1, 'N', Q2, 'N', beta);
       
@@ -699,8 +713,8 @@ namespace pargemslr
       }
       
       DenseMatrixClass<T> Q1, Q2;
-      err = this->Hess(Q1); PARGEMSLR_CHKERR(err);
-      err = this->HessSchur(Q2, w); PARGEMSLR_CHKERR(err);
+      err = this->Hess(Q1); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->HessSchur(Q2, w); PARGEMSLR_RETURN_ON_ERROR(err);
       
       Q.MatMat( alpha, Q1, 'N', Q2, 'N', beta);
       
@@ -730,8 +744,8 @@ namespace pargemslr
       }
       
       DenseMatrixClass<T> Q1, Q2;
-      err = this->Hess(Q1, start, end); PARGEMSLR_CHKERR(err);
-      err = this->HessSchur(Q2, start, end, w); PARGEMSLR_CHKERR(err);
+      err = this->Hess(Q1, start, end); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->HessSchur(Q2, start, end, w); PARGEMSLR_RETURN_ON_ERROR(err);
       
       Q.MatMat( alpha, Q1, 'N', Q2, 'N', beta);
       
@@ -767,8 +781,8 @@ namespace pargemslr
    int DenseMatrixClass<T>::Eig( DenseMatrixClass<T> &QS, DenseMatrixClass<T> &QE, SequentialVectorClass<T> &wr, SequentialVectorClass<T> &wi)
    {
       int err;
-      err = this->Schur( QS, wr, wi); PARGEMSLR_CHKERR(err);
-      err = this->HessEig( QE, wr, wi); PARGEMSLR_CHKERR(err);
+      err = this->Schur( QS, wr, wi); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->HessEig( QE, wr, wi); PARGEMSLR_RETURN_ON_ERROR(err);
       return err;
    }
    template int DenseMatrixClass<float>::Eig( DenseMatrixClass<float> &QS, DenseMatrixClass<float> &QE, SequentialVectorClass<float> &wr, SequentialVectorClass<float> &wi);
@@ -778,8 +792,8 @@ namespace pargemslr
    int DenseMatrixClass<T>::Eig( DenseMatrixClass<T> &QS, DenseMatrixClass<T> &QE, SequentialVectorClass<T> &w)
    {
       int err;
-      err = this->Schur( QS, w); PARGEMSLR_CHKERR(err);
-      err = this->HessEig( QE, w); PARGEMSLR_CHKERR(err);
+      err = this->Schur( QS, w); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->HessEig( QE, w); PARGEMSLR_RETURN_ON_ERROR(err);
       return err;
    }
    template int DenseMatrixClass<complexs>::Eig( DenseMatrixClass<complexs> &QS, DenseMatrixClass<complexs> &QE, SequentialVectorClass<complexs> &w);

@@ -15,6 +15,7 @@
 #include "../matrices/csr_matrix.hpp"
 #include "../solvers/solver.hpp"
 #include "gemslr.hpp"
+#include "parallel_matching.hpp"
 
 #ifdef PARGEMSLR_CUDA
 #include "cusparse.h"
@@ -111,6 +112,19 @@ namespace pargemslr
       int      Setup(int level, int option, ParallelGemslrClass<MatrixType, VectorType, DataType> &gemslr);
       
       /**
+       * @brief   Point to another copy of the preconditioner, nothing is done when this matrix is not set up.
+       * @details Point to another copy of the preconditioner, nothing is done when this matrix is not set up.
+       * @param [in] gemslr The GeMSLR structure.
+       */
+      void     UpdateGemslr(ParallelGemslrClass<MatrixType, VectorType, DataType> &gemslr)
+      {
+         if(this->_gemslr)
+         {
+            this->Setup(this->_level, this->_option, gemslr);
+         }
+      }
+      
+      /**
        * @brief   Set the structure of a vector pointer that has same row partition as this matrix.
        * @details Set the structure of a vector pointer that has same row partition as this matrix.
        * @param [in,out] v The target vector.
@@ -150,6 +164,18 @@ namespace pargemslr
        * @return           Return error message.
        */
       int MatVec( char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y);
+      
+      /**
+       * @brief   Y = A*X for a block of vectors stored by columns, same as MatVec on each column up to rounding.
+       * @details Y = A*X for a block of vectors stored by columns, same as MatVec on each column up to rounding.
+       * @param [in]       nrhs The number of columns.
+       * @param [in]       x The input block.
+       * @param [in]       ldx The leading dimension of x.
+       * @param [out]      y The product.
+       * @param [in]       ldy The leading dimension of y.
+       * @return           Return error message.
+       */
+      int MatMat( int nrhs, DataType *x, int ldx, DataType *y, int ldy);
       
       /**
        * @brief   Get comm, np, and myid. Get the global one.
@@ -280,6 +306,19 @@ namespace pargemslr
       int      Setup(int level, int option, ParallelGemslrClass<MatrixType, VectorType, DataType> &gemslr);
       
       /**
+       * @brief   Point to another copy of the preconditioner, nothing is done when this matrix is not set up.
+       * @details Point to another copy of the preconditioner, nothing is done when this matrix is not set up.
+       * @param [in] gemslr The GeMSLR structure.
+       */
+      void     UpdateGemslr(ParallelGemslrClass<MatrixType, VectorType, DataType> &gemslr)
+      {
+         if(this->_gemslr)
+         {
+            this->Setup(this->_level, this->_option, gemslr);
+         }
+      }
+      
+      /**
        * @brief   Set the structure of a vector pointer that has same row partition as this matrix.
        * @details Set the structure of a vector pointer that has same row partition as this matrix.
        * @param [in,out] v The target vector.
@@ -369,22 +408,16 @@ namespace pargemslr
       virtual int Clear(){SolverClass<MatrixType, VectorType, DataType>::Clear();return PARGEMSLR_SUCCESS;}
       
       /**
-       * @brief   The move constructor of ParallelGemslrSchurSolveClass class.
-       * @details The move constructor of ParallelGemslrSchurSolveClass class.
+       * @brief   The copy constructor of ParallelGemslrSchurSolveClass class.
+       * @details The copy constructor of ParallelGemslrSchurSolveClass class.
        */
-      ParallelGemslrSchurSolveClass(ParallelGemslrSchurSolveClass<MatrixType, VectorType, DataType> &precond) : SolverClass<MatrixType, VectorType, DataType>(precond)
-      {
-         this->Clear();
-      }
+      ParallelGemslrSchurSolveClass(const ParallelGemslrSchurSolveClass<MatrixType, VectorType, DataType> &precond) : SolverClass<MatrixType, VectorType, DataType>(precond) {}
       
       /**
        * @brief   The move constructor of ParallelGemslrSchurSolveClass class.
        * @details The move constructor of ParallelGemslrSchurSolveClass class.
        */
-      ParallelGemslrSchurSolveClass(ParallelGemslrSchurSolveClass<MatrixType, VectorType, DataType> &&precond) : SolverClass<MatrixType, VectorType, DataType>(std::move(precond))
-      {
-         this->Clear();
-      }
+      ParallelGemslrSchurSolveClass(ParallelGemslrSchurSolveClass<MatrixType, VectorType, DataType> &&precond) : SolverClass<MatrixType, VectorType, DataType>(std::move(precond)) {}
       
       /**
        * @brief   The operator = of ParallelGemslrSchurSolveClass class.
@@ -889,6 +922,21 @@ namespace pargemslr
        * @details The location this preconditioner applied to.
        */
       int                                 _location;
+
+      /**
+       * @brief   User-requested global partition option before setup-time fallbacks.
+       */
+      bool                                _global_partition_setup_requested;
+      
+      /** 
+       * @brief   The column matching, see SetMatchingOption.
+       */
+      ParallelMatchingClass<MatrixType, VectorType, DataType> _matching;
+
+      /**
+       * @brief   Effective global preconditioner option after setup-time fallbacks.
+       */
+      int                                 _global_precond_option_effective;
       
       /**
        * @brief   Free the current precondioner.
@@ -912,9 +960,18 @@ namespace pargemslr
        * @param   [in]   x The initial guess.
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       int SetupLowRankThickRestartNoLock( ParallelVectorClass<DataType> &x, ParallelVectorClass<DataType> &rhs, int level, int option);
+      
+      /**
+       * @brief   Block versions of SolveB, SolveLevelGemslr, SolveApplyLowRankLevel and CMatVec for the setup phase.
+       * @details Blocks are stored by columns. ApplyLowRankMultiRhs adds the correction to z. CMatVecMultiRhs has beta = 0.
+       */
+      int SolveBMultiRhs( int nrhs, DataType *x, int ldx, DataType *rhs, int ldrhs, int level);
+      int SolveLevelGemslrMultiRhs( int nrhs, DataType *x_out, int nx, int ldx, DataType *rhs_in, int ldrhs, int level);
+      int ApplyLowRankMultiRhs( int nrhs, DataType *z, int n, int ldz, int level);
+      int CMatVecMultiRhs( int level, int nrhs, const DataType &alpha, DataType *x, int nx, int ldx, DataType *y, int ldy);
       
       /**
        * @brief   Compute the distance for the selection of eigenvalues.
@@ -941,6 +998,20 @@ namespace pargemslr
        */
       int PrintInfo();
       
+      /**
+       * @brief   After a copy or a move, let the inner solver and the levels point to this object.
+       * @details After a copy or a move, let the inner solver and the levels point to this object.
+       * @return     Return error message.
+       */
+      int UpdateSelfPointers();
+      
+      /**
+       * @brief   Free the levels and the inner solver of the last setup, keep the options.
+       * @details Free the levels and the inner solver of the last setup, keep the options.
+       * @return     Return error message.
+       */
+      int ClearSetup();
+
 	public:
       
       /* experimental algorithms */
@@ -1117,7 +1188,7 @@ namespace pargemslr
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
        * @param [in]    option The setup option. GeMSLR, ESMSLR, or PSLR.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       int SetupLowRankSubspaceIteration( VectorType &x, VectorType &rhs, int level, int option);
       
@@ -1128,7 +1199,7 @@ namespace pargemslr
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
        * @param [in]    option The setup option. GeMSLR, ESMSLR, or PSLR.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       int SetupLowRankNoRestart( VectorType &x, VectorType &rhs, int level, int option);
       
@@ -1139,9 +1210,21 @@ namespace pargemslr
        * @param   [in]   rhs The right-hand-side.
        * @param   [in]   level The target level.
        * @param [in]    option The setup option. GeMSLR, ESMSLR, or PSLR.
-       * @return     Return error message.
+       * @return     Return the rank, or minus the error if the basis is too large.
        */
       int SetupLowRankThickRestart( VectorType &x, VectorType &rhs, int level, int option);
+      
+      /**
+       * @brief   Setup the low-rank part of the GeMSLR with block Arnoldi, see SetLowRankBlockSize.
+       * @details Setup the low-rank part of the GeMSLR with block Arnoldi, see SetLowRankBlockSize.
+       * @param   [in]   x The initial guess.
+       * @param   [in]   rhs The right-hand-side.
+       * @param   [in]   level The target level.
+       * @param   [in]   option The setup option. GeMSLR, ESMSLR, or PSLR.
+       * @param   [in]   lr_option The low-rank option, see GemslrLowRankOptionEnum.
+       * @return     Return the rank, or -1 if the block version is off or the level is too small for it, or minus the error if the basis is too large.
+       */
+      int SetupLowRankBlock( VectorType &x, VectorType &rhs, int level, int option, int lr_option);
       
       /**
        * @brief   Given the V and H from Arnoldi, compute the final low-rank correction of S^{-1} - C^{-1}.
@@ -1286,6 +1369,30 @@ namespace pargemslr
        * @return           Return error message.
        */
       int EBFCMatVec( int level, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y);
+      
+      /**
+       * @brief   EBFCMatVec on a block of vectors stored by columns, only when IsBlockEBFCSupported.
+       * @details For the setup phase: unlike EBFCMatVec after the setup, the L solve is never skipped.
+       * @param [in]       level The matvec level.
+       * @param [in]       nrhs The number of columns.
+       * @param [in]       x The input block.
+       * @param [in]       ldx The leading dimension of x.
+       * @param [out]      y The product.
+       * @param [in]       ldy The leading dimension of y.
+       * @return           Return error message.
+       */
+      int EBFCMatMat( int level, int nrhs, DataType *x, int ldx, DataType *y, int ldy);
+      
+      /**
+       * @brief   Whether EBFCMatMat covers the current options (host, LU or U solve, no residual iterations with B).
+       * @details Whether EBFCMatMat covers the current options (host, LU or U solve, no residual iterations with B).
+       * @return           Return true if EBFCMatMat can be used.
+       */
+      bool IsBlockEBFCSupported() const
+      {
+         return this->_location == kMemoryHost && this->_gemslr_setups._solve_option_setup != kGemslrMulSolve &&
+                this->_gemslr_setups._level_setups._ilu_residual_iters <= 1;
+      }
       
       
       /**
@@ -1478,6 +1585,10 @@ namespace pargemslr
          /* set ilu options */
          gemslr.SetIluResidualIters(this->_gemslr_setups._level_setups._ilu_residual_iters);
          gemslr.SetIluComplexShift(this->_gemslr_setups._level_setups._ilu_complex_shift);
+         gemslr.SetIluSupernodalOption(this->_gemslr_setups._level_setups._ilu_supernodal_option_B_setup);
+         gemslr.SetIluSupernodalDroptol(this->_gemslr_setups._level_setups._ilu_supernodal_droptol_B_setup);
+         gemslr.SetIluSupernodalFillRatio(this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_B_setup);
+         gemslr.SetIluSupernodalFallback(this->_gemslr_setups._level_setups._ilu_supernodal_fallback_B_setup);
          gemslr.SetIluDropTolB(this->_gemslr_setups._level_setups._B_ilu_tol_B_setup);
          gemslr.SetIluDropTolC(this->_gemslr_setups._level_setups._C_ilu_tol_B_setup);
          gemslr.SetIluMaxRowNnzB(this->_gemslr_setups._level_setups._B_ilu_max_row_nnz_B_setup);
@@ -1555,6 +1666,7 @@ namespace pargemslr
          gemslr.SetLowRankThresholdTopLevel(this->_gemslr_setups._level_setups._lr_tol_eig2_setup);
          gemslr.SetBLowRankThresholdTopLevel(this->_gemslr_setups._level_setups._lr_tol_eig1_B_setup);
          gemslr.SetLowRankThresholdOtherLevels(this->_gemslr_setups._level_setups._lr_tol_eig2_setup);
+         gemslr.SetLowRankBlockSize(this->_gemslr_setups._level_setups._lr_block_size_setup);
          gemslr.SetBLowRankThresholdOtherLevels(this->_gemslr_setups._level_setups._lr_tol_eig2_B_setup);
          
          /* set the solver into multilevel */
@@ -1568,6 +1680,14 @@ namespace pargemslr
          /* set ilu options */
          gemslr.SetIluResidualIters(this->_gemslr_setups._level_setups._ilu_residual_iters);
          gemslr.SetIluComplexShift(this->_gemslr_setups._level_setups._ilu_complex_shift);
+         gemslr.SetIluSupernodalOption(this->_gemslr_setups._level_setups._ilu_supernodal_option_setup);
+         gemslr.SetIluSupernodalDroptol(this->_gemslr_setups._level_setups._ilu_supernodal_droptol_setup);
+         gemslr.SetIluSupernodalFillRatio(this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_setup);
+         gemslr.SetIluSupernodalFallback(this->_gemslr_setups._level_setups._ilu_supernodal_fallback_setup);
+         gemslr.SetBIluSupernodalOption(this->_gemslr_setups._level_setups._ilu_supernodal_option_B_setup);
+         gemslr.SetBIluSupernodalDroptol(this->_gemslr_setups._level_setups._ilu_supernodal_droptol_B_setup);
+         gemslr.SetBIluSupernodalFillRatio(this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_B_setup);
+         gemslr.SetBIluSupernodalFallback(this->_gemslr_setups._level_setups._ilu_supernodal_fallback_B_setup);
          gemslr.SetIluDropTolB(this->_gemslr_setups._level_setups._B_ilu_tol_setup);
          gemslr.SetBIluDropTolB(this->_gemslr_setups._level_setups._B_ilu_tol_B_setup);
          gemslr.SetIluDropTolC(this->_gemslr_setups._level_setups._C_ilu_tol_setup);
@@ -1619,6 +1739,7 @@ namespace pargemslr
          this->_gemslr_setups._vertexsep_setup                 = params[PARGEMSLR_IO_PREPOSS_VTXSEP_GLOBAL] != 0;
          this->_gemslr_setups._vertexsep_B_setup               = params[PARGEMSLR_IO_PREPOSS_VTXSEP_LOCAL] != 0;
          this->_gemslr_setups._global_partition_setup          = params[PARGEMSLR_IO_PREPOSS_GLOBAL_PARTITION] != 0;
+         this->_global_partition_setup_requested               = this->_gemslr_setups._global_partition_setup;
          
          this->_gemslr_setups._enable_inner_iters_setup        = params[PARGEMSLR_IO_SCHUR_ENABLE] != 0;
          this->_gemslr_setups._inner_iters_tol_setup           = params[PARGEMSLR_IO_SCHUR_ITER_TOL];
@@ -1645,6 +1766,8 @@ namespace pargemslr
          this->_gemslr_setups._level_setups._lr_maxits1_setup                = params[PARGEMSLR_IO_LR_MAXITS1_GLOBAL];
          this->_gemslr_setups._level_setups._lr_maxits2_setup                = params[PARGEMSLR_IO_LR_MAXITS2_GLOBAL];
          this->_gemslr_setups._level_setups._lr_maxitsA_setup                = params[PARGEMSLR_IO_LR_MAXITSA];
+         this->_gemslr_setups._level_setups._lr_block_size_setup             = PargemslrMax((int)params[PARGEMSLR_IO_LR_BLOCK_SIZE], 1);
+         this->_matching.SetOption(params[PARGEMSLR_IO_ADVANCED_MATCHING]);
          this->_gemslr_setups._level_setups._lr_tol_eig1_setup               = params[PARGEMSLR_IO_LR_TOL_EIG1_GLOBAL];
          this->_gemslr_setups._level_setups._lr_tol_eig2_setup               = params[PARGEMSLR_IO_LR_TOL_EIG2_GLOBAL];
          this->_gemslr_setups._level_setups._lr_tol_eigA_setup               = params[PARGEMSLR_IO_LR_TOL_EIGA];
@@ -1653,19 +1776,8 @@ namespace pargemslr
          this->_gemslr_setups._level_setups._B_solve_option1                 = params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND1];
          this->_gemslr_setups._level_setups._B_solve_option1_levels          = params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND1_LEVEL];
          this->_gemslr_setups._level_setups._B_solve_option2                 = params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND2];
-         this->_gemslr_setups._level_setups._C_solve_option                  = params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND3];
+         this->SetCSolveOption((int)params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND3]);
          this->_gemslr_setups._level_setups._B_smooth_option1                = params[PARGEMSLR_IO_PRECOND_LOCAL_SMOOTHER1];
-         
-         if(this->_gemslr_setups._level_setups._C_solve_option == kGemslrCSolveBJILUK2)
-         {
-            this->_gemslr_setups._level_setups._C_solve_option = kGemslrCSolveBJILUK;
-            this->_gemslr_setups._level_setups._C_lr_pslr = true;
-         }
-         if(this->_gemslr_setups._level_setups._C_solve_option == kGemslrCSolveBJILUT2)
-         {
-            this->_gemslr_setups._level_setups._C_solve_option = kGemslrCSolveBJILUT;
-            this->_gemslr_setups._level_setups._C_lr_pslr = true;
-         }
          
          this->_gemslr_setups._level_setups._B_ilu_tol_setup                 = params[PARGEMSLR_IO_ILU_DROPTOL_B_GLOBAL];
          this->_gemslr_setups._level_setups._C_ilu_tol_setup                 = params[PARGEMSLR_IO_ILU_DROPTOL_C_GLOBAL];
@@ -1680,6 +1792,14 @@ namespace pargemslr
          
          this->_gemslr_setups._level_setups._ilu_complex_shift               = params[PARGEMSLR_IO_ADVANCED_USE_COMPLEX_SHIFT];
          this->_gemslr_setups._level_setups._ilu_residual_iters              = params[PARGEMSLR_IO_ADVANCED_RESIDUAL_ITERS];
+         this->_gemslr_setups._level_setups._ilu_supernodal_option_setup     = params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_GLOBAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_droptol_setup    = params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_GLOBAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_setup = params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_GLOBAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_fallback_setup = params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_GLOBAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_option_B_setup     = params[PARGEMSLR_IO_ILU_SUPERNODAL_OPTION_LOCAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_droptol_B_setup    = params[PARGEMSLR_IO_ILU_SUPERNODAL_DROPTOL_LOCAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_B_setup = params[PARGEMSLR_IO_ILU_SUPERNODAL_FILL_RATIO_LOCAL];
+         this->_gemslr_setups._level_setups._ilu_supernodal_fallback_B_setup = params[PARGEMSLR_IO_ILU_SUPERNODAL_FALLBACK_LOCAL];
          
          pargemslr_global::_gram_schmidt                                     = params[PARGEMSLR_IO_ADVANCED_GRAM_SCHMIDT];
          
@@ -1754,8 +1874,8 @@ namespace pargemslr
       }
       
       /** 
-       * @brief   Set the global permutation option. 0: No; 1: RCM; 2: AMD.
-       * @details Set the global permutation option. 0: No; 1: RCM; 2: AMD.
+       * @brief   Set the global permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
+       * @details Set the global permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
        * @param   [in]   option The new option.
        * @return     Return error message.
        */
@@ -1763,14 +1883,14 @@ namespace pargemslr
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
          PARGEMSLR_FIRM_CHKERR(option < 0);
-         PARGEMSLR_FIRM_CHKERR(option > 2);
+         PARGEMSLR_FIRM_CHKERR(option > kIluReorderingNd);
          this->_gemslr_setups._perm_option_setup = option;
          return PARGEMSLR_SUCCESS;
       }
       
       /** 
-       * @brief   Set the B part permutation option. 0: No; 1: RCM; 2: AMD.
-       * @details Set the B part permutation option. 0: No; 1: RCM; 2: AMD.
+       * @brief   Set the B part permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
+       * @details Set the B part permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
        * @param   [in]   option The new option.
        * @return     Return error message.
        */
@@ -1778,7 +1898,7 @@ namespace pargemslr
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
          PARGEMSLR_FIRM_CHKERR(option < 0);
-         PARGEMSLR_FIRM_CHKERR(option > 2);
+         PARGEMSLR_FIRM_CHKERR(option > kIluReorderingNd);
          this->_gemslr_setups._perm_option_B_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -1931,9 +2051,28 @@ namespace pargemslr
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
          this->_gemslr_setups._global_partition_setup = option;
+         this->_global_partition_setup_requested = option;
          return PARGEMSLR_SUCCESS;
       }
       
+      /**
+       * @brief   Get the effective global preconditioner option of GeMSLR.
+       * @return  Return the current option.
+       */
+      int         GetGlobalPrecondOption() const
+      {
+         return this->_global_precond_option_effective;
+      }
+
+      /**
+       * @brief   Get the effective global partition option of GeMSLR.
+       * @return  Return the current option.
+       */
+      bool        GetGlobalPartitionOption() const
+      {
+         return this->_gemslr_setups._global_partition_setup;
+      }
+
       /** 
        * @brief   Set the inner iteration option of GeMSLR.
        * @details Set the inner iteration option of GeMSLR.
@@ -2101,7 +2240,7 @@ namespace pargemslr
       int         SetLowRankFactorTopLevel(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_rank_factor1_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2116,7 +2255,7 @@ namespace pargemslr
       int         SetLowRankFactorOtherLevels(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_rank_factor2_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2131,7 +2270,7 @@ namespace pargemslr
       int         SetLowRankFactorA(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_rank_factorA_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2146,7 +2285,7 @@ namespace pargemslr
       int         SetBLowRankFactorTopLevel(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_rank_factor1_B_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2161,7 +2300,7 @@ namespace pargemslr
       int         SetBLowRankFactorOtherLevels(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_rank_factor2_B_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2251,7 +2390,7 @@ namespace pargemslr
       int         SetLowRankArnoldiFactorTopLevel(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_arnoldi_factor1_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2296,7 +2435,7 @@ namespace pargemslr
       int         SetBLowRankArnoldiFactorTopLevel(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_arnoldi_factor1_B_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2311,7 +2450,7 @@ namespace pargemslr
       int         SetBLowRankArnoldiFactorOtherLevels(T option)
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
-         PARGEMSLR_FIRM_CHKERR(option < T(1.0));
+         PARGEMSLR_FIRM_CHKERR(option < T(0.0));
          this->_gemslr_setups._level_setups._lr_arnoldi_factor2_B_setup = option;
          return PARGEMSLR_SUCCESS;
       }
@@ -2355,6 +2494,40 @@ namespace pargemslr
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
          PARGEMSLR_FIRM_CHKERR(option < 0);
          this->_gemslr_setups._level_setups._lr_maxitsA_setup = option;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /** 
+       * @brief   Set the column matching option, off by default.
+       * @details The preconditioner, whatever its type, is then built for the matrix with permuted (and scaled)
+       *          columns, for matrices with zero or small diagonal entries. Rank 0 computes the matching of the whole matrix.
+       * @param   [in]   option The new option, see MatchingOptionEnum.
+       * @return     Return error message.
+       */
+      int         SetMatchingOption(int option)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
+         if(option < kMatchingNo || option > kMatchingScale)
+         {
+            PARGEMSLR_ERROR("Invalid column matching option.");
+            return PARGEMSLR_ERROR_INVALED_OPTION;
+         }
+         this->_matching.SetOption(option);
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /** 
+       * @brief   Set the block size of the low-rank setup.
+       * @details 1 (default) keeps the single-vector versions. With p > 1 the standard and the thick-restart Arnoldi work
+       *          on p vectors at a time and the subspace iteration applies its matrix in blocks.
+       * @param   [in]   option The new option.
+       * @return     Return error message.
+       */
+      int         SetLowRankBlockSize(int option)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
+         PARGEMSLR_FIRM_CHKERR(option < 0);
+         this->_gemslr_setups._level_setups._lr_block_size_setup = option;
          return PARGEMSLR_SUCCESS;
       }
       
@@ -2773,6 +2946,25 @@ namespace pargemslr
          return PARGEMSLR_SUCCESS;
       }
       
+      /* the largest error of all ranks, 0 for return values that are no errors */
+      int         AgreeOnError(int err)
+      {
+         int np, myid;
+         MPI_Comm comm;
+         this->_matrix->GetMpiInfo(np, myid, comm);
+         err = err >= PARGEMSLR_ERROR_INVALED_OPTION ? err : PARGEMSLR_SUCCESS;
+         PARGEMSLR_MPI_CALL( MPI_Allreduce( MPI_IN_PLACE, &err, 1, MPI_INT, MPI_MAX, comm) );
+         return err;
+      }
+
+      /* BJILUT2 and BJILUK2 are block Jacobi with a low-rank correction */
+      void        SetCSolveOption(int option)
+      {
+         auto &setups = this->_gemslr_setups._level_setups;
+         setups._C_lr_pslr = option == kGemslrCSolveBJILUT2 || option == kGemslrCSolveBJILUK2;
+         setups._C_solve_option = option == kGemslrCSolveBJILUT2 ? (int)kGemslrCSolveBJILUT : option == kGemslrCSolveBJILUK2 ? (int)kGemslrCSolveBJILUK : option;
+      }
+      
       /** 
        * @brief   Set last level preconditioner.
        * @details Set last level preconditioner.
@@ -2784,8 +2976,8 @@ namespace pargemslr
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
          PARGEMSLR_FIRM_CHKERR(option < 0);
-         PARGEMSLR_FIRM_CHKERR(option > 1);
-         this->_gemslr_setups._level_setups._C_solve_option = option;
+         PARGEMSLR_FIRM_CHKERR(option > kGemslrCSolveBJILUK2);
+         this->SetCSolveOption(option);
          return PARGEMSLR_SUCCESS;
       }
       
@@ -2812,6 +3004,110 @@ namespace pargemslr
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
          this->_gemslr_setups._level_setups._ilu_complex_shift = complex_shift;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Set the supernodal option of the B part ILUT, see IluSupernodalOptionEnum. Negative keeps the library default.
+       * @details Set the supernodal option of the B part ILUT, see IluSupernodalOptionEnum. Negative keeps the library default.
+       * @param   [in]   option The new option.
+       * @return     Return error message.
+       */
+      int         SetIluSupernodalOption(int option)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_option_setup = option;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Set the supernodal switch droptol of the B part ILUT, see IluClass::SetSupernodalDroptol. Negative keeps the library default.
+       * @details Set the supernodal switch droptol of the B part ILUT, see IluClass::SetSupernodalDroptol. Negative keeps the library default.
+       * @param   [in]   droptol The new switch droptol.
+       * @return     Return error message.
+       */
+      int         SetIluSupernodalDroptol(double droptol)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_droptol_setup = droptol;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Set the supernodal fill ratio of the B part ILUT, see IluClass::SetSupernodalFillRatio. Negative keeps the library default.
+       * @details Set the supernodal fill ratio of the B part ILUT, see IluClass::SetSupernodalFillRatio. Negative keeps the library default.
+       * @param   [in]   ratio The new fill ratio.
+       * @return     Return error message.
+       */
+      int         SetIluSupernodalFillRatio(double ratio)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_setup = ratio;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Allow or forbid the ILUT fallback after the ordering for the B part ILUT, see IluClass::SetSupernodalFallback.
+       * @details Allow or forbid the ILUT fallback after the ordering for the B part ILUT, see IluClass::SetSupernodalFallback. 1 on, 0 off, negative keeps the library default.
+       * @param   [in]   fallback The new switch.
+       * @return     Return error message.
+       */
+      int         SetIluSupernodalFallback(int fallback)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_fallback_setup = fallback;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Set the supernodal option of the recursive GeMSLR B solve.
+       * @details Set the supernodal option of the recursive GeMSLR B solve.
+       * @param   [in]   option The new option.
+       * @return     Return error message.
+       */
+      int         SetBIluSupernodalOption(int option)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_option_B_setup = option;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Set the supernodal switch droptol of the recursive GeMSLR B solve.
+       * @details Set the supernodal switch droptol of the recursive GeMSLR B solve.
+       * @param   [in]   droptol The new switch droptol.
+       * @return     Return error message.
+       */
+      int         SetBIluSupernodalDroptol(double droptol)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_droptol_B_setup = droptol;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Set the supernodal fill ratio of the recursive GeMSLR B solve.
+       * @details Set the supernodal fill ratio of the recursive GeMSLR B solve.
+       * @param   [in]   ratio The new fill ratio.
+       * @return     Return error message.
+       */
+      int         SetBIluSupernodalFillRatio(double ratio)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_fill_ratio_B_setup = ratio;
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /**
+       * @brief   Allow or forbid the ILUT fallback after the ordering for the recursive GeMSLR B solve, see IluClass::SetSupernodalFallback.
+       * @details Allow or forbid the ILUT fallback after the ordering for the recursive GeMSLR B solve, see IluClass::SetSupernodalFallback. 1 on, 0 off, negative keeps the library default.
+       * @param   [in]   fallback The new switch.
+       * @return     Return error message.
+       */
+      int         SetBIluSupernodalFallback(int fallback)
+      {
+         PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("GemslrSets"));
+         this->_gemslr_setups._level_setups._ilu_supernodal_fallback_B_setup = fallback;
          return PARGEMSLR_SUCCESS;
       }
       

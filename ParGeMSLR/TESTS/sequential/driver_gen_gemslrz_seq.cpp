@@ -23,6 +23,7 @@ int main (int argc, char *argv[])
    char **matfile, **vecfile, outfile[1024], infile[1024], solfile[1024];
    bool writesol = false;
    int matfilebase;
+   int err, ret = PARGEMSLR_SUCCESS;
    
    int      location;
    
@@ -65,15 +66,22 @@ int main (int argc, char *argv[])
     *----------------------------------------*/
    
    /* should we read from input file? */
+   int input_err;
    if(!PargemslrReadInputArg("fromfile", infile, argc, argv))
    {
       printf("Reading setup from file \"inputs\"\n");
-      PARGEMSLR_FIRM_CHKERR(read_inputs_from_file("inputs", params));
+      input_err = read_inputs_from_file("inputs", params);
    }
    else
    {
       printf("Reading setup from file %s\n",infile);
-      PARGEMSLR_FIRM_CHKERR(read_inputs_from_file(infile, params));
+      input_err = read_inputs_from_file(infile, params);
+   }
+   if(input_err != PARGEMSLR_SUCCESS)
+   {
+      /* with NDEBUG go on, the options that were not read keep the defaults */
+      printf("Err value: %d\n", input_err);
+      assert(input_err == PARGEMSLR_SUCCESS);
    }
    
    if(PargemslrReadInputArg("outfile", outfile, argc, argv))
@@ -170,7 +178,18 @@ int main (int argc, char *argv[])
       PARGEMSLR_PRINT("Running test number %d\n",i+1);
       
       /* get filename */
-      PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_GEN_MAT_TIME, (csr_mat.ReadFromMMFile( matfile[i], matfilebase)));
+      PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_GEN_MAT_TIME, (err = csr_mat.ReadFromMMFile( matfile[i], matfilebase)));
+      if(err == PARGEMSLR_SUCCESS && (csr_mat.GetNumRowsLocal() < 1 || csr_mat.GetNumRowsLocal() != csr_mat.GetNumColsLocal()))
+      {
+         printf("Error: cannot solve with a %d x %d matrix\n",csr_mat.GetNumRowsLocal(),csr_mat.GetNumColsLocal());
+         err = PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         printf("Error reading matrix file %s\n",matfile[i]);
+         PargemslrFinalize();
+         return -1;
+      }
       PARGEMSLR_PRINT("\tSolving general matrix %s\n",matfile[i]);
       
       csr_mat.SetComplexShift(params[PARGEMSLR_IO_ADVANCED_DIAG_SHIFT]);
@@ -240,7 +259,7 @@ int main (int argc, char *argv[])
       }
       else    
       { 
-         if(b.ReadFromMMFile(vecfile[i], matfilebase) != 0)
+         if(b.ReadFromMMFile(vecfile[i], matfilebase) != 0 || b.GetLengthLocal() != n)
          {
             printf("Error reading vector file %s\n",vecfile[i]);
             PargemslrFinalize();
@@ -308,13 +327,28 @@ int main (int argc, char *argv[])
        * 9. Setup phase
        *-----------------------------------------------*/
       
-      PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SETUP_TIME, (solver.Setup(x, b)));
+      int solve_err;
+      PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SETUP_TIME, (solve_err = solver.Setup(x, b)));
       
       /*------------------------------------------------
        * 10. Solve phase
        *-----------------------------------------------*/
       
-      PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SOLVE_TIME, (solver.Solve(x, b)));
+      if(solve_err == PARGEMSLR_SUCCESS)
+      {
+         PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SOLVE_TIME, (solve_err = solver.Solve(x, b)));
+      }
+      if(solve_err != PARGEMSLR_SUCCESS)
+      {
+         PARGEMSLR_PRINT("Solver failed with error code %d\n", solve_err);
+         ret = solve_err;
+         x.Clear();
+         b.Clear();
+         csr_mat.Clear();
+         solver.Clear();
+         precond.Clear();
+         break;
+      }
       
       /*------------------------------------------------
        * 11. Compute fill-level
@@ -355,8 +389,16 @@ int main (int argc, char *argv[])
       if(writesol)
       {
          char tempsolname[2048];
-         snprintf( tempsolname, 2048, "./%s%05d%s", solfile, i, ".sol" );
-         x.WriteToDisk(tempsolname);
+         int write_err = x.MoveData(kMemoryHost);
+         if(write_err == PARGEMSLR_SUCCESS)
+         {
+            snprintf( tempsolname, 2048, "%s%05d%s", solfile, i, ".sol" );
+            write_err = x.WriteToDisk(tempsolname);
+         }
+         if(write_err != PARGEMSLR_SUCCESS)
+         {
+            ret = write_err;
+         }
       }
       
       x.Clear();
@@ -366,7 +408,10 @@ int main (int argc, char *argv[])
       precond.Clear();
    }
    
-   printf("All tests done\n");
+   if(ret == PARGEMSLR_SUCCESS)
+   {
+      printf("All tests done\n");
+   }
    
    for(i = 0 ; i < nmats ; i ++)
    {
@@ -388,5 +433,5 @@ int main (int argc, char *argv[])
    
    PargemslrFinalize();
    
-   return 0;
+   return ret;
 }

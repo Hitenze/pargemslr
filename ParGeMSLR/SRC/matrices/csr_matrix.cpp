@@ -10,6 +10,7 @@
 #include "matrixops.hpp"
 
 #include <cstring>
+#include <vector>
 #ifdef PARGEMSLR_CUDA
 #include <cuda_runtime.h>
 #include "cublas_v2.h"
@@ -33,7 +34,7 @@ namespace pargemslr
       this->_iscsr = true;
       this->_diagonal_shift = 0.0;
 #ifdef PARGEMSLR_CUDA 
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
       _cusparse_mat = NULL;
 #endif
 #endif
@@ -60,6 +61,9 @@ namespace pargemslr
       
 #ifdef PARGEMSLR_CUDA
       int location = this->GetDataLocation();
+#if PARGEMSLR_CUSPARSE_GENERIC_API
+      this->_cusparse_mat = NULL;
+#endif
       if(location == kMemoryDevice || location == kMemoryUnified)
       {
          CsrMatrixCreateCusparseSpMat(*this);
@@ -95,7 +99,7 @@ namespace pargemslr
       this->_a_vec = std::move(mat._a_vec);
       
 #ifdef PARGEMSLR_CUDA
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
       this->_cusparse_mat = mat._cusparse_mat;
       mat._cusparse_mat = NULL;
 #endif
@@ -164,7 +168,7 @@ namespace pargemslr
       this->_a_vec = std::move(mat._a_vec);
       
 #ifdef PARGEMSLR_CUDA
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
       this->_cusparse_mat = mat._cusparse_mat;
       mat._cusparse_mat = NULL;
 #endif
@@ -204,7 +208,7 @@ namespace pargemslr
       this->_iscsr = true;
       this->_diagonal_shift = 0.0;
 #ifdef PARGEMSLR_CUDA 
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
       if(this->_cusparse_mat)
       {
          PARGEMSLR_CUSPARSE_CALL( (cusparseDestroySpMat(this->_cusparse_mat)) );
@@ -593,7 +597,7 @@ namespace pargemslr
       
       if(nrB == 0 || ncB == 0)
       {
-         csrmat_out.Setup(nrB, ncB, 0, kMemoryDevice, false);
+         csrmat_out.Setup(nrB, ncB, 0, location, false);
          return PARGEMSLR_SUCCESS;
       }
       
@@ -716,7 +720,7 @@ namespace pargemslr
       row_perm.Resize(nr, true, false);
       col_perm.Resize(nc, true, false);
       
-      err = this->SubMatrix(row_perm, col_perm, location, csrmat_out); PARGEMSLR_CHKERR(err);
+      err = this->SubMatrix(row_perm, col_perm, location, csrmat_out); PARGEMSLR_RETURN_ON_ERROR(err);
       
       return err;
    }
@@ -1103,7 +1107,7 @@ namespace pargemslr
    template const SequentialVectorClass<complexd>& CsrMatrixClass<complexd>::GetDataVector() const;
    
 #ifdef PARGEMSLR_CUDA 
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
    template <typename T>
    cusparseSpMatDescr_t CsrMatrixClass<T>::GetCusparseMat() const
    {
@@ -1122,6 +1126,7 @@ namespace pargemslr
          PARGEMSLR_CUSPARSE_CALL( (cusparseDestroySpMat(this->_cusparse_mat)) );
       }
       this->_cusparse_mat = cusparse_mat;
+      return PARGEMSLR_SUCCESS;
    }
    template int CsrMatrixClass<float>::SetCusparseMat(cusparseSpMatDescr_t cusparse_mat);
    template int CsrMatrixClass<double>::SetCusparseMat(cusparseSpMatDescr_t cusparse_mat);
@@ -1195,6 +1200,71 @@ namespace pargemslr
    template int CsrMatrixClass<complexs>::SortRow();
    template int CsrMatrixClass<complexd>::SortRow();
    
+   template <typename T>
+   int CsrMatrixClass<T>::SumDuplicates()
+   {
+      if(this->GetDataLocation() == kMemoryDevice || !this->_iscsr)
+      {
+         PARGEMSLR_ERROR("Sum duplicates only works on host CSR matrices.");
+         return PARGEMSLR_ERROR_INVALED_OPTION;
+      }
+      
+      int i, j, j1, j2, col, max_col = -1, nnz = 0;
+      int *A_i = this->GetI();
+      int *A_j = this->GetJ();
+      T   *A_a = this->GetData();
+      
+      if(this->_nrows == 0 || A_i[this->_nrows] == 0)
+      {
+         return PARGEMSLR_SUCCESS;
+      }
+      
+      /* the number of columns can be a loose bound, use the largest column index */
+      for(j = 0 ; j < A_i[this->_nrows] ; j ++)
+      {
+         max_col = PargemslrMax(max_col, A_j[j]);
+      }
+      
+      /* marker[col] is the new position of col if it is in the current row */
+      std::vector<int> marker(max_col + 1, -1);
+      
+      j2 = A_i[0];
+      for(i = 0 ; i < this->_nrows ; i ++)
+      {
+         j1 = j2;
+         j2 = A_i[i+1];
+         A_i[i] = nnz;
+         for(j = j1 ; j < j2 ; j ++)
+         {
+            col = A_j[j];
+            if(marker[col] >= A_i[i])
+            {
+               A_a[marker[col]] += A_a[j];
+               continue;
+            }
+            marker[col] = nnz;
+            if(nnz < j)
+            {
+               A_j[nnz] = col;
+               A_a[nnz] = A_a[j];
+            }
+            nnz ++;
+         }
+      }
+      
+      if(nnz < j2)
+      {
+         A_i[this->_nrows] = nnz;
+         return this->SetNumNonzeros();
+      }
+      
+      return PARGEMSLR_SUCCESS;
+   }
+   template int CsrMatrixClass<float>::SumDuplicates();
+   template int CsrMatrixClass<double>::SumDuplicates();
+   template int CsrMatrixClass<complexs>::SumDuplicates();
+   template int CsrMatrixClass<complexd>::SumDuplicates();
+
 #ifndef PARGEMSLR_CUDA
    
    template <typename T>
@@ -1218,11 +1288,11 @@ namespace pargemslr
       this->_nnz = n;
       
       /* create I, J, and A */
-      err = this->_i_vec.UnitPerm(); PARGEMSLR_CHKERR(err);
-      err = this->_j_vec.Setup(n); PARGEMSLR_CHKERR(err);
-      err = this->_j_vec.UnitPerm(); PARGEMSLR_CHKERR(err);
-      err = this->_a_vec.Setup(n); PARGEMSLR_CHKERR(err);
-      err = this->_a_vec.Fill(1.0); PARGEMSLR_CHKERR(err);
+      err = this->_i_vec.UnitPerm(); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->_j_vec.Setup(n); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->_j_vec.UnitPerm(); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->_a_vec.Setup(n); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = this->_a_vec.Fill(1.0); PARGEMSLR_RETURN_ON_ERROR(err);
       
       return err;
       
@@ -1249,7 +1319,7 @@ namespace pargemslr
    {
       int err = 0;
       
-      err = this->_a_vec.Fill(v); PARGEMSLR_CHKERR(err);
+      err = this->_a_vec.Fill(v); PARGEMSLR_RETURN_ON_ERROR(err);
       
       return err;
    }
@@ -1677,9 +1747,9 @@ namespace pargemslr
    {
       int err;
       CooMatrixClass<T> coo_mat;
-      err = coo_mat.Laplacian( nx, ny, nz, alphax, alphay, alphaz, shift, rand_perturb); PARGEMSLR_CHKERR(err);
-      err = coo_mat.ToCsr( kMemoryHost, *this); PARGEMSLR_CHKERR(err);
-      err = coo_mat.Clear(); PARGEMSLR_CHKERR(err);
+      err = coo_mat.Laplacian( nx, ny, nz, alphax, alphay, alphaz, shift, rand_perturb); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = coo_mat.ToCsr( kMemoryHost, *this); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = coo_mat.Clear(); PARGEMSLR_RETURN_ON_ERROR(err);
 
       return err;
    }
@@ -1693,9 +1763,9 @@ namespace pargemslr
    {
       int err;
       CooMatrixClass<T> coo_mat;
-      err = coo_mat.Helmholtz( n, w); PARGEMSLR_CHKERR(err);
-      err = coo_mat.ToCsr( kMemoryHost, *this); PARGEMSLR_CHKERR(err);
-      err = coo_mat.Clear(); PARGEMSLR_CHKERR(err);
+      err = coo_mat.Helmholtz( n, w); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = coo_mat.ToCsr( kMemoryHost, *this); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = coo_mat.Clear(); PARGEMSLR_RETURN_ON_ERROR(err);
 
       return err;
    }
@@ -1707,9 +1777,9 @@ namespace pargemslr
    {
       int err;
       CooMatrixClass<T> coo_mat;
-      err = coo_mat.ReadFromMMFile( matfile, idxin); PARGEMSLR_CHKERR(err);
-      err = coo_mat.ToCsr( kMemoryHost, *this); PARGEMSLR_CHKERR(err);
-      err = coo_mat.Clear(); PARGEMSLR_CHKERR(err);
+      err = coo_mat.ReadFromMMFile( matfile, idxin); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = coo_mat.ToCsr( kMemoryHost, *this); PARGEMSLR_RETURN_ON_ERROR(err);
+      err = coo_mat.Clear(); PARGEMSLR_RETURN_ON_ERROR(err);
 
       return err;
    }

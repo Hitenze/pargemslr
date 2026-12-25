@@ -879,6 +879,49 @@ namespace pargemslr
       int            ReadFromSingleMMFile(const char *matfile, int idxin, parallel_log &parlog);
       
       /**
+       * @brief   Read a matrix market file in parallel, every MPI rank reads a part of the file. Host memory only.
+       * @details Read a matrix market file in parallel, every MPI rank reads a part of the file. Host memory only. \n
+       *          The matrix and its partition are the same as with ReadFromSingleMMFile, but no MPI rank holds the whole matrix. \n
+       *          Sizes can be larger than int, only the local sizes must fit in int.
+       * @note    Collective, the file must be visible to all MPI ranks, one entry on each line.
+       * @note    With an error, all MPI ranks return an error and the matrix is not changed.
+       * @param   [in]    matfile The file.
+       * @param   [in]    idxin The index base of the input file. 0-based or 1-based.
+       * @param   [in]    parlog The parallel_log data structure.
+       * @return     Return error message.
+       */
+      int            ReadFromSingleMMFileParallel(const char *matfile, int idxin, parallel_log &parlog);
+      
+      /**
+       * @brief   Setup the matrix from a distributed CSR matrix, each MPI rank gives its own rows. Host memory only.
+       * @details Setup the matrix from a distributed CSR matrix, each MPI rank gives its own rows. Host memory only. \n
+       *          The columns use the same partition as the rows. Repeated entries are added up. The input is copied.
+       * @note    Collective. With bad input, all MPI ranks return an error and the matrix is not changed.
+       * @param   [in]    row_starts The first row on each MPI rank in the base idxin, length np+1, the last entry is n+idxin.
+       * @param   [in]    idxin The index base, 0 or 1.
+       * @param   [in]    dist_i The local row pointer, starts from 0 or idxin.
+       * @param   [in]    dist_j The global column indices in the base idxin.
+       * @param   [in]    dist_data The values.
+       * @param   [in]    parlog The parallel_log data structure.
+       * @return     Return error message.
+       */
+      int            ReadFromDistributedCSR( const long int *row_starts, int idxin, const long int *dist_i, const long int *dist_j, const T *dist_data, parallel_log &parlog);
+      
+      /**
+       * @brief   Setup the matrix from a distributed CSR matrix with its own column partition, for rectangular matrices.
+       * @details Setup the matrix from a distributed CSR matrix with its own column partition, for rectangular matrices.
+       * @param   [in]    row_starts The first row on each MPI rank in the base idxin, length np+1.
+       * @param   [in]    col_starts The first column on each MPI rank in the base idxin, length np+1.
+       * @param   [in]    idxin The index base, 0 or 1.
+       * @param   [in]    dist_i The local row pointer, starts from 0 or idxin.
+       * @param   [in]    dist_j The global column indices in the base idxin.
+       * @param   [in]    dist_data The values.
+       * @param   [in]    parlog The parallel_log data structure.
+       * @return     Return error message.
+       */
+      int            ReadFromDistributedCSR( const long int *row_starts, const long int *col_starts, int idxin, const long int *dist_i, const long int *dist_j, const T *dist_data, parallel_log &parlog);
+      
+      /**
        * @brief   Plot the pattern of the parallel csr matrix using gnuplot. Similar to spy in the MATLAB. Function for testing purpose.
        * @details Plot the pattern of the parallel csr matrix using gnuplot. Similar to spy in the MATLAB. Function for testing purpose.
        * @param [in]   datafilename The filename of the temp file holding the data.

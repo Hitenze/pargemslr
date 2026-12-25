@@ -1221,11 +1221,11 @@ namespace pargemslr
    int CsrSubMatrixAmdHost(CsrMatrixClass<T> &A, vector_int &rowscols, vector_int &perm);
    
    /**                                                                                                                                                                                                                                                                   
-    * @brief   This function computes the Amd ordering of a CSR matrix A+trans(A).
-    * @details This function computes the Amd ordering of A+trans(A).
+    * @brief   This function computes the AMD ordering of a CSR matrix A+trans(A).
+    * @details Built-in approximate minimum degree (Amestoy, Davis and Duff 1996), see utils/fill_ordering.hpp.
     * 
     * @param [in]       A        The target CSR matrix.  
-    * @param [out]      perm     The RCM permutation.  
+    * @param [out]      perm     The AMD permutation, perm[k] is the old index at position k.  
     * @return           Return error message.
     */
    template <typename T>
@@ -1244,11 +1244,11 @@ namespace pargemslr
    int CsrSubMatrixNdHost(CsrMatrixClass<T> &A, vector_int &rowscols, vector_int &perm);
    
    /**                                                                                                                                                                                                                                                                   
-    * @brief   This function computes the ND ordering of a CSR matrix A.
-    * @details This function computes the ND ordering of a CSR matrix A.
+    * @brief   This function computes the ND ordering of a CSR matrix A+trans(A).
+    * @details Built-in nested dissection on the built-in partitioner, see utils/fill_ordering.hpp.
     * 
     * @param [in]       A        The target CSR matrix.  
-    * @param [out]      perm     The RCM permutation.  
+    * @param [out]      perm     The ND permutation, perm[k] is the old index at position k.  
     * @return           Return error message.
     */
    template <typename T>
@@ -1282,11 +1282,11 @@ namespace pargemslr
    /**                                                                                                                                                                                                                                                                   
     * @brief   This function find the next root for the RCM ordering of graph G
     * @details This function find the next root for the RCM ordering of graph G. \n
-    *          It serachs for the lowest degree node in the next connect component.
+    *          It serachs for the lowest degree node in the connect component of the given node.
     * 
     * @param [in]       G        The target graph in CSR format.  
     * @param [in]       marker   Helper array of length equals to the size of G.  
-    * @param [out]      root     The node number of the root node.      
+    * @param [in,out]   root     An unvisited node on entry, the root node on return.
     * @return           Return error message.
     */
    template <typename T>
@@ -1403,7 +1403,7 @@ namespace pargemslr
     * @param [in,out]   V Matrix holding the final Q.
     * @param [in,out]   H Matrix holding the final R.
     * @param [in]       tol Not yet in used.
-    * @return           Return error message.                                                                                                                                                       
+    * @return           return the dimension of the subspace, 0 if H has Inf or NaN, or minus the error if the basis is too large.
     */
    template <class VectorType, class MatrixType, typename DataType, typename RealDataType>
    int PargemslrSubSpaceIteration( MatrixType &A, int k, int its, DenseMatrixClass<DataType> &V, DenseMatrixClass<DataType> &H, RealDataType tol);

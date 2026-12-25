@@ -11,6 +11,7 @@
 
 #include <iostream>
 #include <complex>
+#include <memory>
 
 #ifdef PARGEMSLR_CUDA
 #include <cuda_runtime.h>
@@ -376,7 +377,7 @@ namespace pargemslr
          ccomplexs t1;
          t1.real = 0.0;
          t1.imag = 0.0;
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(PARGEMSLR_MKL)
          PARGEMSLR_BLASLAPACK_CDOTC( &t1, &n, PARGEMSLR_CAST( ccomplexs*, x_data), &one, PARGEMSLR_CAST( ccomplexs*, y_data), &one);
 #else
          t1 = PARGEMSLR_BLASLAPACK_CDOTC( &n, PARGEMSLR_CAST( ccomplexs*, x_data), &one, PARGEMSLR_CAST( ccomplexs*, y_data), &one);
@@ -464,7 +465,7 @@ namespace pargemslr
          ccomplexd t1;
          t1.real = 0.0;
          t1.imag = 0.0;
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(PARGEMSLR_MKL)
          PARGEMSLR_BLASLAPACK_ZDOTC( &t1, &n, PARGEMSLR_CAST( ccomplexd*, x_data), &one, PARGEMSLR_CAST( ccomplexd*, y_data), &one);
 #else
          t1 = PARGEMSLR_BLASLAPACK_ZDOTC( &n, PARGEMSLR_CAST( ccomplexd*, x_data), &one, PARGEMSLR_CAST( ccomplexd*, y_data), &one);
@@ -1061,6 +1062,7 @@ namespace pargemslr
       {
          return PARGEMSLR_ERROR_IO_ERROR;
       }
+      std::unique_ptr<FILE, int(*)(FILE*)> closer(f, fclose);
 
       if (mm_read_banner(f, &matcode) != 0)
       {
@@ -1105,10 +1107,13 @@ namespace pargemslr
             return PARGEMSLR_ERROR_IO_ERROR;
          }
          I -= idxin;  /* adjust from 1-based to 0-based */
+         if(I < 0 || I >= M)
+         {
+            PARGEMSLR_ERROR("Row index out of range in MM file.");
+            return PARGEMSLR_ERROR_IO_ERROR;
+         }
          vec[I] = val;
       }
-
-      if (f !=stdin) fclose(f);
        
       return PARGEMSLR_SUCCESS;
    }
@@ -1127,6 +1132,7 @@ namespace pargemslr
       {
          return PARGEMSLR_ERROR_IO_ERROR;
       }
+      std::unique_ptr<FILE, int(*)(FILE*)> closer(f, fclose);
 
       if (mm_read_banner(f, &matcode) != 0)
       {
@@ -1171,10 +1177,13 @@ namespace pargemslr
             return PARGEMSLR_ERROR_IO_ERROR;
          }
          I -= idxin;  /* adjust from 1-based to 0-based */
+         if(I < 0 || I >= M)
+         {
+            PARGEMSLR_ERROR("Row index out of range in MM file.");
+            return PARGEMSLR_ERROR_IO_ERROR;
+         }
          vec[I] = val;
       }
-
-      if (f !=stdin) fclose(f);
        
       return PARGEMSLR_SUCCESS;
    }
@@ -1193,6 +1202,7 @@ namespace pargemslr
       {
          return PARGEMSLR_ERROR_IO_ERROR;
       }
+      std::unique_ptr<FILE, int(*)(FILE*)> closer(f, fclose);
 
       if (mm_read_banner(f, &matcode) != 0)
       {
@@ -1235,6 +1245,11 @@ namespace pargemslr
                return PARGEMSLR_ERROR_IO_ERROR;
             }
             I -= idxin;  /* adjust from 1-based to 0-based */
+            if(I < 0 || I >= M)
+            {
+               PARGEMSLR_ERROR("Row index out of range in MM file.");
+               return PARGEMSLR_ERROR_IO_ERROR;
+            }
             vec[I] = complexs(valr, vali);
          }
       }
@@ -1248,11 +1263,14 @@ namespace pargemslr
                return PARGEMSLR_ERROR_IO_ERROR;
             }
             I -= idxin;  /* adjust from 1-based to 0-based */
+            if(I < 0 || I >= M)
+            {
+               PARGEMSLR_ERROR("Row index out of range in MM file.");
+               return PARGEMSLR_ERROR_IO_ERROR;
+            }
             vec[I] = complexs(valr, 0.0);
          }
       }
-
-      if (f !=stdin) fclose(f);
        
       return PARGEMSLR_SUCCESS;
    }
@@ -1271,6 +1289,7 @@ namespace pargemslr
       {
          return PARGEMSLR_ERROR_IO_ERROR;
       }
+      std::unique_ptr<FILE, int(*)(FILE*)> closer(f, fclose);
 
       if (mm_read_banner(f, &matcode) != 0)
       {
@@ -1313,6 +1332,11 @@ namespace pargemslr
                return PARGEMSLR_ERROR_IO_ERROR;
             }
             I -= idxin;  /* adjust from 1-based to 0-based */
+            if(I < 0 || I >= M)
+            {
+               PARGEMSLR_ERROR("Row index out of range in MM file.");
+               return PARGEMSLR_ERROR_IO_ERROR;
+            }
             vec[I] = complexd(valr, vali);
          }
       }
@@ -1326,11 +1350,14 @@ namespace pargemslr
                return PARGEMSLR_ERROR_IO_ERROR;
             }
             I -= idxin;  /* adjust from 1-based to 0-based */
+            if(I < 0 || I >= M)
+            {
+               PARGEMSLR_ERROR("Row index out of range in MM file.");
+               return PARGEMSLR_ERROR_IO_ERROR;
+            }
             vec[I] = complexd(valr, 0.0);
          } 
       }
-
-      if (f !=stdin) fclose(f);
        
       return PARGEMSLR_SUCCESS;
    }

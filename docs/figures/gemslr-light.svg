@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 330" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<title>Two levels of GeMSLR</title>
+<desc>The upper level matrix has the blocks B, F, E and C, where B is block diagonal. The forward sweep goes to the lower level, which solves with C and a low-rank correction. The backward sweep goes back to the upper level.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9z" fill="#59636e"/></marker></defs>
+<text x="120" y="26" fill="#1f2328" font-size="16" font-weight="600" text-anchor="middle">Upper level</text>
+<rect x="16" y="40" width="126" height="126" rx="3" fill="#eaf1fd"/>
+<rect x="146" y="40" width="78" height="126" rx="3" fill="#cfe0fa"/>
+<rect x="16" y="170" width="126" height="78" rx="3" fill="#cfe0fa"/>
+<rect x="146" y="170" width="78" height="78" rx="3" fill="#d9efe3" stroke="#2c9463" stroke-width="1.5"/>
+<rect x="16" y="40" width="42" height="42" rx="3" fill="#2f6fdb"/>
+<rect x="58" y="82" width="42" height="42" rx="3" fill="#2f6fdb"/>
+<rect x="100" y="124" width="42" height="42" rx="3" fill="#2f6fdb"/>
+<text x="37" y="151" fill="#2f6fdb" font-size="18" font-weight="600" text-anchor="middle">B</text>
+<text x="185" y="109" fill="#1d3f7c" font-size="18" font-weight="600" text-anchor="middle">F</text>
+<text x="79" y="215" fill="#1d3f7c" font-size="18" font-weight="600" text-anchor="middle">E</text>
+<text x="185" y="215" fill="#12603b" font-size="18" font-weight="600" text-anchor="middle">C</text>
+<text x="760" y="26" fill="#1f2328" font-size="16" font-weight="600" text-anchor="middle">Upper level</text>
+<rect x="656" y="40" width="126" height="126" rx="3" fill="#eaf1fd"/>
+<rect x="786" y="40" width="78" height="126" rx="3" fill="#cfe0fa"/>
+<rect x="656" y="170" width="126" height="78" rx="3" fill="#cfe0fa"/>
+<rect x="786" y="170" width="78" height="78" rx="3" fill="#d9efe3" stroke="#2c9463" stroke-width="1.5"/>
+<rect x="656" y="40" width="42" height="42" rx="3" fill="#2f6fdb"/>
+<rect x="698" y="82" width="42" height="42" rx="3" fill="#2f6fdb"/>
+<rect x="740" y="124" width="42" height="42" rx="3" fill="#2f6fdb"/>
+<text x="677" y="151" fill="#2f6fdb" font-size="18" font-weight="600" text-anchor="middle">B</text>
+<text x="825" y="109" fill="#1d3f7c" font-size="18" font-weight="600" text-anchor="middle">F</text>
+<text x="719" y="215" fill="#1d3f7c" font-size="18" font-weight="600" text-anchor="middle">E</text>
+<text x="825" y="215" fill="#12603b" font-size="18" font-weight="600" text-anchor="middle">C</text>
+<rect x="315" y="165" width="130" height="130" rx="7" fill="none" stroke="#2c9463" stroke-width="1.5"/>
+<rect x="322" y="172" width="81" height="81" rx="3" fill="#eaf1fd"/>
+<rect x="406" y="172" width="32" height="81" rx="3" fill="#cfe0fa"/>
+<rect x="322" y="256" width="81" height="32" rx="3" fill="#cfe0fa"/>
+<rect x="406" y="256" width="32" height="32" rx="3" fill="#d9efe3" stroke="#2c9463" stroke-width="1.5"/>
+<rect x="322" y="172" width="40.5" height="40.5" rx="3" fill="#2f6fdb"/>
+<rect x="362.5" y="212.5" width="40.5" height="40.5" rx="3" fill="#2f6fdb"/>
+<text x="380" y="156" fill="#12603b" font-size="18" font-weight="600" text-anchor="middle">C</text>
+<text x="466" y="237" fill="#59636e" font-size="22" font-weight="400" text-anchor="middle">+</text>
+<rect x="488" y="172" width="16" height="116" rx="3" fill="#d9572b"/>
+<rect x="509" y="172" width="16" height="16" rx="3" fill="#d9572b"/>
+<rect x="530" y="172" width="81.2" height="16" rx="3" fill="#d9572b"/>
+<text x="530" y="218" fill="#d9572b" font-size="15" font-weight="600" text-anchor="start">Low-rank</text>
+<text x="530" y="237" fill="#d9572b" font-size="15" font-weight="600" text-anchor="start">correction</text>
+<text x="440" y="320" fill="#1f2328" font-size="16" font-weight="600" text-anchor="middle">Lower level</text>
+<path d="M240 92C310 92 354.0 92 354.0 152" fill="none" stroke="#59636e" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<path d="M526.0 152C526.0 92 570 92 640 92" fill="none" stroke="#59636e" stroke-width="2" stroke-linecap="round" marker-end="url(#a)"/>
+<text x="303" y="78" fill="#1f2328" font-size="15" font-weight="400" text-anchor="middle">Forward</text>
+<text x="577" y="78" fill="#1f2328" font-size="15" font-weight="400" text-anchor="middle">Backward</text>
+</svg>

@@ -6,6 +6,7 @@
  * @brief The header of the Flex GMRES solve.
  */
 
+#include <cmath>
 #include "../utils/memory.hpp"
 #include "../utils/parallel.hpp"
 #include "../utils/utils.hpp"
@@ -22,7 +23,7 @@ namespace pargemslr
    /**
     * @brief   The real flexgmres solver class.
     * @details The real flexgmres solver class. MatrixType is the type of the matrix, VectorType is the type of the vector, DataType is the data type. \n
-    *          MatrixType required function: SetupVectorPtrStr, Matvec, GetMpiInfo (for PARGEMSLR_TIMING).
+    *          MatrixType required function: SetupVectorPtrStr, Matvec, GetMpiInfo.
     */
    template <class MatrixType, class VectorType, typename DataType>
    class FlexGmresClass: public SolverClass<MatrixType, VectorType, DataType>
@@ -92,10 +93,11 @@ namespace pargemslr
       FlexGmresClass() : SolverClass<MatrixType, VectorType, DataType>()
       {
          this->_solver_type = kSolverFgmres;
+         this->_print_option = 1;
          this->_location = kMemoryHost;
          this->_kdim = 50;
-         this->_maxits = 200;
-         this->_tol = 1e-08;
+         this->_maxits = 100;
+         this->_tol = 1e-06;
          this->_absolute_tol = false;
          this->_rel_res = 0.0;
          this->_iter = 0;
@@ -200,6 +202,7 @@ namespace pargemslr
       {
          /* call base clear function */
          SolverClass<MatrixType, VectorType, DataType>::Clear();
+         this->_print_option = 1;
          
          this->_location = kMemoryHost;
          
@@ -230,17 +233,20 @@ namespace pargemslr
       virtual int Setup( VectorType &x, VectorType &rhs)
       {
          
-         if(this->_ready)
+         if(this->_ready && (!this->_preconditioner || this->_preconditioner->IsReady()))
          {
-            /* don't need to setup if already done so */
+            /* don't need to setup if already done so, unless there is a new preconditioner */
             return PARGEMSLR_SUCCESS;
          }
+         
+         this->_ready = false;
          
          /* for gmres we only need to setup the preconditioner */
          if(this->_preconditioner)
          {
             this->_preconditioner->SetSolveLocation(this->_location);
-            this->_preconditioner->Setup( x, rhs);
+            int err = this->_preconditioner->Setup( x, rhs);
+            PARGEMSLR_RETURN_ON_ERROR(err);
          }
          
          this->_solution = &x;
@@ -273,17 +279,16 @@ namespace pargemslr
          typedef DataType T;
          
          /* Declare variables */
-         int            n_local, i, j, k;
+         int            n_local, i, j, k, err = PARGEMSLR_SUCCESS;
          T              one, zero, mone;
          RealDataType   normb, EPSILON, normr, tolr, t, gam;
+         bool           breakdown;
          T              inormr, hii, hii1;
 
-#ifdef PARGEMSLR_TIMING
          int np, myid;
          MPI_Comm comm;
          
          this->_matrix->GetMpiInfo(np, myid, comm);
-#endif
 
          SequentialVectorClass<T>      c, s, rs;
          VectorType                    v, z, w;
@@ -299,9 +304,14 @@ namespace pargemslr
          n_local              = x.GetLengthLocal();
          
          /* Working matrices to hold the Krylov basis and upper-Hessenberg matrices */
-         V.Setup(n_local, this->_kdim+1, this->_location, true); 
-         Z.Setup(n_local, this->_kdim+1, this->_location, true); 
-         H.Setup(this->_kdim+1, this->_kdim, kMemoryHost, true);
+         err = V.Setup(n_local, this->_kdim+1, this->_location, true);
+         err = err ? err : Z.Setup(n_local, this->_kdim+1, this->_location, true);
+         err = err ? err : H.Setup(this->_kdim+1, this->_kdim, kMemoryHost, true);
+         if(np > 1)
+         {
+            PARGEMSLR_MPI_CALL( MPI_Allreduce( MPI_IN_PLACE, &err, 1, MPI_INT, MPI_MAX, comm) );
+         }
+         PARGEMSLR_RETURN_ON_ERROR(err);
 
          /* Temp vector pointers */
          this->_matrix->SetupVectorPtrStr(v);
@@ -318,7 +328,7 @@ namespace pargemslr
          rhs.Norm2(normb);
          
          /* the solution is direct */
-         if (normb < EPSILON) 
+         if (normb == 0.0)
          {
             x.Fill(0.0);
             this->_rel_res = 0.0;
@@ -341,7 +351,7 @@ namespace pargemslr
          v.Norm2(normr);
          
          /* the solution is direct */
-         if (normr < EPSILON) 
+         if (std::isfinite(normb) && normr <= EPSILON * normb)
          {
             this->_rel_res = 0.0;
             this->_iter = 0;
@@ -376,6 +386,7 @@ namespace pargemslr
          }
          
          /* Outer loop */
+         breakdown = false;
          while (this->_iter < this->_maxits) 
          {
             /* Scale the starting vector */
@@ -402,10 +413,10 @@ namespace pargemslr
                if(this->_preconditioner)
                {
 #ifdef PARGEMSLR_TIMING
-                  PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_PRECOND, (this->_preconditioner->Solve(z, v)));
+                  PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_PRECOND, (err = PargemslrMax(err, this->_preconditioner->Solve(z, v))));
                   PARGEMSLR_TIME_CALL( comm, PARGEMSLR_ITERTIME_AMV, (this->_matrix->MatVec( 'N', one, z, zero, w)));
 #else
-                  this->_preconditioner->Solve(z, v);
+                  err = PargemslrMax(err, this->_preconditioner->Solve(z, v));
                   this->_matrix->MatVec( 'N', one, z, zero, w);
 #endif
                }
@@ -439,7 +450,12 @@ namespace pargemslr
                gam = sqrt(PargemslrAbs(hii)*PargemslrAbs(hii) + PargemslrAbs(hii1)*PargemslrAbs(hii1));
                if (PargemslrAbs(gam) < EPSILON) 
                {
-                  goto label;
+                  /* breakdown (tol below what the precision can reach): drop this step, keep the
+                   * earlier updates of this cycle and stop */
+                  i--;
+                  this->_iter--;
+                  breakdown = true;
+                  break;
                }
                c[i-1] = hii / gam;
                s[i-1] = hii1 / gam;
@@ -469,14 +485,17 @@ namespace pargemslr
             }
             
             /* Solve the upper triangular system */
-            rs[i-1] /= H(i-1,i-1);
-            for ( k = i-2; k >= 0; k--) 
+            if(i > 0)
             {
-               for ( j = k+1; j < i; j++) 
+               rs[i-1] /= H(i-1,i-1);
+               for ( k = i-2; k >= 0; k--) 
                {
-                  rs[k] -= H(k,j)*rs[j];
+                  for ( j = k+1; j < i; j++) 
+                  {
+                     rs[k] -= H(k,j)*rs[j];
+                  }
+                  rs[k] /= H(k,k);
                }
-               rs[k] /= H(k,k);
             }
 
             /* Get current approximate solution */
@@ -489,16 +508,22 @@ namespace pargemslr
                x.Axpy( rs[j], z);
             }
             
-            /* Test convergence */
-            if (normr <= tolr) 
+            if(breakdown)
             {
-               this->_rel_res = normr;
+               /* report the true residual of the solution we return */
+               if(n_local > 0)
+               {
+                  v.UpdatePtr( &V(0, 0), V.GetDataLocation() );
+               }
+               PARGEMSLR_MEMCPY(v.GetData(), rhs.GetData(), n_local, v.GetDataLocation(), rhs.GetDataLocation(), T);
+               this->_matrix->MatVec( 'N', mone, x, one, v);
+               v.Norm2(normr);
                break;
             }
-
+            
             PARGEMSLR_CHKERR(i==0 && this->_iter != this->_maxits);
 
-            /* Restart */
+            /* Restart from the true residual and test convergence on it, the estimate can drift */
             
             if(n_local)
             {
@@ -512,6 +537,11 @@ namespace pargemslr
 #endif            
 
             v.Axpy(mone, w);
+            v.Norm2(normr);
+            if (normr <= tolr)
+            {
+               break;
+            }
             
             /*
             for ( j = i; j > 0; j--) 
@@ -537,7 +567,6 @@ namespace pargemslr
             
          } // End of outer loop
 
-   label:
          //this->_rel_res = normr / this->_rel_res_vector[0];
          this->_rel_res = normr / normb;
          
@@ -554,7 +583,11 @@ namespace pargemslr
          z.Clear();
          w.Clear();
          
-         return PARGEMSLR_SUCCESS;
+         if(np > 1)
+         {
+            PARGEMSLR_MPI_CALL( MPI_Allreduce( MPI_IN_PLACE, &err, 1, MPI_INT, MPI_MAX, comm) );
+         }
+         return err;
       }
       
       /**

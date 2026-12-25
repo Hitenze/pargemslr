@@ -198,8 +198,12 @@ namespace pargemslr
       
       parlog.GetMpiInfo(np, myid, comm);
       
+      /* duplicate first, parlog can be this vector */
+      MPI_Comm newcomm;
+      PARGEMSLR_MPI_CALL( (MPI_Comm_dup(comm, &newcomm)) );
+      parallel_log::Clear();
       PARGEMSLR_MALLOC(this->_comm, 1, kMemoryHost, MPI_Comm);
-      PARGEMSLR_MPI_CALL( (MPI_Comm_dup(comm, this->_comm)) );
+      *(this->_comm) = newcomm;
       this->_size = np;
       this->_rank = myid;
       
@@ -394,7 +398,7 @@ namespace pargemslr
       this->GetMpiInfo(np, myid, comm);
       
       char tempfilename[1024];
-      snprintf( tempfilename, 1024, "./%s%05d", datafilename, myid );
+      snprintf( tempfilename, 1024, "%s%05d", datafilename, myid );
       
       /* define the data type */
       typedef typename std::conditional<PargemslrIsDoublePrecision<T>::value, double, float>::type RealDataType;
@@ -420,7 +424,7 @@ namespace pargemslr
          
          for(i = 0 ; i < n_local ; i ++)
          {
-            fprintf(fdata, "%16.12f %16.12f\n", cval[i].Real(), cval[i].Imag());
+            fprintf(fdata, "%.17e %.17e\n", cval[i].Real(), cval[i].Imag());
          }
       }
       else
@@ -429,7 +433,7 @@ namespace pargemslr
          
          for(i = 0 ; i < n_local ; i ++)
          {
-            fprintf(fdata, "%16.12f \n", rval[i]);
+            fprintf(fdata, "%.17e\n", rval[i]);
          }
       }
       
@@ -530,7 +534,8 @@ namespace pargemslr
    {
       T t;
       VectorDot( *this, *this, t);
-      norm = sqrt(PargemslrAbs(t));
+      /* t is real, the magnitude of a complex number would square it again */
+      norm = sqrt(PargemslrAbs(PargemslrReal(t)));
       return PARGEMSLR_SUCCESS;
    }
    template int ParallelVectorClass<float>::Norm2( float &norm) const;
@@ -543,7 +548,8 @@ namespace pargemslr
    {
       T t;
       VectorDot( *this, *this, t);
-      norm = sqrt(PargemslrAbs(t));
+      /* t is real, the magnitude of a complex number would square it again */
+      norm = sqrt(PargemslrAbs(PargemslrReal(t)));
       return PARGEMSLR_SUCCESS;
    }
    template int ParallelVectorClass<float>::Norm2( double &norm) const;
@@ -618,7 +624,7 @@ namespace pargemslr
    template int ParallelVectorClass<complexd>::MoveData( const int &location);
 
 #ifdef PARGEMSLR_CUDA 
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
    
    template <typename T>
    cusparseDnVecDescr_t ParallelVectorClass<T>::GetCusparseVec() const
@@ -662,9 +668,8 @@ namespace pargemslr
       /* only one MPI rank, do as sequential */
       if(np == 1)
       {
-         err = global_vec.ReadFromMMFile( vecfile, idxin); PARGEMSLR_CHKERR(err);
-         
-         PARGEMSLR_CHKERR( this->_n_global != (long int)(global_vec.GetLengthLocal()));
+         err = global_vec.ReadFromMMFile( vecfile, idxin); PARGEMSLR_RETURN_ON_ERROR(err);
+         PARGEMSLR_RETURN_IF(this->_n_global != (long int)(global_vec.GetLengthLocal()), PARGEMSLR_ERROR_INVALED_PARAM);
          
          this->_data_vec = std::move(global_vec);
          
@@ -674,8 +679,18 @@ namespace pargemslr
       if(myid == 0)
       {
          /* read the global vector */
-         err = global_vec.ReadFromMMFile( vecfile, idxin); PARGEMSLR_CHKERR(err);
-         PARGEMSLR_CHKERR( this->_n_global != (long int)(global_vec.GetLengthLocal()));
+         err = global_vec.ReadFromMMFile( vecfile, idxin);
+         if(err == PARGEMSLR_SUCCESS && this->_n_global != (long int)(global_vec.GetLengthLocal()))
+         {
+            err = PARGEMSLR_ERROR_INVALED_PARAM;
+         }
+      }
+      int global_err = PARGEMSLR_SUCCESS;
+      PARGEMSLR_RETURN_ON_MPI_ERROR(MPI_Allreduce(&err, &global_err, 1, MPI_INT, MPI_MAX, comm));
+      PARGEMSLR_RETURN_ON_ERROR(global_err);
+
+      if(myid == 0)
+      {
          nstarts.Setup(np+1);
       }
       

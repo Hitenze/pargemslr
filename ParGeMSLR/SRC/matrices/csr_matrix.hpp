@@ -85,7 +85,7 @@ namespace pargemslr
       bool                       _iscsr;
       
 #ifdef PARGEMSLR_CUDA 
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
       /**
        * @brief   For cusparse general spmv.
        * @details For cusparse general spmv.
@@ -427,7 +427,7 @@ namespace pargemslr
       const SequentialVectorClass<T>&     GetDataVector() const;
       
 #ifdef PARGEMSLR_CUDA 
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
       /**
        * @brief   For cusparse general spmv.
        * @details For cusparse general spmv.
@@ -486,6 +486,14 @@ namespace pargemslr
        * @return     Return error message.
        */
       int            SortRow();
+      
+      /**
+       * @brief   Add up entries with the same row and column. The order of the other entries is kept.
+       * @details Add up entries with the same row and column. The order of the other entries is kept.
+       * @note    Host CSR matrix only.
+       * @return     Return error message.
+       */
+      int            SumDuplicates();
       
       /**
        * @brief   Create an indentity matrix.

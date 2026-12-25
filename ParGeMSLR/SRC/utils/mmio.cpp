@@ -30,6 +30,7 @@ int mm_read_unsymmetric_sparse(const char *fname, int *M_, int *N_, int *nz_,
  
     if (mm_read_banner(f, &matcode) != 0)
     {
+        fclose(f);
         printf("mm_read_unsymetric: Could not process Matrix Market banner ");
         printf(" in file [%s]\n", fname);
         return -1;
@@ -40,6 +41,7 @@ int mm_read_unsymmetric_sparse(const char *fname, int *M_, int *N_, int *nz_,
     if ( !(mm_is_real(matcode) && mm_is_matrix(matcode) &&
             mm_is_sparse(matcode)))
     {
+        fclose(f);
         fprintf(stderr, "Sorry, this application does not support ");
         fprintf(stderr, "Market Market type: [%s]\n",
                 mm_typecode_to_str(matcode));
@@ -50,6 +52,7 @@ int mm_read_unsymmetric_sparse(const char *fname, int *M_, int *N_, int *nz_,
  
     if (mm_read_mtx_crd_size(f, &M, &N, &nz) !=0)
     {
+        fclose(f);
         fprintf(stderr, "read_unsymmetric_sparse(): could not parse matrix size.\n");
         return -1;
     }
@@ -77,6 +80,7 @@ int mm_read_unsymmetric_sparse(const char *fname, int *M_, int *N_, int *nz_,
         num_reads = fscanf(f, "%d %d %lg\n", &I[i], &J[i], &val[i]);
         if(num_reads != 3)
         {
+           fclose(f);
            fprintf(stderr, "Error in matfile.\n");
            return -1;
         }
@@ -98,6 +102,37 @@ int mm_is_valid(MM_typecode matcode)
     return 1;
 }
 
+/* read a whole line, keep the first size-1 characters */
+static char *mm_read_line(char *line, int size, FILE *f)
+{
+    int c, n = 0;
+    while ((c = getc(f)) != EOF)
+    {
+        if (n < size - 1)
+            line[n++] = (char)c;
+        if (c == '\n')
+            break;
+    }
+    line[n] = '\0';
+    return n > 0 ? line : NULL;
+}
+
+/* move to the next character that is not blank, skip the comment lines */
+static void mm_skip_comments(FILE *f)
+{
+    int c;
+    while ((c = getc(f)) != EOF)
+    {
+        if (c == '%')
+            while ((c = getc(f)) != EOF && c != '\n');
+        else if (!isspace(c))
+        {
+            ungetc(c, f);
+            return;
+        }
+    }
+}
+
 int mm_read_banner(FILE *f, MM_typecode *matcode)
 {
     char line[MM_MAX_LINE_LENGTH];
@@ -111,10 +146,10 @@ int mm_read_banner(FILE *f, MM_typecode *matcode)
 
     mm_clear_typecode(matcode);  
 
-    if (fgets(line, MM_MAX_LINE_LENGTH, f) == NULL) 
+    if (mm_read_line(line, MM_MAX_LINE_LENGTH, f) == NULL) 
         return MM_PREMATURE_EOF;
 
-    if (sscanf(line, "%s %s %s %s %s", banner, mtx, crd, data_type, 
+    if (sscanf(line, "%63s %63s %63s %63s %63s", banner, mtx, crd, data_type, 
         storage_scheme) != 5)
         return MM_PREMATURE_EOF;
 
@@ -202,7 +237,7 @@ int mm_read_mtx_crd_size(FILE *f, int *M, int *N, int *nz )
     /* now continue scanning until you reach the end-of-comments */
     do 
     {
-        if (fgets(line,MM_MAX_LINE_LENGTH,f) == NULL) 
+        if (mm_read_line(line,MM_MAX_LINE_LENGTH,f) == NULL) 
             return MM_PREMATURE_EOF;
     }while (line[0] == '%');
 
@@ -213,8 +248,9 @@ int mm_read_mtx_crd_size(FILE *f, int *M, int *N, int *nz )
     else
     do
     { 
+        mm_skip_comments(f);
         num_items_read = fscanf(f, "%d %d %d", M, N, nz); 
-        if (num_items_read == EOF) return MM_PREMATURE_EOF;
+        if (num_items_read == EOF || num_items_read == 0) return MM_PREMATURE_EOF;
     }
     while (num_items_read != 3);
 
@@ -232,7 +268,7 @@ int mm_read_mtx_array_size(FILE *f, int *M, int *N)
     /* now continue scanning until you reach the end-of-comments */
     do 
     {
-        if (fgets(line,MM_MAX_LINE_LENGTH,f) == NULL) 
+        if (mm_read_line(line,MM_MAX_LINE_LENGTH,f) == NULL) 
             return MM_PREMATURE_EOF;
     }while (line[0] == '%');
 
@@ -243,8 +279,9 @@ int mm_read_mtx_array_size(FILE *f, int *M, int *N)
     else /* we have a blank line */
     do
     { 
+        mm_skip_comments(f);
         num_items_read = fscanf(f, "%d %d", M, N); 
-        if (num_items_read == EOF) return MM_PREMATURE_EOF;
+        if (num_items_read == EOF || num_items_read == 0) return MM_PREMATURE_EOF;
     }
     while (num_items_read != 2);
 
@@ -348,14 +385,23 @@ int mm_read_mtx_crd(char *fname, int *M, int *N, int *nz, int **I, int **J,
 
 
     if ((ret_code = mm_read_banner(f, matcode)) != 0)
+    {
+        if (f != stdin) fclose(f);
         return ret_code;
+    }
 
     if (!(mm_is_valid(*matcode) && mm_is_sparse(*matcode) && 
             mm_is_matrix(*matcode)))
+    {
+        if (f != stdin) fclose(f);
         return MM_UNSUPPORTED_TYPE;
+    }
 
     if ((ret_code = mm_read_mtx_crd_size(f, M, N, nz)) != 0)
+    {
+        if (f != stdin) fclose(f);
         return ret_code;
+    }
 
 
     *I = (int *)  malloc(*nz * sizeof(int));
@@ -367,25 +413,22 @@ int mm_read_mtx_crd(char *fname, int *M, int *N, int *nz, int **I, int **J,
         *val = (double *) malloc(*nz * 2 * sizeof(double));
         ret_code = mm_read_mtx_crd_data(f, *M, *N, *nz, *I, *J, *val, 
                 *matcode);
-        if (ret_code != 0) return ret_code;
     }
     else if (mm_is_real(*matcode))
     {
         *val = (double *) malloc(*nz * sizeof(double));
         ret_code = mm_read_mtx_crd_data(f, *M, *N, *nz, *I, *J, *val, 
                 *matcode);
-        if (ret_code != 0) return ret_code;
     }
 
     else if (mm_is_pattern(*matcode))
     {
         ret_code = mm_read_mtx_crd_data(f, *M, *N, *nz, *I, *J, *val, 
                 *matcode);
-        if (ret_code != 0) return ret_code;
     }
 
     if (f != stdin) fclose(f);
-    return 0;
+    return ret_code;
 }
 
 int mm_write_banner(FILE *f, MM_typecode matcode)

@@ -329,7 +329,7 @@ namespace pargemslr
       
       cutrans = trans == 'N' ? CUSPARSE_OPERATION_NON_TRANSPOSE : CUSPARSE_OPERATION_TRANSPOSE;
 
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
 
       size_t      bufferSize;
       
@@ -348,16 +348,9 @@ namespace pargemslr
       /* allocate memory if we don't have enough */
       if( bufferSize > parallel_log::_cusparse_buffer_length )
       {
-         if(parallel_log::_cusparse_buffer_length == 0)
-         {
-            PARGEMSLR_REALLOC_VOID( parallel_log::_cusparse_buffer, parallel_log::_cusparse_buffer_length, bufferSize, kMemoryDevice)
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
-         else
-         {
-            PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
+         PARGEMSLR_FREE( parallel_log::_cusparse_buffer, kMemoryDevice);
+         PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
+         parallel_log::_cusparse_buffer_length = bufferSize;
       }
       
       PARGEMSLR_CUSPARSE_CALL( ( cusparseSpMV( parallel_log::_cusparse_handle,
@@ -412,7 +405,7 @@ namespace pargemslr
       
       cutrans = trans == 'N' ? CUSPARSE_OPERATION_NON_TRANSPOSE : CUSPARSE_OPERATION_TRANSPOSE;
 
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
 
       size_t      bufferSize;
       
@@ -431,16 +424,9 @@ namespace pargemslr
       /* allocate memory if we don't have enough */
       if( bufferSize > parallel_log::_cusparse_buffer_length )
       {
-         if(parallel_log::_cusparse_buffer_length == 0)
-         {
-            PARGEMSLR_REALLOC_VOID( parallel_log::_cusparse_buffer, parallel_log::_cusparse_buffer_length, bufferSize, kMemoryDevice)
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
-         else
-         {
-            PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
+         PARGEMSLR_FREE( parallel_log::_cusparse_buffer, kMemoryDevice);
+         PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
+         parallel_log::_cusparse_buffer_length = bufferSize;
       }
           
       PARGEMSLR_CUSPARSE_CALL( ( cusparseSpMV( parallel_log::_cusparse_handle,
@@ -512,7 +498,7 @@ namespace pargemslr
          }
       }
  
-#if (PARGEMSLR_CUDA_VERSION == 11) 
+#if PARGEMSLR_CUSPARSE_GENERIC_API
       
       size_t      bufferSize;
       
@@ -531,16 +517,9 @@ namespace pargemslr
       /* allocate memory if we don't have enough */
       if( bufferSize > parallel_log::_cusparse_buffer_length )
       {
-         if(parallel_log::_cusparse_buffer_length == 0)
-         {
-            PARGEMSLR_REALLOC_VOID( parallel_log::_cusparse_buffer, parallel_log::_cusparse_buffer_length, bufferSize, kMemoryDevice)
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
-         else
-         {
-            PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
+         PARGEMSLR_FREE( parallel_log::_cusparse_buffer, kMemoryDevice);
+         PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
+         parallel_log::_cusparse_buffer_length = bufferSize;
       }
           
       PARGEMSLR_CUSPARSE_CALL( ( cusparseSpMV( parallel_log::_cusparse_handle,
@@ -612,7 +591,7 @@ namespace pargemslr
          }
       }
 
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
       
       size_t      bufferSize;
       
@@ -631,16 +610,9 @@ namespace pargemslr
       /* allocate memory if we don't have enough */
       if( bufferSize > parallel_log::_cusparse_buffer_length )
       {
-         if(parallel_log::_cusparse_buffer_length == 0)
-         {
-            PARGEMSLR_REALLOC_VOID( parallel_log::_cusparse_buffer, parallel_log::_cusparse_buffer_length, bufferSize, kMemoryDevice)
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
-         else
-         {
-            PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
-            parallel_log::_cusparse_buffer_length = bufferSize;
-         }
+         PARGEMSLR_FREE( parallel_log::_cusparse_buffer, kMemoryDevice);
+         PARGEMSLR_MALLOC_VOID( parallel_log::_cusparse_buffer, bufferSize, kMemoryDevice);
+         parallel_log::_cusparse_buffer_length = bufferSize;
       }
           
       PARGEMSLR_CUSPARSE_CALL( ( cusparseSpMV( parallel_log::_cusparse_handle,
@@ -682,7 +654,7 @@ namespace pargemslr
    
    int CsrMatrixCreateCusparseSpMat( CsrMatrixClass<float> &A)
    {
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
       PARGEMSLR_CHKERR( A.GetDataLocation() == kMemoryHost);
       PARGEMSLR_CHKERR( A.GetDataLocation() == kMemoryPinned);
       
@@ -713,7 +685,7 @@ namespace pargemslr
    
    int CsrMatrixCreateCusparseSpMat( CsrMatrixClass<double> &A)
    {
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
       PARGEMSLR_CHKERR( A.GetDataLocation() == kMemoryHost);
       PARGEMSLR_CHKERR( A.GetDataLocation() == kMemoryPinned);
       
@@ -744,7 +716,7 @@ namespace pargemslr
    
    int CsrMatrixCreateCusparseSpMat( CsrMatrixClass<complexs> &A)
    {
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
       PARGEMSLR_CHKERR( A.GetDataLocation() == kMemoryHost);
       PARGEMSLR_CHKERR( A.GetDataLocation() == kMemoryPinned);
       
@@ -775,7 +747,7 @@ namespace pargemslr
    
    int CsrMatrixCreateCusparseSpMat( CsrMatrixClass<complexd> &A)
    {
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
       PARGEMSLR_CHKERR( A.GetDataLocation() == kMemoryHost);
       PARGEMSLR_CHKERR( A.GetDataLocation() == kMemoryPinned);
       
@@ -869,7 +841,7 @@ namespace pargemslr
       if(hold_data)
       {
          /* when holding data, apply permutation to data */
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
          
          /* cusparse vectors */
          cusparseSpVecDescr_t colperm_spVec;
@@ -893,7 +865,7 @@ namespace pargemslr
          
          /* free cusparse vectors */
          PARGEMSLR_CUSPARSE_CALL( (cusparseDestroySpVec(colperm_spVec)) );
-         PARGEMSLR_CUSPARSE_CALL( (cusparseDestroyDnVe(temp_dnVec)) );
+         PARGEMSLR_CUSPARSE_CALL( (cusparseDestroyDnVec(temp_dnVec)) );
          
 #else
          
@@ -978,7 +950,7 @@ namespace pargemslr
       if(hold_data)
       {
          /* when holding data, apply permutation to data */
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
          
          /* cusparse vectors */
          cusparseSpVecDescr_t colperm_spVec;
@@ -1002,7 +974,7 @@ namespace pargemslr
          
          /* free cusparse vectors */
          PARGEMSLR_CUSPARSE_CALL( (cusparseDestroySpVec(colperm_spVec)) );
-         PARGEMSLR_CUSPARSE_CALL( (cusparseDestroyDnVe(temp_dnVec)) );
+         PARGEMSLR_CUSPARSE_CALL( (cusparseDestroyDnVec(temp_dnVec)) );
          
 #else
          
@@ -1087,7 +1059,7 @@ namespace pargemslr
       if(hold_data)
       {
          /* when holding data, apply permutation to data */
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
          
          /* cusparse vectors */
          cusparseSpVecDescr_t colperm_spVec;
@@ -1111,7 +1083,7 @@ namespace pargemslr
          
          /* free cusparse vectors */
          PARGEMSLR_CUSPARSE_CALL( (cusparseDestroySpVec(colperm_spVec)) );
-         PARGEMSLR_CUSPARSE_CALL( (cusparseDestroyDnVe(temp_dnVec)) );
+         PARGEMSLR_CUSPARSE_CALL( (cusparseDestroyDnVec(temp_dnVec)) );
          
 #else
          
@@ -1196,7 +1168,7 @@ namespace pargemslr
       if(hold_data)
       {
          /* when holding data, apply permutation to data */
-#if (PARGEMSLR_CUDA_VERSION == 11)
+#if PARGEMSLR_CUSPARSE_GENERIC_API
          
          /* cusparse vectors */
          cusparseSpVecDescr_t colperm_spVec;
@@ -1220,7 +1192,7 @@ namespace pargemslr
          
          /* free cusparse vectors */
          PARGEMSLR_CUSPARSE_CALL( (cusparseDestroySpVec(colperm_spVec)) );
-         PARGEMSLR_CUSPARSE_CALL( (cusparseDestroyDnVe(temp_dnVec)) );
+         PARGEMSLR_CUSPARSE_CALL( (cusparseDestroyDnVec(temp_dnVec)) );
          
 #else
          

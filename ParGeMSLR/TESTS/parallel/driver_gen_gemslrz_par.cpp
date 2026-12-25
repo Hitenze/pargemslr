@@ -24,6 +24,7 @@ int main (int argc, char *argv[])
    char **matfile, **vecfile, inmatfile[1024], outfile[1024], infile[1024], solfile[1024];
    bool writesol = false;
    int matfilebase;
+   int err, ret = PARGEMSLR_SUCCESS;
    
    /*---------declare matrix */
    ParallelCsrMatrixClass<complexd> *parcsr_mat = new ParallelCsrMatrixClass<complexd>();
@@ -76,13 +77,14 @@ int main (int argc, char *argv[])
     * - - - - - - - - - - - - - - - */
    
    /* read from file "input" when necessary */
+   int input_err = PARGEMSLR_SUCCESS;
    if(PargemslrReadInputArg("fromfile", infile, argc, argv))
    {
       if(myid == 0)
       {
          PARGEMSLR_PRINT("Reading setup from file %s\n",infile);
       }
-      read_inputs_from_file( infile, params);
+      input_err = read_inputs_from_file( infile, params);
    }
    else
    {
@@ -90,7 +92,16 @@ int main (int argc, char *argv[])
       {
          PARGEMSLR_PRINT("Reading setup from file \"inputs\"\n");
       }
-      read_inputs_from_file( "inputs", params);
+      input_err = read_inputs_from_file( "inputs", params);
+   }
+   if(ranks_differ(input_err))
+   {
+      if(myid == 0)
+      {
+         PARGEMSLR_PRINT("Setup file error, not the same on all MPI ranks\n");
+      }
+      PargemslrFinalize();
+      return -1;
    }
    
    if(PargemslrReadInputArg("outfile", outfile, argc, argv))
@@ -147,7 +158,7 @@ int main (int argc, char *argv[])
    
    if(PargemslrReadInputArg("matfile", inmatfile, argc, argv))
    {
-      if(read_matfile( inmatfile, nmats, &matfile, &vecfile) != 0)
+      if(any_rank_failed(read_matfile( inmatfile, nmats, &matfile, &vecfile)))
       {
          if(myid == 0)
          {
@@ -159,7 +170,7 @@ int main (int argc, char *argv[])
    }
    else
    {
-      if(read_matfile( "matfile_complex", nmats, &matfile, &vecfile) != 0)
+      if(any_rank_failed(read_matfile( "matfile_complex", nmats, &matfile, &vecfile)))
       {
          if(myid == 0)
          {
@@ -221,7 +232,24 @@ int main (int argc, char *argv[])
        * 4.1. Create test matrix
        *---------------------------------*/
       
-      PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_GEN_MAT_TIME, (parcsr_mat->ReadFromSingleMMFile( matfile[i], matfilebase, parlog)));
+      PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_GEN_MAT_TIME, (err = parcsr_mat->ReadFromSingleMMFile( matfile[i], matfilebase, parlog)));
+      if(err == PARGEMSLR_SUCCESS && (parcsr_mat->GetNumRowsGlobal() < 1 || parcsr_mat->GetNumRowsGlobal() != parcsr_mat->GetNumColsGlobal()))
+      {
+         if(myid == 0)
+         {
+            PARGEMSLR_PRINT("Error: cannot solve with a %ld x %ld matrix\n",parcsr_mat->GetNumRowsGlobal(),parcsr_mat->GetNumColsGlobal());
+         }
+         err = PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+      if(err != PARGEMSLR_SUCCESS)
+      {
+         if(myid == 0)
+         {
+            PARGEMSLR_PRINT("Error reading matrix file %s\n",matfile[i]);
+         }
+         PargemslrFinalize();
+         return -1;
+      }
       if(myid == 0)
       {
          PARGEMSLR_PRINT("\tSolving general matrix %s\n",matfile[i]);
@@ -383,13 +411,31 @@ int main (int argc, char *argv[])
        * 6. Setup phase
        * - - - - - - - - - - - - - - - */
       
-      PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SETUP_TIME, (solverp->Setup(*x, *b)));
+      int solve_err;
+      PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SETUP_TIME, (solve_err = solverp->Setup(*x, *b)));
       
       /* - - - - - - - - - - - - - - - -
        * 6. Solve phase
        * - - - - - - - - - - - - - - - */
       
-      PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SOLVE_TIME, (solverp->Solve(*x, *b)));
+      if(solve_err == PARGEMSLR_SUCCESS)
+      {
+         PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SOLVE_TIME, (solve_err = solverp->Solve(*x, *b)));
+      }
+      if(solve_err != PARGEMSLR_SUCCESS)
+      {
+         if(myid == 0)
+         {
+            PARGEMSLR_PRINT("Solver failed with error code %d\n", solve_err);
+         }
+         ret = solve_err;
+         x->Clear();
+         b->Clear();
+         parcsr_mat->Clear();
+         solverp->Clear();
+         precondp->Clear();
+         break;
+      }
       
       /* - - - - - - - - - - - - - - - -
        * 7. Get Fill Level
@@ -429,8 +475,16 @@ int main (int argc, char *argv[])
       if(writesol)
       {
          char tempsolname[2048];
-         snprintf( tempsolname, 2048, "./%s%05d%s", solfile, i, ".sol" );
-         x->WriteToDisk(tempsolname);
+         int write_err = x->MoveData(kMemoryHost);
+         if(write_err == PARGEMSLR_SUCCESS)
+         {
+            snprintf( tempsolname, 2048, "%s%05d%s", solfile, i, ".sol" );
+            write_err = x->WriteToDisk(tempsolname);
+         }
+         if(write_err != PARGEMSLR_SUCCESS)
+         {
+            ret = write_err;
+         }
       }
       
       x->Clear();
@@ -440,7 +494,7 @@ int main (int argc, char *argv[])
       precondp->Clear();
    }
    
-   if(myid == 0)
+   if(myid == 0 && ret == PARGEMSLR_SUCCESS)
    {
       printf("All tests done\n");
    }
@@ -475,5 +529,5 @@ int main (int argc, char *argv[])
    
    PargemslrFinalize();
    
-   return 0;
+   return ret;
 }

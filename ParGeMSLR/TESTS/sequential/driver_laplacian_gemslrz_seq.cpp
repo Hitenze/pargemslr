@@ -25,6 +25,7 @@ int main (int argc, char *argv[])
    char outfile[1024], infile[1024], solfile[1024];
    bool writesol = false;
    int      location;
+   int ret = PARGEMSLR_SUCCESS;
    
    /* print help when necessary */
    if(PargemslrReadInputArg("help", argc, argv))
@@ -60,15 +61,22 @@ int main (int argc, char *argv[])
     *----------------------------------------*/
    
    /* should we read from input file? */
+   int input_err;
    if(!PargemslrReadInputArg("fromfile", infile, argc, argv))
    {
       printf("Reading setup from file \"inputs\"\n");
-      PARGEMSLR_FIRM_CHKERR(read_inputs_from_file("inputs", params));
+      input_err = read_inputs_from_file("inputs", params);
    }
    else
    {
       printf("Reading setup from file %s\n",infile);
-      PARGEMSLR_FIRM_CHKERR(read_inputs_from_file(infile, params));
+      input_err = read_inputs_from_file(infile, params);
+   }
+   if(input_err != PARGEMSLR_SUCCESS)
+   {
+      /* with NDEBUG go on, the options that were not read keep the defaults */
+      printf("Err value: %d\n", input_err);
+      assert(input_err == PARGEMSLR_SUCCESS);
    }
    
    if(PargemslrReadInputArg("outfile", outfile, argc, argv))
@@ -295,13 +303,28 @@ int main (int argc, char *argv[])
        * 9. Setup phase
        *-----------------------------------------------*/
       
-      PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SETUP_TIME, (solver.Setup(x, b)));
+      int solve_err;
+      PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SETUP_TIME, (solve_err = solver.Setup(x, b)));
       
       /*------------------------------------------------
        * 10. Solve phase
        *-----------------------------------------------*/
       
-      PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SOLVE_TIME, (solver.Solve(x, b)));
+      if(solve_err == PARGEMSLR_SUCCESS)
+      {
+         PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SOLVE_TIME, (solve_err = solver.Solve(x, b)));
+      }
+      if(solve_err != PARGEMSLR_SUCCESS)
+      {
+         PARGEMSLR_PRINT("Solver failed with error code %d\n", solve_err);
+         ret = solve_err;
+         x.Clear();
+         b.Clear();
+         csr_mat.Clear();
+         solver.Clear();
+         precond.Clear();
+         break;
+      }
       
       /*------------------------------------------------
        * 11. Compute fill-level
@@ -343,8 +366,16 @@ int main (int argc, char *argv[])
       if(writesol)
       {
          char tempsolname[2048];
-         snprintf( tempsolname, 2048, "./%s%05d%s", solfile, i, ".sol" );
-         x.WriteToDisk(tempsolname);
+         int write_err = x.MoveData(kMemoryHost);
+         if(write_err == PARGEMSLR_SUCCESS)
+         {
+            snprintf( tempsolname, 2048, "%s%05d%s", solfile, i, ".sol" );
+            write_err = x.WriteToDisk(tempsolname);
+         }
+         if(write_err != PARGEMSLR_SUCCESS)
+         {
+            ret = write_err;
+         }
       }
       
       x.Clear();
@@ -354,7 +385,10 @@ int main (int argc, char *argv[])
       precond.Clear();
    }
    
-   printf("All tests done\n");
+   if(ret == PARGEMSLR_SUCCESS)
+   {
+      printf("All tests done\n");
+   }
    
    free(nx);
    free(ny);
@@ -370,5 +404,5 @@ int main (int argc, char *argv[])
    
    PargemslrFinalize();
    
-   return 0;
+   return ret;
 }

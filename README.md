@@ -1,121 +1,129 @@
-**ParGeMSLR: A MPI based parallel hierarchical low-rank preconditioner (Version 1.0.0)**
+# ParGeMSLR
 
-**ParGeMSLR** (Parallel Generalized Multilevel Schur Low-Rank) is a MPI-based C++ library. \n 
-This is a distributed-memory Multilevel Low-Rank Preconditioning and Solution package for the solution of large and sparse (non)symmetric linear systems of equations. \n
-The Parallel GeMSLR preconditioner is purely algebraic and is based on a multilevel reordering of the original set of equations/variables. 
-The reordering is implemented by hierarchically ordering the interface degrees of freedom at each level and several reordering schemes are available. 
-At each given level, GeMSLR decouples (via ParMETIS) the solution of the current linear system into one associated with the interior variables and another associated with the interface ones.
-The first subproblem is block-diagonal and solved in parallel by applying some form of ILU preconditioning. 
-The recursive nature of the preconditioner appears on the second subproblem where the Schur complement linear system is reconditioned by the interface coupling matrix. 
-The latter is applied by descending to the next level until the last level is reached. 
-In the latter case, the user can choose to use either Block Jacobi acceleration or redundantly solve the problem by (I)LU. 
-Low-rank correction terms can be added at each level to further enhance robustness, and these are applied using the Woodbury formula.
+[![C++11](https://img.shields.io/badge/C%2B%2B-11-00599C?logo=cplusplus&logoColor=white)](BUILDING.md#requirements)
+[![MPI](https://img.shields.io/badge/MPI-required-3A6EA5)](BUILDING.md#requirements)
+[![CUDA](https://img.shields.io/badge/CUDA-optional-76B900?logo=nvidia&logoColor=white)](BUILDING.md#cuda-build)
+[![LGPL-2.1](https://img.shields.io/badge/License-LGPL--2.1-218739)](LICENSE)
+[![Paper](https://img.shields.io/badge/DOI-10.1016%2Fj.parco.2022.102956-B85C00)](https://doi.org/10.1016/j.parco.2022.102956)
 
-![ParGeMSLR](2-levels.png)
+ParGeMSLR solves large sparse linear systems on distributed-memory computers with
+flexible GMRES and multilevel Schur complement low-rank (GeMSLR) preconditioners.
+It only needs the matrix, real or complex, symmetric or nonsymmetric, and it can also
+precondition the solvers of hypre, MFEM and PETSc.
 
-For questions/feedback send e-mail to Yousef Saad [saad@umn.edu] or Tianshi Xu [xuxx1180@umn.edu].
+[Usage](docs/usage.md) · [Options](docs/options.md) · [Methods](docs/methods.md) · [Interfaces](ParGeMSLR/INTERFACES/README.md) · [Building](BUILDING.md) · [Tests](ParGeMSLR/TESTS/README.md) · [Related papers](#related-papers)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/figures/gemslr-dark.svg">
+  <img alt="Two levels of GeMSLR: a forward sweep to the lower level, a solve with C and a low-rank correction, and a backward sweep" src="docs/figures/gemslr-light.svg">
+</picture>
 
-**DESCRIPTION OF CONTENTS**
+> [!NOTE]
+> Version 2.0 is under development. The stable release is
+> [version 1.0.0](https://github.com/Hitenze/pargemslr/releases/tag/v1.0.0).
 
- * INC
-   - pargemslr.hpp                     : Global header for ParGeMSLR.
+## Installation
 
- * SRC
-   - utils                             : Utility functions.
-      - complex.hpp                    : Complex value for ParGeMSLR.
-      - utils.hpp                      : Basic utility functions.
-      - parallel.hpp                   : Basic parallel functions.
-      - memory.hpp                     : Memory management.
-      - protos.hpp                     : Functions from external packages.
-      - mmio.hpp                       : Matrix Market helper functions.
-   - vectors                           : Vector functions.
-      - vector.hpp                     : Virtual vector classes.
-      - int_vector.hpp                 : Integer vector.
-      - sequential_vector.hpp          : Sequential real/complex vector.
-      - parallel_vector.hpp            : Parallel real/complex vector.
-      - vectorops.hpp                  : Vector operations.
-   - matrices                          : Matrix functions.
-      - matrix.hpp                     : Virtual matrix classes.
-      - coo_matrix.hpp                 : COO matrix class.
-      - csr_matrix.hpp                 : CSR matrix class.
-      - dense_matrix.hpp               : Dense matrix class.
-      - parallel_csr_matrix.hpp        : Parallel CSR matrix class.
-      - matrixops.hpp                  : Matrix operations.
-   - solvers                           : Solvers.
-      - solver.hpp                     : Virtual solver classes.
-      - fgmres.hpp                     : FlexGMRES solver.
-   - preconditioners                   : Preconditioenrs.
-      - ilu.hpp                        : Incomplete LU factorization preconditioners.
-      - gemslr.hpp                     : Sequential GeMSLR preconditioner.
-      - block_jacobi.hpp               : Block Jacobi preconditioners.
-      - parallel_gemslr.hpp            : Parallel GeMSLR preconditioenr.
+You need a C++11 compiler, MPI, CMake 3.18+ and OpenBLAS. On Ubuntu:
 
- * TESTS
-   - driver_laplacian_gemslr_seq.cpp   : driver for parallel real GeMSLR laplacian tests.
-   - driver_laplacian_gemslr_par.cpp   : driver for parallel real GeMSLR laplacian tests.
-   - driver_laplacian_gemslrz_seq.cpp  : driver for parallel complex GeMSLR laplacian tests.
-   - driver_laplacian_gemslrz_par.cpp  : driver for parallel complex GeMSLR laplacian tests.
-   - driver_gen_gemslr_seq.cpp         : driver for parallel real GeMSLR general matrix tests.
-   - driver_gen_gemslr_par.cpp         : driver for parallel real GeMSLR general matrix tests.
-   - driver_gen_gemslrz_seq.cpp        : driver for parallel complex GeMSLR general matrix tests.
-   - driver_gen_gemslrz_par.cpp        : driver for parallel complex GeMSLR general matrix tests.
+```bash
+sudo apt install g++ cmake libopenmpi-dev openmpi-bin libopenblas-serial-dev
+```
 
+```bash
+git clone https://github.com/Hitenze/pargemslr.git
+cd pargemslr
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DPARGEMSLR_ENABLE_OPENBLAS=ON -DPARGEMSLR_ENABLE_BLAS=ON
+cmake --build build --parallel
+```
 
-**INSTALLATION**
+[Building](BUILDING.md) covers MKL, OpenMP, CUDA and macOS. If you have used version 1.0 with its
+makefiles, read [Upgrade from 1.0](docs/upgrade.md).
 
- * Package
-   1. Edit makefile.in. Set the path of BLAS, LAPACK, and ParMETIS (please use INT_64 and DOUBLE for ParMETIS by changing IDXTYPEWIDTH and REALTYPEWIDTH in parmetis/metis/include/metis.h from 32 to 64). Change compile options.
-   2. Make the library with make command.
-   
- * Tests
-   1. Make the library.
-   2. For sequential tests, go to folder TESTS/sequential.
-   3. For parallel tests, go to folder TESTS/parallel.
-   3. Make those tests with make command.
+## Example
 
-**SAMPLE RUNS**
+Solve three convection-diffusion problems on a 32 × 32 × 32 grid with two MPI ranks:
 
- * Sequential version (Our current sequential version requires mpirun)
- 
-   - mpirun -np 1 ./driver_gen_gemslr_seq.ex
-      - Solve general real matrix with GeMSLR.
-      - Read solver/preconditioner settings from file "inputs".
-      - Load matrix from file "matfile_real".
-   
-   - mpirun -np 1 ./driver_gen_gemslrz_seq.ex
-      - Solve general complex matrix with GeMSLR.
-      - Read solver/preconditioner settings from file "inputs".
-      - Load matrix from file "matfile_complex".
-      
-   - mpirun -np 1 ./driver_laplacian_gemslr_seq.ex -fromfile inputs_user
-      - Solve real Laplacian matrix with GeMSLR.
-      - Read solver/preconditioner settings from file "inputs_user".
-      - Load matrix from file "lapfile_real".
-   
-   - mpirun -np 1 ./driver_laplacian_gemslrz_seq.ex -fromfile inputs_user -outfile out.log
-      - Solve compplex Laplacian matrix with GeMSLR.
-      - Read solver/preconditioner settings from file "inputs_user", write output to "out.log"
-      - Load matrix from file "lapfile_complex".
-   
- * Parallel version
-   
-   - mpirun -np 2 ./driver_gen_gemslr_par.ex
-      - Solve general real matrix with GeMSLR.
-      - Read solver/preconditioner settings from file "inputs".
-      - Load matrix from file "matfile_real".
-   
-   - mpirun -np 2 ./driver_gen_gemslrz_par.ex
-      - Solve general complex matrix with GeMSLR.
-      - Read solver/preconditioner settings from file "inputs".
-      - Load matrix from file "matfile_complex".
-      
-   - mpirun -np 2 ./driver_laplacian_gemslr_par.ex -fromfile inputs_user
-      - Solve real Laplacian matrix with GeMSLR.
-      - Read solver/preconditioner settings from file "inputs_user".
-      - Load matrix from file "lapfile_real".
-   
-   - mpirun -np 2 ./driver_laplacian_gemslrz_par.ex -fromfile -outfile out.log
-      - Solve compplex Laplacian matrix with GeMSLR.
-      - Read solver/preconditioner settings from file "inputs", write output to "out.log"
-      - Load matrix from file "lapfile_complex".
+```bash
+cd ParGeMSLR/TESTS/parallel
+mpirun -np 2 ../../../build/ParGeMSLR/TESTS/parallel/driver_laplacian_gemslr_par.ex
+```
+
+The driver reads the problems from `lapfile_real` and the [options](docs/options.md)
+from `inputs`. For the first problem it prints, among other things:
+
+```text
+Solution info:
+	Number of iterations: 6
+	Final rel res: 7.62067034597571720e-07
+```
+
+[Usage](docs/usage.md) shows how to solve your own matrix and how to call the library
+from C++.
+
+## Citation
+
+If you use ParGeMSLR in your work, please cite
+
+```bibtex
+@article{pargemslr,
+  title   = {{parGeMSLR}: A parallel multilevel {Schur} complement low-rank
+             preconditioning and solution package for general sparse matrices},
+  author  = {Xu, Tianshi and Kalantzis, Vassilis and Li, Ruipeng and Xi, Yuanzhe
+             and Dillon, Geoffrey and Saad, Yousef},
+  journal = {Parallel Computing},
+  volume  = {113},
+  pages   = {102956},
+  year    = {2022},
+  doi     = {10.1016/j.parco.2022.102956}
+}
+```
+
+## Related papers
+
+**GeMSLR**
+
+- T. Xu, V. Kalantzis, R. Li, Y. Xi, G. Dillon and Y. Saad, [parGeMSLR: A parallel multilevel Schur complement low-rank preconditioning and solution package for general sparse matrices](https://doi.org/10.1016/j.parco.2022.102956), Parallel Computing, 113, 102956, 2022.
+- G. Dillon, V. Kalantzis, Y. Xi and Y. Saad, A hierarchical low rank Schur complement preconditioner for indefinite linear systems, SIAM J. Sci. Comput., 40(4):A2234-A2252, 2018.
+
+**Graph partitioning and orderings**
+
+ParGeMSLR has its own multilevel graph partitioner, AMD and nested dissection. They follow
+the papers below, and we gratefully acknowledge their authors.
+
+- G. Karypis and V. Kumar, A fast and high quality multilevel scheme for partitioning irregular graphs, SIAM J. Sci. Comput., 20(1):359-392, 1998.
+- G. Karypis and V. Kumar, Multilevel k-way partitioning scheme for irregular graphs, J. Parallel Distrib. Comput., 48(1):96-129, 1998.
+- G. Karypis and V. Kumar, Parallel multilevel k-way partitioning scheme for irregular graphs, Supercomputing 1996; SIAM Review, 41(2):278-300, 1999.
+- G. Karypis and V. Kumar, A coarse-grain parallel formulation of multilevel k-way graph partitioning algorithm, 8th SIAM Conference on Parallel Processing for Scientific Computing, 1997.
+- B. Hendrickson and R. Leland, A multilevel algorithm for partitioning graphs, Supercomputing 1995.
+- C. M. Fiduccia and R. M. Mattheyses, A linear-time heuristic for improving network partitions, 19th Design Automation Conference, 175-181, 1982.
+- L. A. Sanchis, Multiple-way network partitioning, IEEE Trans. Computers, 38(1):62-81, 1989.
+- J. E. Hopcroft and R. M. Karp, An n<sup>5/2</sup> algorithm for maximum matchings in bipartite graphs, SIAM J. Comput., 2(4):225-231, 1973.
+- A. Pothen and C.-J. Fan, Computing the block triangular form of a sparse matrix, ACM Trans. Math. Softw., 16(4):303-324, 1990.
+- C. Ashcraft and J. W. H. Liu, Applications of the Dulmage-Mendelsohn decomposition and network flow to graph bisection improvement, SIAM J. Matrix Anal. Appl., 19(2):325-354, 1998.
+- A. George, Nested dissection of a regular finite element mesh, SIAM J. Numer. Anal., 10(2):345-363, 1973.
+- B. Hendrickson and E. Rothberg, Improving the run time and quality of nested dissection ordering, SIAM J. Sci. Comput., 20(2):468-489, 1998.
+- C. Ashcraft and J. W. H. Liu, Robust ordering of sparse matrices using multisection, SIAM J. Matrix Anal. Appl., 19(3):816-832, 1998.
+- P. R. Amestoy, T. A. Davis and I. S. Duff, An approximate minimum degree ordering algorithm, SIAM J. Matrix Anal. Appl., 17(4):886-905, 1996.
+- P. R. Amestoy, T. A. Davis and I. S. Duff, Algorithm 837: AMD, an approximate minimum degree ordering algorithm, ACM Trans. Math. Softw., 30(3):381-388, 2004.
+- A. George and J. W. H. Liu, The evolution of the minimum degree ordering algorithm, SIAM Review, 31(1):1-19, 1989.
+- C. Ashcraft, Compressed graphs and the minimum degree algorithm, SIAM J. Sci. Comput., 16(6):1404-1411, 1995.
+
+[Methods](docs/methods.md) has the papers behind the ILU factorizations and the low-rank
+correction.
+
+## Contact
+
+Questions and feedback are welcome: Yousef Saad (saad@umn.edu) and Tianshi Xu
+(tianshi.xu@uky.edu).
+
+## License
+
+ParGeMSLR is distributed under the [LGPL-2.1](LICENSE). Some ILU routines come from hypre,
+see [HYPRE_LICENSE](HYPRE_LICENSE). A build with ParMETIS, which is optional, also links
+METIS and ParMETIS under their own licenses.
+
+AI tools may be used to assist with code modernization, review, testing, and documentation.
+Project contributors are responsible for reviewing, validating, and maintaining all accepted
+changes.
