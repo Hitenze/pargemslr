@@ -965,12 +965,12 @@ namespace pargemslr
          j = 0;
          for(i = 0 ; i < nsend ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_size_v.GetData()+i, 1, send_to_v[i], send_to_v[i], comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_size_v.GetData()+i, 1, send_to_v[i], 0, comm, &(request_v[j++]) ) );
          }
 
          for(i = 0 ; i < nrecv ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( recv_size_v.GetData()+i, 1, recv_from_v[i], myid, comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( recv_size_v.GetData()+i, 1, recv_from_v[i], 0, comm, &(request_v[j++]) ) );
          }
 
          PARGEMSLR_MPI_CALL( MPI_Waitall( nsendrecv, request_v.data(), MPI_STATUSES_IGNORE) );
@@ -982,13 +982,13 @@ namespace pargemslr
          j = 0;
          for(i = 0 ; i < nsend ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_count_v2[i].GetData(), send_size_v[i], send_to_v[i], send_to_v[i], comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_count_v2[i].GetData(), send_size_v[i], send_to_v[i], 0, comm, &(request_v[j++]) ) );
          }
 
          for(i = 0 ; i < nrecv ; i ++)
          {
             recv_count_v2[i].Setup(recv_size_v[i]);
-            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( recv_count_v2[i].GetData(), recv_size_v[i], recv_from_v[i], myid, comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( recv_count_v2[i].GetData(), recv_size_v[i], recv_from_v[i], 0, comm, &(request_v[j++]) ) );
          }
 
          PARGEMSLR_MPI_CALL( MPI_Waitall( nsendrecv, request_v.data(), MPI_STATUSES_IGNORE) );
@@ -1028,14 +1028,14 @@ namespace pargemslr
          j1 = 0;
          for(i = 0 ; i < nsend ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( adjncy.GetData()+j1, send_size2_v[i], send_to_v[i], send_to_v[i], comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( adjncy.GetData()+j1, send_size2_v[i], send_to_v[i], 0, comm, &(request_v[j++]) ) );
             j1 += send_size2_v[i];
          }
 
          j1 = 0;
          for(i = 0 ; i < nrecv ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( adjncy2.GetData()+j1, recv_size2_v[i], recv_from_v[i], myid, comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( adjncy2.GetData()+j1, recv_size2_v[i], recv_from_v[i], 0, comm, &(request_v[j++]) ) );
             j1 += recv_size2_v[i];
          }
 
@@ -1082,14 +1082,14 @@ namespace pargemslr
          j1 = 0;
          for(i = 0 ; i < nrecv ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( map2.GetData()+j1, recv_size_v[i], recv_from_v[i], myid, comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( map2.GetData()+j1, recv_size_v[i], recv_from_v[i], 0, comm, &(request_v[j++]) ) );
             j1 += recv_size_v[i];
          }
 
          j1 = 0;
          for(i = 0 ; i < nsend ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( map.GetData()+j1, send_size_v[i], send_to_v[i], send_to_v[i], comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( map.GetData()+j1, send_size_v[i], send_to_v[i], 0, comm, &(request_v[j++]) ) );
             j1 += send_size_v[i];
          }
 

@@ -3354,24 +3354,24 @@ perm_gemslr_global:
          perm_vec_sorted2.Setup(n_locals[downid]);
          order2.Setup(n_locals[downid]);
          
-         MPI_Sendrecv( perm_vec_sorted.GetData(), n_locals[myid], MPI_LONG, upid, myid*upid,
-                        perm_vec_sorted2.GetData(), n_locals[downid], MPI_LONG, downid, downid*myid,
+         MPI_Sendrecv( perm_vec_sorted.GetData(), n_locals[myid], MPI_LONG, upid, 0,
+                        perm_vec_sorted2.GetData(), n_locals[downid], MPI_LONG, downid, 0,
                         comm, MPI_STATUS_IGNORE);
          
-         MPI_Sendrecv( order.GetData(), n_locals[myid], MPI_INT, upid, myid*upid,
-                        order2.GetData(), n_locals[downid], MPI_INT, downid, downid*myid,
+         MPI_Sendrecv( order.GetData(), n_locals[myid], MPI_INT, upid, 1,
+                        order2.GetData(), n_locals[downid], MPI_INT, downid, 1,
                         comm, MPI_STATUS_IGNORE);
          
-         MPI_Sendrecv( this->_lev_ptr_v.GetData()+level_start, nlev_used + 1, MPI_INT, upid, myid*upid,
-                        lev_ptr_vec.GetData(), nlev_used + 1, MPI_INT, downid, downid*myid,
+         MPI_Sendrecv( this->_lev_ptr_v.GetData()+level_start, nlev_used + 1, MPI_INT, upid, 2,
+                        lev_ptr_vec.GetData(), nlev_used + 1, MPI_INT, downid, 2,
                         comm, MPI_STATUS_IGNORE);
                         
-         MPI_Sendrecv( e_starts.GetData(), nlev_used - 1, MPI_LONG, upid, myid*upid,
-                        e_starts2.GetData(), nlev_used - 1, MPI_LONG, downid, downid*myid,
+         MPI_Sendrecv( e_starts.GetData(), nlev_used - 1, MPI_LONG, upid, 3,
+                        e_starts2.GetData(), nlev_used - 1, MPI_LONG, downid, 3,
                         comm, MPI_STATUS_IGNORE);
          
-         MPI_Sendrecv( f_starts.GetData(), nlev_used - 1, MPI_LONG, upid, myid*upid,
-                        f_starts2.GetData(), nlev_used - 1, MPI_LONG, downid, downid*myid,
+         MPI_Sendrecv( f_starts.GetData(), nlev_used - 1, MPI_LONG, upid, 4,
+                        f_starts2.GetData(), nlev_used - 1, MPI_LONG, downid, 4,
                         comm, MPI_STATUS_IGNORE);
          
             

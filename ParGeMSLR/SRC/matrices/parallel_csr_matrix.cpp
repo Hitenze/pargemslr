@@ -1747,6 +1747,9 @@ namespace pargemslr
       int                 upid, downid, sends, recvs, reqidx, sendrecv, sendidx, recvidx;
       vector_long         send_buff_long_v, recv_buff_long_v, offd_map_vec; 
       
+      /* one tag for each kind of message, only tags up to 32767 are portable */
+      enum {kTagRange, kTagSize, kTagIndices};
+      
       /* mpi info and copy the current MPI_Comm for the parallel matrix */
       MPI_Comm comm;
       int      myid, np;
@@ -1802,14 +1805,14 @@ namespace pargemslr
          for(i = 0 ; i < sends ; i ++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_buff_long_v.GetData(), 2, this->_comm_helper._send_to_v[i], 
-                              this->_comm_helper._send_to_v[i], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              kTagRange, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
             
          }
          
          for(i = 0 ; i < recvs ; i ++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( recv_buff_long_v.GetData()+2*i, 2, this->_comm_helper._recv_from_v[i],
-                              myid, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              kTagRange, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
          }
          
          /*------------------------------------------------
@@ -1855,13 +1858,13 @@ namespace pargemslr
          for(i = 0 ; i < sends ; i++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( recv_buff_long_v.GetData()+2*i, 1, this->_comm_helper._send_to_v[i],
-                              myid*this->_comm_helper._send_to_v[i], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              kTagSize, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
          } 
          if(j < recvs)
          {
             send_buff_long_v[0] = this->_comm_helper._idx_helper_v2[j].GetLengthLocal();
             PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_buff_long_v.GetData(), 1, this->_comm_helper._recv_from_v[j], 
-                              myid*this->_comm_helper._recv_from_v[j], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              kTagSize, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
             j++;
          }
          
@@ -1878,7 +1881,7 @@ namespace pargemslr
                {
                   send_buff_long_v[0] = this->_comm_helper._idx_helper_v2[j].GetLengthLocal();
                   PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_buff_long_v.GetData(), 1, this->_comm_helper._recv_from_v[j], 
-                              myid*this->_comm_helper._recv_from_v[j], comm, &(this->_comm_helper._requests_v[sends+j]) ) );
+                              kTagSize, comm, &(this->_comm_helper._requests_v[sends+j]) ) );
                   j++;
                }
             }
@@ -1893,12 +1896,12 @@ namespace pargemslr
          for(i = 0 ; i < recvs ; i++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIsend( this->_comm_helper._idx_helper_v2[i].GetData(), this->_comm_helper._idx_helper_v2[i].GetLengthLocal(), 
-                              this->_comm_helper._recv_from_v[i], myid*this->_comm_helper._recv_from_v[i], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              this->_comm_helper._recv_from_v[i], kTagIndices, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
          }
          for(i = 0 ; i < sends ; i++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( this->_comm_helper._send_idx_v2[i].GetData(), this->_comm_helper._send_idx_v2[i].GetLengthLocal(), 
-                              this->_comm_helper._send_to_v[i], myid*this->_comm_helper._send_to_v[i], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              this->_comm_helper._send_to_v[i], kTagIndices, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
          }
          
       }
@@ -1938,11 +1941,9 @@ namespace pargemslr
             /* send range to up, and get from down 
              * TODO: update this function to avoid the direct use of MPI_LONG
              */
-            PARGEMSLR_MPI_CALL( MPI_Sendrecv( send_buff_long_v.GetData(), 2, MPI_LONG, upid, myid*upid,
-                              recv_buff_long_v.GetData(), 2, MPI_LONG, downid, myid*downid,
+            PARGEMSLR_MPI_CALL( MPI_Sendrecv( send_buff_long_v.GetData(), 2, MPI_LONG, upid, kTagRange,
+                              recv_buff_long_v.GetData(), 2, MPI_LONG, downid, kTagRange,
                               comm, MPI_STATUS_IGNORE) );
-            //MPI_Isend(send_buff_long_v._data, 2, GEMSLR_MPI_LONG, upid, myid*upid, *(matvec_helper.mpi_comm), &(matvec_helper.requests[0]));
-            //MPI_Irecv(recv_buff_long_v._data, 2, GEMSLR_MPI_LONG, downid, myid*downid, *(matvec_helper.mpi_comm), &(matvec_helper.requests[1]));
             
             /* wait for communication to end */
             //MPI_Waitall( 2, matvec_helper.requests.data(), MPI_STATUSES_IGNORE);
@@ -1960,8 +1961,8 @@ namespace pargemslr
             recvsize = endidx - startidx;
             
             /* send range to up */
-            PARGEMSLR_MPI_CALL( PargemslrMpiIsend(&recvsize, 1, downid, myid*downid, comm, &(this->_comm_helper._requests_v[0])) );
-            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv(&sendsize, 1, upid, myid*upid, comm, &(this->_comm_helper._requests_v[1])) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIsend(&recvsize, 1, downid, kTagSize, comm, &(this->_comm_helper._requests_v[0])) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv(&sendsize, 1, upid, kTagSize, comm, &(this->_comm_helper._requests_v[1])) );
             if(recvsize > 0)
             {
                this->_comm_helper._recv_from_v[recvidx] = downid;
@@ -2003,13 +2004,13 @@ namespace pargemslr
          for(i = 0 ; i < recvs ; i++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIsend( this->_comm_helper._idx_helper_v2[i].GetData(), this->_comm_helper._idx_helper_v2[i].GetLengthLocal(), 
-                              this->_comm_helper._recv_from_v[i], myid*this->_comm_helper._recv_from_v[i], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              this->_comm_helper._recv_from_v[i], kTagIndices, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
          }
          
          for(i = 0 ; i < sends ; i++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( this->_comm_helper._send_idx_v2[i].GetData(), this->_comm_helper._send_idx_v2[i].GetLengthLocal(), 
-                              this->_comm_helper._send_to_v[i], myid*this->_comm_helper._send_to_v[i], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              this->_comm_helper._send_to_v[i], kTagIndices, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
          }
          
       }
