@@ -1,9 +1,11 @@
-Parallel test drivers. Sample runs:
+Parallel test drivers. Sample runs from this directory:
+
+DRIVERS=../../../build/ParGeMSLR/TESTS/parallel
 
 Read the problems from "lapfile_real" and the options from "inputs", write the solution to files
-mpirun -np 2 ./driver_laplacian_gemslr_par.ex -writesol sol
+mpirun -np 2 $DRIVERS/driver_laplacian_gemslr_par.ex -writesol sol
 
 Read the matrices from "matfile_complex" and the options from "inputs_bj_ilu", write the output to out.log
-mpirun -np 2 ./driver_gen_gemslrz_par.ex -fromfile inputs_bj_ilu -outfile out.log
+mpirun -np 2 $DRIVERS/driver_gen_gemslrz_par.ex -fromfile inputs_bj_ilu -outfile out.log
 
 See docs/usage.md for the drivers and docs/options.md for the options.

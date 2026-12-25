@@ -1,7 +1,8 @@
-Sequential test drivers, started with one MPI rank. Sample runs:
+Sequential test drivers, started with one MPI rank. Sample runs from this directory:
 
-mpirun -np 1 ./driver_laplacian_gemslr_seq.ex -outfile out.log
-mpirun -np 1 ./driver_laplacian_gemslrz_seq.ex
-mpirun -np 1 ./driver_gen_gemslr_seq.ex -fromfile inputs_ilut
+DRIVERS=../../../build/ParGeMSLR/TESTS/sequential
+mpirun -np 1 $DRIVERS/driver_laplacian_gemslr_seq.ex -outfile out.log
+mpirun -np 1 $DRIVERS/driver_laplacian_gemslrz_seq.ex
+mpirun -np 1 $DRIVERS/driver_gen_gemslr_seq.ex -fromfile inputs_ilut
 
 See docs/usage.md for the drivers and docs/options.md for the options.

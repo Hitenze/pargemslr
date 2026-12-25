@@ -104,6 +104,8 @@ An `inputs` file of 1.0 still works. New are:
   the setter returns an error and the old value stays.
 - A copied preconditioner has all options of the original. In 1.0 the ILU and low-rank options went back to
   the defaults.
+- A second `PargemslrInitMpi` returns an error and keeps the first communicator. In 1.0 it took the new one. Call
+  `PargemslrFinalizeMpi` in between.
 - `BlockJacobiClass` frees its own local preconditioner with `delete`, so create it with `new`.
 
 ## hypre

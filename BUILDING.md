@@ -89,8 +89,8 @@ For a versioned toolkit installation, also set `CMAKE_CUDA_COMPILER` and
 `/usr/local/cuda-12.8`.
 
 `CMAKE_CUDA_ARCHITECTURES` is the architecture of your GPU, for example 86 for an RTX 30 card or 75
-for a T4. The `.cu` files are compiled as C++17 with CUDA 13 and later and as C++11 with older
-versions, `PARGEMSLR_CUDA_STANDARD` changes it.
+for a T4. The library is compiled as C++17 with CUDA 13 and later and as C++11 with older versions,
+`PARGEMSLR_CUDA_STANDARD` changes it.
 
 ## hypre Interface
 
