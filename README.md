@@ -11,6 +11,9 @@ flexible GMRES and multilevel Schur complement low-rank (GeMSLR) preconditioners
 It only needs the matrix, real or complex, symmetric or nonsymmetric, and it can also
 precondition the solvers of hypre, MFEM and PETSc.
 
+Generative AI was used in developing version 2.0. For the version described in the paper, written
+without generative AI, see [version 1.0.0](https://github.com/Hitenze/pargemslr/releases/tag/v1.0.0).
+
 [Usage](docs/usage.md) · [Options](docs/options.md) · [Methods](docs/methods.md) · [Interfaces](ParGeMSLR/INTERFACES/README.md) · [Building](BUILDING.md) · [Tests](ParGeMSLR/TESTS/README.md) · [Related papers](#related-papers)
 
 <picture>
@@ -119,7 +122,3 @@ Questions and feedback are welcome: Yousef Saad (saad@umn.edu) and Tianshi Xu
 ParGeMSLR is distributed under the [LGPL-2.1](LICENSE). Some ILU routines come from hypre,
 see [HYPRE_LICENSE](HYPRE_LICENSE). A build with ParMETIS, which is optional, also links
 METIS and ParMETIS under their own licenses.
-
-AI tools may be used to assist with code modernization, review, testing, and documentation.
-Project contributors are responsible for reviewing, validating, and maintaining all accepted
-changes.
