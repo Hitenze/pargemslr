@@ -1364,7 +1364,8 @@ namespace pargemslr
       MPI_Comm comm;
       this->_matrix->GetMpiInfo(np, myid, comm);
 
-      this->_global_precond_option_effective = this->_global_precond_option;
+      /* no levels for an empty matrix */
+      this->_global_precond_option_effective = this->_matrix->GetNumRowsGlobal() > 0 ? this->_global_precond_option : (int)kGemslrGlobalPrecondBJ;
       this->_gemslr_setups._global_partition_setup = this->_global_partition_setup_requested;
       
       int err = this->CheckParameters();
