@@ -227,8 +227,9 @@ static void CheckAll(parallel_log &parlog, int np)
    }
    for(int option : {(int)kIluOptionILUT, (int)kIluOptionILUK})
    {
-      for(int perm : {(int)kIluReorderingNo, (int)kIluReorderingAmd})
+      for(int perm : {(int)kIluReorderingNo, (int)kIluReorderingAmd, (int)kIluReorderingDdpq})
       {
+         if(perm == kIluReorderingDdpq && option == kIluOptionILUK) continue; /* not supported */
          auto options = [&](LocalIlu &p)
          {
             p.SetOption(option);

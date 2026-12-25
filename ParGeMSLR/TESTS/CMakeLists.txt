@@ -50,6 +50,8 @@ pargemslr_add_test_executable(csr_matvec_check parallel
   csr_matvec_check.cpp)
 pargemslr_add_test_executable(column_matching_check parallel
   column_matching_check.cpp)
+pargemslr_add_test_executable(ddpq_check parallel
+  ddpq_check.cpp)
 pargemslr_add_test_executable(ilu_multi_rhs_check parallel
   ilu_multi_rhs_check.cpp)
 pargemslr_add_test_executable(parallel_gemslr_block_check parallel
@@ -197,6 +199,8 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(csr_matvec 1 csr_matvec_check)
   pargemslr_add_mpi_test(column_matching_r1 1 column_matching_check)
   pargemslr_add_mpi_test(column_matching_r4 4 column_matching_check)
+  pargemslr_add_mpi_test(ddpq_r1 1 ddpq_check)
+  pargemslr_add_mpi_test(ddpq_r4 4 ddpq_check)
   pargemslr_add_mpi_test(ilu_multi_rhs 1 ilu_multi_rhs_check)
   pargemslr_add_mpi_test(parallel_gemslr_block_r1 1 parallel_gemslr_block_check)
   pargemslr_add_mpi_test(parallel_gemslr_block_r4 4 parallel_gemslr_block_check)

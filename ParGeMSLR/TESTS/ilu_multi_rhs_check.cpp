@@ -76,6 +76,7 @@ static int CheckType(const char *name)
    struct { const char *name; int option, perm; double tol; int lfil; } cases[] = {
       {"ILUT RCM",        kIluOptionILUT, kIluReorderingRcm, 1e-3, 50},
       {"ILUT no perm",    kIluOptionILUT, kIluReorderingNo,  1e-2, 20},
+      {"ILUT ddPQ",       kIluOptionILUT, kIluReorderingDdpq, 1e-3, 50},
       {"supernodal",      kIluOptionILUT, kIluReorderingRcm, 1e-6, 5000},
       {"ILUK",            kIluOptionILUK, kIluReorderingRcm, 1e-3, 50}};
    int bad = 0;
