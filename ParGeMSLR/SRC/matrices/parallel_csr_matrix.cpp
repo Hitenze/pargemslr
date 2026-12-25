@@ -2504,6 +2504,30 @@ namespace pargemslr
    template int ParallelCsrMatrixClass<complexs>::Transpose(ParallelCsrMatrixClass<complexs> &AT);
    template int ParallelCsrMatrixClass<complexd>::Transpose(ParallelCsrMatrixClass<complexd> &AT);
    
+   /* use slabs when the ranks do not fit on the grid as dx x dy x dz, an error when there are more ranks than slabs */
+   static int CheckGridOfRanks( int nx, int ny, int nz, int &dx, int &dy, int &dz, int np, int myid)
+   {
+      if(dx >= 1 && dy >= 1 && dz >= 1 && np == dx * dy * dz && nx >= dx && ny >= dy && nz >= dz)
+      {
+         return PARGEMSLR_SUCCESS;
+      }
+      if(nx < np && ny < np && nz < np)
+      {
+         if(myid == 0)
+         {
+            PARGEMSLR_ERROR("The grid is too small for this number of MPI ranks.");
+         }
+         return PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+      if(myid == 0)
+      {
+         PARGEMSLR_WARNING("Invalid decomposition of the grid. Switch to slabs.");
+      }
+      dx = dy = dz = 1;
+      (ny >= np ? dy : nz >= np ? dz : dx) = np;
+      return PARGEMSLR_SUCCESS;
+   }
+   
    template <typename T>
    int ParallelCsrMatrixClass<T>::Laplacian(int nx, int ny, int nz, int dx, int dy, int dz, T alphax, T alphay, T alphaz, T shift, parallel_log &parlog, bool rand_perturb)
    {
@@ -2514,10 +2538,7 @@ namespace pargemslr
       
       parlog.GetMpiInfo( np, myid, comm);
       
-      PARGEMSLR_CHKERR( np != dx * dy * dz );
-      PARGEMSLR_CHKERR(nx < dx);
-      PARGEMSLR_CHKERR(ny < dy);
-      PARGEMSLR_CHKERR(nz < dz);
+      PARGEMSLR_RETURN_ON_ERROR(CheckGridOfRanks( nx, ny, nz, dx, dy, dz, np, myid));
       
       typedef typename std::conditional<PargemslrIsDoublePrecision<T>::value, double, float>::type RealDataType;
       
@@ -3731,10 +3752,7 @@ namespace pargemslr
       
       parlog.GetMpiInfo( np, myid, comm);
       
-      PARGEMSLR_CHKERR( np != dx * dy * dz );
-      PARGEMSLR_CHKERR(n < dx);
-      PARGEMSLR_CHKERR(n < dy);
-      PARGEMSLR_CHKERR(n < dz);
+      PARGEMSLR_RETURN_ON_ERROR(CheckGridOfRanks( n, n, n, dx, dy, dz, np, myid));
       
       long int             idx;
       int                  i, j, k;
