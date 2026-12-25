@@ -1,4 +1,5 @@
-/* Norm2 of real and complex vectors from very small to very large entries: ||s*x|| must be s*||x||. */
+/* Norm2 of real and complex vectors from very small to very large entries: ||s*x|| must be s*||x||.
+ * Dot products x^H*y of all lengths up to 200 against a loop, with small integers so that they are exact. */
 #include "pargemslr.hpp"
 #include <cmath>
 #include <cstdio>
@@ -77,6 +78,32 @@ static int CheckType(const char *type, const std::vector<Real> &scales, int np, 
    return bad;
 }
 
+template <typename T, typename Real>
+static int CheckDot(const char *type, int rank, parallel_log &parlog)
+{
+   int bad = 0;
+   for(int n = 0 ; n <= 200 && !bad ; n ++)
+   {
+      ParallelVectorClass<T>  x, y;
+      T                       local = T(), global = T(), t = T();
+      x.Setup(n, true, parlog);
+      y.Setup(n, true, parlog);
+      for(int i = 0 ; i < n ; i ++)
+      {
+         x[i] = Entry<T, Real>(Real((i + rank)%7 - 2), Real(i%5 - 1));
+         y[i] = Entry<T, Real>(Real(i%4 + 1), Real((i + rank)%3 - 2));
+         local += PargemslrConj(x[i])*y[i];
+      }
+      PargemslrMpiAllreduce(&local, &global, 1, MPI_SUM, MPI_COMM_WORLD);
+      if(VectorDot(x, y, t) != PARGEMSLR_SUCCESS || !(t == global))
+      {
+         std::fprintf(stderr, "rank %d %s dot product of length %d is wrong\n", rank, type, n);
+         bad = 1;
+      }
+   }
+   return bad;
+}
+
 int main(int argc, char **argv)
 {
    int err = PargemslrInit(&argc, &argv);
@@ -99,6 +126,11 @@ int main(int argc, char **argv)
       bad |= CheckType<double, double>("double", sd, np, rank, parlog);
       bad |= CheckType<complexs, float>("complexs", sf, np, rank, parlog);
       bad |= CheckType<complexd, double>("complexd", sd, np, rank, parlog);
+
+      bad |= CheckDot<float, float>("float", rank, parlog);
+      bad |= CheckDot<double, double>("double", rank, parlog);
+      bad |= CheckDot<complexs, float>("complexs", rank, parlog);
+      bad |= CheckDot<complexd, double>("complexd", rank, parlog);
    }
    MPI_Allreduce(&bad, &all_bad, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
 
