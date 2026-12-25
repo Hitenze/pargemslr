@@ -6416,8 +6416,8 @@ perm_gemslr_global:
          
          SequentialVectorClass<DataType> xi, rhsi;
          
-         xi.SetupPtr(x.GetData() + n1 - n_start, n2 - n1, this->_location);
-         rhsi.SetupPtr(rhs.GetData() + n1 - n_start, n2 - n1, this->_location);
+         xi.SetupPtr(x.GetData() + (n1 - n_start), n2 - n1, this->_location);
+         rhsi.SetupPtr(rhs.GetData() + (n1 - n_start), n2 - n1, this->_location);
          
          /* apply the residual iteration */
          if( this->_gemslr_setups._level_setups._ilu_residual_iters > 1 && this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
@@ -6431,9 +6431,9 @@ perm_gemslr_global:
             
             SequentialVectorClass<DataType> yi, ri, ei;
             
-            yi.SetupPtr(level_str._x_temp.GetData() + n1 - n_start, n2 - n1, this->_location);
-            ri.SetupPtr(level_str._work_vector.GetData() + level_str._work_vector_unit_length * 5 + n1 - n_start, n2 - n1, this->_location);
-            ei.SetupPtr(level_str._work_vector.GetData() + level_str._work_vector_unit_length * 6 + n1 - n_start, n2 - n1, this->_location);
+            yi.SetupPtr(level_str._x_temp.GetData() + (n1 - n_start), n2 - n1, this->_location);
+            ri.SetupPtr(level_str._work_vector.GetData() + level_str._work_vector_unit_length * 5 + (n1 - n_start), n2 - n1, this->_location);
+            ei.SetupPtr(level_str._work_vector.GetData() + level_str._work_vector_unit_length * 6 + (n1 - n_start), n2 - n1, this->_location);
             
 #ifdef PARGEMSLR_DEBUG
             PARGEMSLR_CHKERR(level_str._work_vector_occupied[5]);
@@ -7494,8 +7494,8 @@ perm_gemslr_global:
          
          SequentialVectorClass<DataType> xi, yi;
          
-         xi.SetupPtr(x.GetData() + n1 - n_start, n2 - n1, this->_location);
-         yi.SetupPtr(y.GetData() + n1 - n_start, n2 - n1, this->_location);
+         xi.SetupPtr(x.GetData() + (n1 - n_start), n2 - n1, this->_location);
+         yi.SetupPtr(y.GetData() + (n1 - n_start), n2 - n1, this->_location);
          
          level_str._B_mat_v[i].MatVec( trans, alpha, xi, beta, yi);
          
