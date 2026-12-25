@@ -42,6 +42,33 @@ namespace pargemslr
    vector<double> parallel_log::_times = vector<double>(PARGEMSLR_TIMES_NUM, 0);
    vector<double> parallel_log::_times_buffer_start = vector<double>(PARGEMSLR_TIMES_NUM, 0);
    vector<double> parallel_log::_times_buffer_end = vector<double>(PARGEMSLR_TIMES_NUM, 0);
+
+#if defined(PARGEMSLR_MKL) && INTEL_MKL_VERSION >= 20260000
+   /* Turn on the reproducible mode of MKL. All ranks decompose the same small matrices in the low-rank setup and need the same bits,
+    * but from MKL 2026 on the last bits depend on the memory alignment without this mode.
+    * It can only be set before the first use of MKL. The program can use MKL before it calls the init functions, so it is set
+    * when the library is loaded. A mode set with MKL_CBWR stays.
+    */
+   static struct MklReproducibleMode
+   {
+      MklReproducibleMode()
+      {
+         if(mkl_cbwr_get(MKL_CBWR_BRANCH) == MKL_CBWR_BRANCH_OFF && mkl_cbwr_set(MKL_CBWR_AUTO) != MKL_CBWR_SUCCESS)
+         {
+            int initialized = 0, rank = 0;
+            MPI_Initialized(&initialized);
+            if(initialized)
+            {
+               MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+            }
+            if(rank == 0)
+            {
+               PARGEMSLR_WARNING("Set the environment variable MKL_CBWR=AUTO, MKL was used before ParGeMSLR was loaded");
+            }
+         }
+      }
+   } mkl_reproducible_mode;
+#endif
    
    int parallel_log::Clear()
    {
