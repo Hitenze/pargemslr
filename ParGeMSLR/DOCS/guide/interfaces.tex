@@ -1,0 +1,133 @@
+\section{Interfaces for C, hypre, MFEM and PETSc}
+\label{sec:interfaces}
+
+The interfaces provide the preconditioners of Section~\ref{sec:precond} to programs that have
+their own solver and matrix. All of them are built on the C interface and use the same option
+names. The matrix is copied in the setup. The default options select block Jacobi with ILUT. For GeMSLR with the partition of the whole
+matrix set \opt{global\_precond GEMSLR} and \opt{use\_global\_partition 1}.
+
+An options file in the format of \code{TESTS/parallel/inputs} can be read by every interface. The
+lines of FGMRES are then ignored, because the solver belongs to the calling program. That
+solver must be flexible unless \opt{inner\_iteration} is~0 or the preconditioner is
+block Jacobi.
+
+\begin{table}[htb]
+\centering\small
+\caption{Setting options in the interfaces.}
+\label{tab:interfaces}
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+C & \code{PargemslrSolverSetOption(solver, "ilu\_droptol", "1e-3")} \\
+  & \code{PargemslrSolverSetOptionsFromFile(solver, "inputs")} \\
+hypre & \code{HYPRE\_GEMSLRSetOption(solver, "ilu\_droptol", "1e-3")} \\
+  & \code{HYPRE\_GEMSLRSetOptionsFromFile(solver, "inputs")} \\
+MFEM & \code{precond.SetOption("ilu\_droptol", 1e-3)} \\
+  & \code{precond.SetOptionsFromFile("inputs")} \\
+PETSc & \code{-pc\_pargemslr\_ilu\_droptol 1e-3} \\
+  & \code{-pc\_pargemslr\_options\_file inputs} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{C}
+
+The header \code{pargemslr\_c.h} includes only \code{mpi.h} and \code{stddef.h}. The matrix is
+described by the structure \code{PargemslrMatrix}. Each process has a block of
+consecutive rows in two CSR matrices. \code{diag} has the entries whose column belongs to the same
+range as the rows, with local column numbers, and \code{offd} has the others; its column
+$j$ is the global column \code{offd\_map[j]}. For the tridiagonal matrix with stencil
+$(-1,\ 2.5,\ -1)$, rows \code{first}, \dots, \code{last-1} on the process, and
+\code{m = last - first}:
+\lstinputlisting[language=C,firstline=22,lastline=49]{examples/csolver.c}
+After the setup, \code{PargemslrSolverApply(solver, r, z, PARGEMSLR\_C\_HOST)} computes
+$z=\Mlev^{-1}r$. \code{PargemslrSolverDestroy(\&solver)} frees the solver. All processes must call it
+before \code{MPI\_Finalize}. The complete program is \code{ParGeMSLR/DOCS/guide/examples/csolver.c}.
+Table~\ref{tab:cerrors} has the error codes. The setup solves one system at its end to detect
+an overflow in the factors, and returns \code{PARGEMSLR\_C\_ERR\_NUMERICAL} in that case.
+\code{PargemslrSolverGetErrorMessage} returns a description of the last error.
+
+\begin{table}[htb]
+\centering\small
+\caption{Error codes of the C interface.}
+\label{tab:cerrors}
+\begin{tabular}{@{}cll@{}}
+\toprule
+0 & \code{PARGEMSLR\_C\_SUCCESS} & \\
+1 & \code{PARGEMSLR\_C\_ERR\_ARGUMENT} & invalid argument \\
+2 & \code{PARGEMSLR\_C\_ERR\_OPTION} & unknown option or invalid value \\
+3 & \code{PARGEMSLR\_C\_ERR\_FILE} & options file cannot be read \\
+4 & \code{PARGEMSLR\_C\_ERR\_MATRIX} & empty row, duplicate entry, Inf or NaN \\
+5 & \code{PARGEMSLR\_C\_ERR\_ORDER} & apply before a successful setup \\
+6 & \code{PARGEMSLR\_C\_ERR\_SETUP} & failure in the setup phase \\
+7 & \code{PARGEMSLR\_C\_ERR\_NUMERICAL} & Inf or NaN in the preconditioner \\
+8 & \code{PARGEMSLR\_C\_ERR\_MEMORY} & out of memory \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{hypre}
+
+GeMSLR has the function signatures of a ParCSR preconditioner of hypre. With a matrix
+\code{A} and vectors \code{b}, \code{x}:
+\begin{lstlisting}[language=C]
+#include "HYPRE_pargemslr.h"
+
+HYPRE_Solver precond, solver;
+HYPRE_GEMSLRCreateDefault(&precond);
+HYPRE_GEMSLRSetOption(precond, "global_precond", "GEMSLR");
+HYPRE_GEMSLRSetOption(precond, "use_global_partition", "1");
+
+HYPRE_ParCSRFlexGMRESCreate(MPI_COMM_WORLD, &solver);
+HYPRE_ParCSRFlexGMRESSetTol(solver, 1e-8);
+HYPRE_ParCSRFlexGMRESSetPrecond(solver, HYPRE_GEMSLRSolve, HYPRE_GEMSLRSetup, precond);
+HYPRE_ParCSRFlexGMRESSetup(solver, A, b, x);
+HYPRE_ParCSRFlexGMRESSolve(solver, A, b, x);
+
+HYPRE_ParCSRFlexGMRESDestroy(solver);
+HYPRE_GEMSLRDestroy(precond);
+\end{lstlisting}
+Errors go to the error handler of hypre, and \code{HYPRE\_GEMSLRGetErrorMessage} returns the
+description. The matrix must be real and of single or double precision, and the rows of a
+process must fit in 32-bit indices. A complete program is
+\code{ParGeMSLR/INTERFACES/hypre/example\_hypre.c}.
+
+\subsection{MFEM}
+
+The class \code{pargemslr::MfemPreconditioner} is an \code{mfem::HypreSolver}. It works with the
+solvers of MFEM and with those of hypre in MFEM. For a \code{HypreParMatrix A}:
+\begin{lstlisting}[language=C++]
+#include "pargemslr_mfem.hpp"
+
+pargemslr::MfemPreconditioner precond;
+precond.SetOption("global_precond", "GEMSLR");
+precond.SetOption("use_global_partition", 1);
+
+FGMRESSolver solver(MPI_COMM_WORLD);
+solver.SetRelTol(1e-8);
+solver.SetMaxIter(500);
+solver.SetPreconditioner(precond);
+solver.SetOperator(A);
+solver.Mult(B, X);
+\end{lstlisting}
+\code{GetFill()} returns the number of entries of the preconditioner divided by that of the
+matrix. A complete program for a convection-diffusion problem is
+\code{ParGeMSLR/INTERFACES/\allowbreak mfem/example\_mfem.cpp}.
+
+\subsection{PETSc}
+
+A program calls \code{PCParGeMSLRRegister()} after \code{PetscInitialize} and can then select the
+type with \code{PCSetType(pc, PCPARGEMSLR)} or on the command line. A program that was written
+without \ParGeMSLR{} can load the library at run time:
+\begin{lstlisting}[language=bash]
+mpirun -np 4 ./program -dll_append <prefix>/lib/libpargemslr_petsc.so \
+  -ksp_type fgmres -pc_type pargemslr \
+  -pc_pargemslr_global_precond GEMSLR -pc_pargemslr_use_global_partition 1
+\end{lstlisting}
+The options of the preconditioner in Section~\ref{sec:options} have the prefix
+\code{-pc\_pargemslr\_}, and \code{-help} lists them. In a program, \code{PCParGeMSLRSetOption} and
+\code{PCParGeMSLRSetOptionsFromFile} set them. The outer FGMRES has the options of PETSc:
+\code{-ksp\_rtol}, \code{-ksp\_atol}, \code{-ksp\_max\_it} and \code{-ksp\_gmres\_restart}. AIJ matrices are used directly and other
+types are converted. Real and complex builds of PETSc work, with 32-bit and 64-bit
+indices. If the factors overflow, \code{KSPSolve} ends with
+\code{KSP\_DIVERGED\_PC\_FAILED}. A complete program is
+\code{ParGeMSLR/INTERFACES/petsc/example\_petsc.cpp}.

@@ -132,5 +132,4 @@ METIS and ParMETIS instead. More on the
 14. R. Jonker and A. Volgenant, A shortest augmenting path algorithm for dense and sparse linear assignment problems, Computing, 38:325-340, 1987.
 15. X. S. Li and J. W. Demmel, SuperLU_DIST: a scalable distributed-memory sparse direct solver for unsymmetric linear systems, ACM Trans. Math. Softw., 29(2):110-140, 2003.
 
-The [user's guide of version 1](../ParGeMSLR/DOCS/Documentation.pdf) (2021) explains the methods in
-more detail. Its installation steps and option lists are out of date.
+The [user's guide](../ParGeMSLR/DOCS/Documentation.pdf) has the derivations and the algorithms.

@@ -1,0 +1,59 @@
+\usepackage{needspace}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,array,longtable,tabularx}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage[hidelinks,colorlinks,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\hypersetup{pdftitle={ParGeMSLR 2.0 User's Guide}}
+
+\captionsetup{font=small,labelfont=bf}
+\numberwithin{equation}{section}
+\numberwithin{table}{section}
+\numberwithin{figure}{section}
+\numberwithin{algorithm}{section}
+\setcounter{tocdepth}{2}
+\setlength{\emergencystretch}{2em}
+
+\definecolor{cB}{HTML}{3A6EA5}
+\definecolor{cC}{HTML}{C2571A}
+\definecolor{cE}{HTML}{8A9BB0}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible, keepspaces=true, showstringspaces=false,
+  frame=leftline, framerule=0.6pt, rulecolor=\color{cE}, xleftmargin=1.2em, framexleftmargin=0.6em,
+  breaklines=true, breakatwhitespace=true, aboveskip=0.8em, belowskip=0.8em, upquote=true}
+\lstdefinelanguage{cmake}{morekeywords={cmake_minimum_required,project,set,add_subdirectory,add_executable,target_link_libraries,find_package},sensitive=true}
+\lstset{keywordstyle=\color{cB}}
+
+\newcommand{\ParGeMSLR}{ParGeMSLR}
+\newcommand{\bu}{\textunderscore\allowbreak}
+\newcommand{\code}[1]{\texttt{\let\_\bu #1}}
+\newcommand{\opt}[1]{\texttt{\let\_\bu #1}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\nnz}{\operatorname{nnz}}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\MB}{\widetilde{B}}
+\newcommand{\MS}{\widetilde{S}}
+\newcommand{\hH}{{\mathsf{H}}}
+\newcommand{\hT}{{\mathsf{T}}}
+\newcommand{\Mlev}{M}
+\newcommand{\E}{\textsc}
+\algrenewcommand\algorithmicrequire{\textbf{Input:}}
+\algrenewcommand\algorithmicensure{\textbf{Output:}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}

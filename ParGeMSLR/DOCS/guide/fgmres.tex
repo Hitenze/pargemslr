@@ -1,0 +1,36 @@
+\section{Flexible GMRES}
+\label{sec:fgmres}
+
+GeMSLR with the inner iteration is not a fixed linear operator, so the outer solver must
+allow a different preconditioner $\Mlev_j^{-1}$ in each step. FGMRES~\cite{saad1993fgmres}
+is the variant of GMRES~\cite{saad1986gmres} that does this at the cost of a second set
+of vectors. With restart length $m$ (\opt{kdim}) it computes
+\begin{equation}
+  z_j=\Mlev_j^{-1}v_j,\qquad AZ_m=V_{m+1}\bar H_m,\qquad
+  Z_m=(z_1,\dots,z_m),
+\end{equation}
+with $V_{m+1}^\hH V_{m+1}=I$, $v_1=r_0/\beta$, $\beta=\norm{r_0}$, and the new iterate is
+\begin{equation}
+  x_m=x_0+Z_my_m,\qquad y_m=\arg\min_y\norm{\beta e_1-\bar H_my} .
+\end{equation}
+The minimum is the norm of the residual of $x_m$. The preconditioning is from the right,
+so this is the residual of the original system~\eqref{eq:system}. The basis $V$ is
+orthogonalized with modified Gram--Schmidt, and the least squares problem is updated with
+Givens rotations.
+
+The iteration stops when
+\begin{equation}
+  \norm{b-Ax}\le
+  \begin{cases}
+    \opt{tol}\cdot\norm{b} & \text{if \opt{absolute\_tol} is 0,}\\
+    \opt{tol} & \text{if \opt{absolute\_tol} is 1,}
+  \end{cases}
+\end{equation}
+or after \opt{maxits} steps. It also stops when the new column of $\bar H_m$ vanishes to machine
+precision. Inside a cycle the norm comes from the least squares
+problem. At the end of every cycle the residual is computed from $x$, and the iteration
+continues if this value does not satisfy the test. The final residual that is reported is
+always the computed one. For $b=0$ the result is $x=0$.
+
+The solver stores $2m+2$ vectors of length $n$. Each step costs one product with $A$, one
+application of the preconditioner and, in step $j$, $j+1$ inner products.
