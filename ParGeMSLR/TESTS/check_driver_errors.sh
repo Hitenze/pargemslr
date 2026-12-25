@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The driver must report files that it cannot read and stop with an error on all ranks.
+# The driver must report files that it cannot read and an error of the solver, and stop with an error on all ranks.
 # usage: check_driver_errors.sh inputs matrix -- command [args...]
 set -euo pipefail
 
@@ -54,5 +54,9 @@ printf '2\n%s\n0 .\nmissing.mtx\n0 .\n' "${matrix}" > matfile
 check "missing second matrix" "Error reading matrix file missing.mtx"
 printf '2\n%s\n' "${matrix}" > matfile
 check "incomplete matfile" "Matrix file error"
+# the Krylov basis is too large
+awk '/ kdim  *=/ { $1 = " 50000 " } { print }' "${inputs}" > inputs
+printf '1\n%s\n0 .\n' "${matrix}" > matfile
+check "failed solve" "Solver failed with error code"
 
 exit ${failures}

@@ -395,13 +395,31 @@ int main (int argc, char *argv[])
        * 6. Setup phase
        * - - - - - - - - - - - - - - - */
       
-      PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SETUP_TIME, (solverp->Setup(*x, *b)));
+      int solve_err;
+      PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SETUP_TIME, (solve_err = solverp->Setup(*x, *b)));
       
       /* - - - - - - - - - - - - - - - -
        * 6. Solve phase
        * - - - - - - - - - - - - - - - */
       
-      PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SOLVE_TIME, (solverp->Solve(*x, *b)));
+      if(solve_err == PARGEMSLR_SUCCESS)
+      {
+         PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SOLVE_TIME, (solve_err = solverp->Solve(*x, *b)));
+      }
+      if(solve_err != PARGEMSLR_SUCCESS)
+      {
+         if(myid == 0)
+         {
+            PARGEMSLR_PRINT("Solver failed with error code %d\n", solve_err);
+         }
+         ret = solve_err;
+         x->Clear();
+         b->Clear();
+         parcsr_mat->Clear();
+         solverp->Clear();
+         precondp->Clear();
+         break;
+      }
       
       /* - - - - - - - - - - - - - - - -
        * 7. Get Fill Level

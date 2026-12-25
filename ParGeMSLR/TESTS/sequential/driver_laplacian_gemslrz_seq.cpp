@@ -303,13 +303,28 @@ int main (int argc, char *argv[])
        * 9. Setup phase
        *-----------------------------------------------*/
       
-      PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SETUP_TIME, (solver.Setup(x, b)));
+      int solve_err;
+      PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SETUP_TIME, (solve_err = solver.Setup(x, b)));
       
       /*------------------------------------------------
        * 10. Solve phase
        *-----------------------------------------------*/
       
-      PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SOLVE_TIME, (solver.Solve(x, b)));
+      if(solve_err == PARGEMSLR_SUCCESS)
+      {
+         PARGEMSLR_LOCAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_SOLVE_TIME, (solve_err = solver.Solve(x, b)));
+      }
+      if(solve_err != PARGEMSLR_SUCCESS)
+      {
+         PARGEMSLR_PRINT("Solver failed with error code %d\n", solve_err);
+         ret = solve_err;
+         x.Clear();
+         b.Clear();
+         csr_mat.Clear();
+         solver.Clear();
+         precond.Clear();
+         break;
+      }
       
       /*------------------------------------------------
        * 11. Compute fill-level

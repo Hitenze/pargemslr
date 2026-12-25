@@ -72,7 +72,8 @@ The same matrix and options usually need a different number of iterations than i
 
 - The setup, the solve, the setters and the hypre functions return errors that 1.0 ignored. On several ranks
   the setup returns the same error on all of them.
-- The drivers stop with a nonzero exit code when a matrix or right-hand side cannot be read.
+- The drivers stop with a nonzero exit code when a matrix or right-hand side cannot be read, or when the solver
+  returns an error.
 - Repeated entries in a matrix file are added up. Damaged files and symmetric files that are not square are
   errors.
 - ILUT gives an empty or zero row a unit pivot. In 1.0 it stopped with an error.
