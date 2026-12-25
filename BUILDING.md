@@ -48,8 +48,9 @@ cmake -S . -B build-mkl -DCMAKE_BUILD_TYPE=Release \
 ```
 
 MKL and OpenBLAS are mutually exclusive. With MKL 2026 ParGeMSLR turns on the reproducible
-mode of MKL, because all ranks need the same bits in the low-rank setup. If your program
-calls MKL before ParGeMSLR, set `MKL_CBWR=AUTO` in the environment.
+mode of MKL for the whole program, because all ranks need the same bits in the low-rank
+setup. If your program loads ParGeMSLR at run time after it has used MKL, set
+`MKL_CBWR=AUTO` in the environment.
 
 ### macOS
 
