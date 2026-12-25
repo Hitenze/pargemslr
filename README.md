@@ -21,6 +21,7 @@ without generative AI, see [version 1.0.0](https://github.com/Hitenze/pargemslr/
   <img alt="Two levels of GeMSLR: a forward sweep to the lower level, a solve with C and a low-rank correction, and a backward sweep" src="docs/figures/gemslr-light.svg">
 </picture>
 
+<!-- #region installation -->
 ## Installation
 
 You need a C++11 compiler, MPI, CMake 3.18+ and OpenBLAS. On Ubuntu:
@@ -39,11 +40,13 @@ cmake --build build --parallel
 
 [Building](BUILDING.md) covers MKL, OpenMP, CUDA and macOS. If you have used version 1.0 with its
 makefiles, read [Upgrade from 1.0](docs/upgrade.md).
+<!-- #endregion installation -->
 
 ## Example
 
 Solve three convection-diffusion problems on a 32 × 32 × 32 grid with two MPI ranks:
 
+<!-- run -->
 ```bash
 cd ParGeMSLR/TESTS/parallel
 mpirun -np 2 ../../../build/ParGeMSLR/TESTS/parallel/driver_laplacian_gemslr_par.ex
@@ -52,6 +55,7 @@ mpirun -np 2 ../../../build/ParGeMSLR/TESTS/parallel/driver_laplacian_gemslr_par
 The driver reads the problems from `lapfile_real` and the [options](docs/options.md)
 from `inputs`. For the first problem it prints, among other things:
 
+<!-- output -->
 ```text
 Solution info:
 	Number of iterations: 6
@@ -61,6 +65,7 @@ Solution info:
 [Usage](docs/usage.md) shows how to solve your own matrix and how to call the library
 from C++.
 
+<!-- #region citation -->
 ## Citation
 
 If you use ParGeMSLR in your work, please cite
@@ -78,6 +83,7 @@ If you use ParGeMSLR in your work, please cite
   doi     = {10.1016/j.parco.2022.102956}
 }
 ```
+<!-- #endregion citation -->
 
 ## Related papers
 
@@ -112,10 +118,12 @@ the papers below, and we gratefully acknowledge their authors.
 [Methods](docs/methods.md) has the papers behind the ILU factorizations and the low-rank
 correction.
 
+<!-- #region contact -->
 ## Contact
 
 Questions and feedback are welcome: Yousef Saad (saad@umn.edu) and Tianshi Xu
 (tianshi.xu@uky.edu).
+<!-- #endregion contact -->
 
 ## License
 

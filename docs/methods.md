@@ -45,6 +45,8 @@ The solve with $C_l$ is the same solve one level below. In the figure, the forwa
 eliminates the interior unknowns, the lower level solves with $C$ and the low-rank correction, and
 the backward sweep recovers the interior unknowns. See [1] and [2].
 
+[GeMSLR](../web/src/methods/gemslr/index.md) explains the levels, the setup and the solve in detail.
+
 ## Preconditioners
 
 | `global_precond` | Method |
@@ -60,6 +62,9 @@ By default the Schur complement of the top level is solved with a few steps of a
 (`inner_iteration`). The preconditioner is then not a fixed operator, and the outer solver must be
 a flexible method.
 
+More on [block Jacobi and ESCHUR](../web/src/methods/schur/index.md) and on
+[flexible GMRES](../web/src/methods/fgmres/index.md).
+
 ## Low-rank correction
 
 Three algorithms compute $W_l$ and $H_l$. They only need products with $G_l$.
@@ -73,6 +78,9 @@ Three algorithms compute $W_l$ and $H_l$. They only need products with $G_l$.
 With `lr_block_size` > 1 the parallel GeMSLR uses block versions of them: a block thick-restart
 Arnoldi (Krylov-Schur) [3, 4], a block Arnoldi without restarts, and a subspace iteration with
 block products [5].
+
+[Low-rank correction](../web/src/methods/low-rank/index.md) derives the operator and describes the
+algorithms.
 
 ## ILU factorizations
 
@@ -89,6 +97,9 @@ permutes the columns first, so that the product of the diagonal entries is as la
 augmenting paths [13, 14] on one rank, as in [15]. The code is in
 [`column_matching.cpp`](../ParGeMSLR/SRC/utils/column_matching.cpp).
 
+More on the [ILU factorizations](../web/src/methods/ilu/index.md) and on
+[column matching](../web/src/methods/matching/index.md).
+
 ## Partitioning and orderings
 
 ParGeMSLR has its own multilevel graph partitioner. It is used for the k-way partition of each
@@ -100,13 +111,14 @@ dissection tree.
 The code is in [`graph_partition.cpp`](../ParGeMSLR/SRC/utils/graph_partition.cpp) and
 [`fill_ordering.cpp`](../ParGeMSLR/SRC/utils/fill_ordering.cpp), and its papers are in the
 [README](../README.md#related-papers). For a comparison, `-DPARGEMSLR_ENABLE_PARMETIS=ON` uses
-METIS and ParMETIS instead.
+METIS and ParMETIS instead. More on the
+[algorithms](../web/src/methods/partitioning/index.md).
 
 ## References
 
 1. T. Xu, V. Kalantzis, R. Li, Y. Xi, G. Dillon and Y. Saad, [parGeMSLR: A parallel multilevel Schur complement low-rank preconditioning and solution package for general sparse matrices](https://doi.org/10.1016/j.parco.2022.102956), Parallel Computing, 113, 102956, 2022.
 2. G. Dillon, V. Kalantzis, Y. Xi and Y. Saad, A hierarchical low rank Schur complement preconditioner for indefinite linear systems, SIAM J. Sci. Comput., 40(4):A2234-A2252, 2018.
-3. G. W. Stewart, A Krylov-Schur algorithm for large eigenproblems, SIAM J. Matrix Anal. Appl., 23(3):601-614, 2001.
+3. G. W. Stewart, A Krylov-Schur algorithm for large eigenproblems, SIAM J. Matrix Anal. Appl., 23(3):601-614, 2002.
 4. Y. Zhou and Y. Saad, Block Krylov-Schur method for large symmetric eigenvalue problems, Numer. Algorithms, 47(4):341-359, 2008.
 5. N. Halko, P. G. Martinsson and J. A. Tropp, Finding structure with randomness: probabilistic algorithms for constructing approximate matrix decompositions, SIAM Review, 53(2):217-288, 2011.
 6. I. S. Duff and J. K. Reid, The multifrontal solution of indefinite sparse symmetric linear equations, ACM Trans. Math. Softw., 9(3):302-325, 1983.

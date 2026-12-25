@@ -122,7 +122,7 @@ These belong to the drivers and `FlexGmresClass`. The interfaces use the solver 
 |---|---|---|---|---|---|
 | `ilu_droptol_b`, `_ef`, `_s`, `_c` | 16 | real | `1e-03` each | `1e-02`, `1e-02`, `1e-03`, `1e-03` | ILUT drop tolerance of the B blocks, the E and F blocks and the Schur complement (`ESCHUR`), and the last level. `ilu_droptol` sets all four. |
 | `ilu_max_row_nnz_b`, `_s`, `_c` | 17 | integer | `200` each | `100`, `200`, `200` | Maximum number of nonzeros per row of each ILUT factor. `ilu_max_row_nnz` sets all three. |
-| `ilu_lfil_b`, `_c` | 18 | integer | `2`, `2` | `0`, `0` | Level of fill of `ILUK`. The line has three values and the second one is not used. |
+| `ilu_lfil_b`, `_c` | 18 | integer | `2`, `2` | `0`, `0` | Level of fill of `ILUK`. `ilu_lfil` sets both. The line has three values and the second one is not used. |
 | `ilu_perm_option` | 19 | `NO`, `RCM`, `AMD`, `ND` | `RCM` | `AMD` | Ordering of the local ILUs. The supernodal ILU chooses its own. |
 | `ilu_supernodal`, `_tol`, `_ratio`, `_fallback` | 36 | see [below](#supernodal-ilu) | `DEFAULT -1 -1` | `DEFAULT -1 -1 -1` | Supernodal ILU for small drop tolerances. |
 

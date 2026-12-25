@@ -103,6 +103,7 @@ at the last line of the iteration history instead.
 
 This program reads a matrix, builds a GeMSLR preconditioner and solves with FGMRES.
 
+<!-- file: solve.cpp -->
 ```cpp
 #include "pargemslr.hpp"
 #include <cstdio>
@@ -174,6 +175,7 @@ int main(int argc, char **argv)
 
 Save it as `solve.cpp` next to a clone of ParGeMSLR and build both with this `CMakeLists.txt`:
 
+<!-- file: CMakeLists.txt -->
 ```cmake
 cmake_minimum_required(VERSION 3.18)
 project(solve CXX)
@@ -185,12 +187,14 @@ add_executable(solve solve.cpp)
 target_link_libraries(solve PRIVATE ParGeMSLR::pargemslr)
 ```
 
+<!-- run: parent -->
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 mpirun -np 4 build/solve pargemslr/ParGeMSLR/TESTS/parallel/Matrices/gr_30_30.mtx
 ```
 
+<!-- output -->
 ```text
 error 0, 5 iterations, relative residual 8.05e-09
 ```

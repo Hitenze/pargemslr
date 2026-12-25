@@ -1,0 +1,17 @@
+{
+    "name": "pargemslr-web",
+    "private": true,
+    "version": "0.0.0",
+    "type": "module",
+    "scripts": {
+        "dev": "vitepress dev",
+        "build": "vitepress build",
+        "preview": "vitepress preview"
+    },
+    "devDependencies": {
+        "@mdit/plugin-katex": "^1.2.1",
+        "katex": "^0.19.1",
+        "vitepress": "^1.6.4",
+        "vue": "^3.5.0"
+    }
+}

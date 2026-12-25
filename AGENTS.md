@@ -13,6 +13,7 @@ the library itself.
 | `ParGeMSLR/INTERFACES` | hypre, MFEM and PETSc interfaces |
 | `ParGeMSLR/TESTS` | drivers and tests |
 | `docs` | usage, options and methods |
+| `web` | documentation website (VitePress). `docs/*.md`, `BUILDING.md` and the README files of `INTERFACES` and `TESTS` are pages of it, the other pages are in `web/src`. |
 
 ## Build and test
 
@@ -25,6 +26,14 @@ cd build && ctest --output-on-failure
 ```
 
 `--oversubscribe` is an option of Open MPI. Leave it out with another MPI.
+
+The documentation needs this build too. The script runs the examples and compares names, options and
+declarations with the source:
+
+```bash
+python3 web/scripts/check_docs.py
+cd web && npm ci && npm run build    # or npm run dev
+```
 
 ## Rules
 
