@@ -2089,6 +2089,7 @@ namespace pargemslr
    int ParallelCsrMatrixClass<T>::MatVec( char trans, const T &alpha, const VectorClass<T> &x, const T &beta, VectorClass<T> &y)
    {
       T one = 1.0;
+      int err = PARGEMSLR_SUCCESS;
       
       if(trans == 'N')
       {
@@ -2101,7 +2102,7 @@ namespace pargemslr
          this->_comm_helper.DataTransferStart(x, x.GetDataLocation());
          
          /* apply diagonal matvec while communicating */
-         this->_diag_mat.MatVec( 'N', alpha, x, beta, y);
+         err = this->_diag_mat.MatVec( 'N', alpha, x, beta, y);
          
          /* finishing up the communication */
          this->_comm_helper.DataTransferOver(this->_matvec_working_vec, this->_matvec_working_vec.GetDataLocation());
@@ -2109,7 +2110,7 @@ namespace pargemslr
          /* now apply offd matvec */
          if(this->_matvec_working_vec.GetLengthLocal() > 0)
          {
-            this->_offd_mat.MatVec( 'N', alpha, this->_matvec_working_vec, one, y);
+            err = PargemslrMax( err, this->_offd_mat.MatVec( 'N', alpha, this->_matvec_working_vec, one, y));
          }
          
          /* done */
@@ -2121,7 +2122,7 @@ namespace pargemslr
          return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int ParallelCsrMatrixClass<float>::MatVec( char trans, const float &alpha, const VectorClass<float> &x, const float &beta, VectorClass<float> &y);
    template int ParallelCsrMatrixClass<double>::MatVec( char trans, const double &alpha, const VectorClass<double> &x, const double &beta, VectorClass<double> &y);
@@ -2132,6 +2133,7 @@ namespace pargemslr
    int ParallelCsrMatrixClass<T>::MatVec( char trans, const T &alpha, const VectorClass<T> &x, const T &beta, const VectorClass<T> &y, VectorClass<T> &z)
    {
       T one = 1.0;
+      int err = PARGEMSLR_SUCCESS;
       T zero = T(0.0);
       
       z.Fill(zero);
@@ -2148,7 +2150,7 @@ namespace pargemslr
          this->_comm_helper.DataTransferStart(x, x.GetDataLocation());
          
          /* apply diagonal matvec while communicating */
-         this->_diag_mat.MatVec( 'N', alpha, x, beta, z);
+         err = this->_diag_mat.MatVec( 'N', alpha, x, beta, z);
          
          /* finishing up the communication */
          this->_comm_helper.DataTransferOver(this->_matvec_working_vec, this->_matvec_working_vec.GetDataLocation());
@@ -2156,7 +2158,7 @@ namespace pargemslr
          /* now apply offd matvec */
          if(this->_matvec_working_vec.GetLengthLocal() > 0)
          {
-            this->_offd_mat.MatVec( 'N', alpha, this->_matvec_working_vec, one, z);
+            err = PargemslrMax( err, this->_offd_mat.MatVec( 'N', alpha, this->_matvec_working_vec, one, z));
          }
          
          /* done */
@@ -2168,7 +2170,7 @@ namespace pargemslr
          return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int ParallelCsrMatrixClass<float>::MatVec( char trans, const float &alpha, const VectorClass<float> &x, const float &beta, const VectorClass<float> &y, VectorClass<float> &z);
    template int ParallelCsrMatrixClass<double>::MatVec( char trans, const double &alpha, const VectorClass<double> &x, const double &beta, const VectorClass<double> &y, VectorClass<double> &z);
@@ -2178,6 +2180,8 @@ namespace pargemslr
    template <typename T>
    int ParallelCsrMatrixClass<T>::MatVecOffd( char trans, const T &alpha, const VectorClass<T> &x, const T &beta, VectorClass<T> &y)
    {
+      int err = PARGEMSLR_SUCCESS;
+      
       if(trans == 'N')
       {
          if( !(this->_comm_helper._is_ready) )
@@ -2194,7 +2198,7 @@ namespace pargemslr
          /* now apply offd matvec */
          if(this->_matvec_working_vec.GetLengthLocal() > 0)
          {
-            this->_offd_mat.MatVec( 'N', alpha, this->_matvec_working_vec, beta, y);
+            err = this->_offd_mat.MatVec( 'N', alpha, this->_matvec_working_vec, beta, y);
          }
          
          /* done */
@@ -2206,7 +2210,7 @@ namespace pargemslr
          return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int ParallelCsrMatrixClass<float>::MatVecOffd( char trans, const float &alpha, const VectorClass<float> &x, const float &beta, VectorClass<float> &y);
    template int ParallelCsrMatrixClass<double>::MatVecOffd( char trans, const double &alpha, const VectorClass<double> &x, const double &beta, VectorClass<double> &y);

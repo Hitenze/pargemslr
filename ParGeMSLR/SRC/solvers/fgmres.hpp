@@ -7,6 +7,7 @@
  */
 
 #include <cmath>
+#include <limits>
 #include "../utils/memory.hpp"
 #include "../utils/parallel.hpp"
 #include "../utils/utils.hpp"
@@ -83,6 +84,30 @@ namespace pargemslr
        * @details The location this solver applied to.
        */
       int                              _location;
+      
+      /* A NaN in w on one rank gives a NaN norm on all of them, so no extra reduction is needed to stop together */
+      static void MarkError( int err, VectorType &w)
+      {
+         if(err != PARGEMSLR_SUCCESS)
+         {
+            w.Fill(DataType(std::numeric_limits<double>::quiet_NaN()));
+         }
+      }
+      
+      /* norm is the same on all ranks, reduce the errors only when it is not finite */
+      template <typename RealDataType>
+      static bool AnyRankFailed( int &err, RealDataType norm, int np, MPI_Comm comm)
+      {
+         if(std::isfinite(norm))
+         {
+            return false;
+         }
+         if(np > 1)
+         {
+            PARGEMSLR_MPI_CALL( MPI_Allreduce( MPI_IN_PLACE, &err, 1, MPI_INT, MPI_MAX, comm) );
+         }
+         return err != PARGEMSLR_SUCCESS;
+      }
       
    public:
       
@@ -282,7 +307,8 @@ namespace pargemslr
          int            n_local, i, j, k, err = PARGEMSLR_SUCCESS;
          T              one, zero, mone;
          RealDataType   normb, EPSILON, normr, tolr, t, gam;
-         bool           breakdown;
+         RealDataType   normr0;
+         bool           breakdown, failed;
          T              inormr, hii, hii1;
 
          int np, myid;
@@ -345,10 +371,15 @@ namespace pargemslr
          
          /* Compute the residual norm v = rhs - A*x */
          PARGEMSLR_MEMCPY(v.GetData(), rhs.GetData(), n_local, v.GetDataLocation(), rhs.GetDataLocation(), T);
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_ITERTIME_AMV, (this->_matrix->MatVec( 'N', mone, x, one, v)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_ITERTIME_AMV, (err = this->_matrix->MatVec( 'N', mone, x, one, v)));
+         this->MarkError( err, v);
          
          /* Compute the 2-norm of residual */
          v.Norm2(normr);
+         if(this->AnyRankFailed( err, normr, np, comm))
+         {
+            return err;
+         }
          
          /* the solution is direct */
          if (std::isfinite(normb) && normr <= EPSILON * normb)
@@ -387,10 +418,12 @@ namespace pargemslr
          
          /* Outer loop */
          breakdown = false;
+         failed = false;
          while (this->_iter < this->_maxits) 
          {
             /* Scale the starting vector */
             rs[0] = normr;
+            normr0 = normr;
             inormr = 1.0/normr;
             
             v.Scale(inormr);
@@ -414,21 +447,23 @@ namespace pargemslr
                {
 #ifdef PARGEMSLR_TIMING
                   PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_PRECOND, (err = PargemslrMax(err, this->_preconditioner->Solve(z, v))));
-                  PARGEMSLR_TIME_CALL( comm, PARGEMSLR_ITERTIME_AMV, (this->_matrix->MatVec( 'N', one, z, zero, w)));
+                  PARGEMSLR_TIME_CALL( comm, PARGEMSLR_ITERTIME_AMV, (err = PargemslrMax(err, this->_matrix->MatVec( 'N', one, z, zero, w))));
 #else
                   err = PargemslrMax(err, this->_preconditioner->Solve(z, v));
-                  this->_matrix->MatVec( 'N', one, z, zero, w);
+                  err = PargemslrMax(err, this->_matrix->MatVec( 'N', one, z, zero, w));
 #endif
                }
                else
                {
                   PARGEMSLR_MEMCPY(z.GetData(), v.GetData(), n_local, z.GetDataLocation(), v.GetDataLocation(), T);
 #ifdef PARGEMSLR_TIMING
-                  PARGEMSLR_TIME_CALL( comm, PARGEMSLR_ITERTIME_AMV, (this->_matrix->MatVec( 'N', one, v, zero, w)));
+                  PARGEMSLR_TIME_CALL( comm, PARGEMSLR_ITERTIME_AMV, (err = PargemslrMax(err, this->_matrix->MatVec( 'N', one, v, zero, w))));
 #else
-                  this->_matrix->MatVec( 'N', one, v, zero, w);
+                  err = PargemslrMax(err, this->_matrix->MatVec( 'N', one, v, zero, w));
 #endif
                }
+               
+               this->MarkError( err, w);
                
                /* Modified Gram-schmidt without re-orth */
 #ifdef PARGEMSLR_TIMING
@@ -436,6 +471,12 @@ namespace pargemslr
 #else
                PargemslrMgs( w, V, H, t, i-1, RealDataType(1e-12), RealDataType(-1.0));
 #endif
+               
+               if(this->AnyRankFailed( err, t, np, comm))
+               {
+                  failed = true;
+                  break;
+               }
                
                /* Least squares problem of H */
                for (j = 1; j < i; j++) 
@@ -477,6 +518,14 @@ namespace pargemslr
                }
             } // End of inner loop
             
+            if(failed)
+            {
+               /* x stays at the start of this cycle */
+               this->_iter -= i;
+               normr = normr0;
+               break;
+            }
+            
             /* Print residual norm at the end of each cycle */
             if (this->_print_option==0 && parallel_log::_grank == 0)
             {
@@ -516,7 +565,7 @@ namespace pargemslr
                   v.UpdatePtr( &V(0, 0), V.GetDataLocation() );
                }
                PARGEMSLR_MEMCPY(v.GetData(), rhs.GetData(), n_local, v.GetDataLocation(), rhs.GetDataLocation(), T);
-               this->_matrix->MatVec( 'N', mone, x, one, v);
+               err = PargemslrMax(err, this->_matrix->MatVec( 'N', mone, x, one, v));
                v.Norm2(normr);
                break;
             }
@@ -531,14 +580,15 @@ namespace pargemslr
             }
             PARGEMSLR_MEMCPY(v.GetData(), rhs.GetData(), n_local, v.GetDataLocation(), rhs.GetDataLocation(), T);
 #ifdef PARGEMSLR_TIMING
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_ITERTIME_AMV, (this->_matrix->MatVec( 'N', one, x, zero, w)) );
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_ITERTIME_AMV, (err = PargemslrMax(err, this->_matrix->MatVec( 'N', one, x, zero, w))) );
 #else
-            this->_matrix->MatVec( 'N', one, x, zero, w);
+            err = PargemslrMax(err, this->_matrix->MatVec( 'N', one, x, zero, w));
 #endif            
+            this->MarkError( err, w);
 
             v.Axpy(mone, w);
             v.Norm2(normr);
-            if (normr <= tolr)
+            if (normr <= tolr || this->AnyRankFailed( err, normr, np, comm))
             {
                break;
             }

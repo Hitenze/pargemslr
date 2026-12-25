@@ -1457,6 +1457,7 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    int IluClass<MatrixType, VectorType, DataType>::SolveHostOmpPoly( VectorType &x, VectorType &rhs, int option)
    {
+      int err = PARGEMSLR_SUCCESS;
       
       /* define the data type */
       typedef DataType T;
@@ -1496,7 +1497,7 @@ namespace pargemslr
             if(this->_poly_order > 0)
             {
                /* y_temp = M * rhs */
-               matrix.MatVec( 'N', one, rhs, zero, this->_y_temp);
+               err = PargemslrMax( err, matrix.MatVec( 'N', one, rhs, zero, this->_y_temp));
                /* sum to z */
                this->_z_temp.Axpy( one, this->_y_temp);
                for(i = 1 ; i < this->_poly_order ; i ++)
@@ -1505,7 +1506,7 @@ namespace pargemslr
                   {
                      /* 1 3 5 7 ... */
                      /* y_temp = M * y_temp */
-                     matrix.MatVec( 'N', one, this->_y_temp, zero, x);
+                     err = PargemslrMax( err, matrix.MatVec( 'N', one, this->_y_temp, zero, x));
                      /* sum to x */
                      this->_z_temp.Axpy( one, x);
                   }
@@ -1513,7 +1514,7 @@ namespace pargemslr
                   {
                      /* 2 4 6 8 ... */
                      /* y_temp = M * y_temp */
-                     matrix.MatVec( 'N', one, x, zero, this->_y_temp);
+                     err = PargemslrMax( err, matrix.MatVec( 'N', one, x, zero, this->_y_temp));
                      /* sum to x */
                      this->_z_temp.Axpy( one, this->_y_temp);
                   }
@@ -1521,7 +1522,7 @@ namespace pargemslr
             }
             
             /* apply D */
-            this->_D_poly.MatVec( 'N', one, this->_z_temp, zero, x);
+            err = PargemslrMax( err, this->_D_poly.MatVec( 'N', one, this->_z_temp, zero, x));
             
             break;
          }
@@ -1541,7 +1542,7 @@ namespace pargemslr
             if(this->_poly_order > 0)
             {
                /* y_temp = M * rhs */
-               matrix.MatVec( 'N', one, rhs, zero, this->_y_temp);
+               err = PargemslrMax( err, matrix.MatVec( 'N', one, rhs, zero, this->_y_temp));
                /* sum to x */
                x.Axpy( one, this->_y_temp);
                for(i = 1 ; i < this->_poly_order ; i ++)
@@ -1550,7 +1551,7 @@ namespace pargemslr
                   {
                      /* 1 3 5 7 ... */
                      /* y_temp = M * y_temp */
-                     matrix.MatVec( 'N', one, this->_y_temp, zero, this->_z_temp);
+                     err = PargemslrMax( err, matrix.MatVec( 'N', one, this->_y_temp, zero, this->_z_temp));
                      /* sum to x */
                      x.Axpy( one, this->_z_temp);
                   }
@@ -1558,7 +1559,7 @@ namespace pargemslr
                   {
                      /* 2 4 6 8 ... */
                      /* y_temp = M * y_temp */
-                     matrix.MatVec( 'N', one, this->_z_temp, zero, this->_y_temp);
+                     err = PargemslrMax( err, matrix.MatVec( 'N', one, this->_z_temp, zero, this->_y_temp));
                      /* sum to x */
                      x.Axpy( one, this->_y_temp);
                   }
@@ -1573,7 +1574,7 @@ namespace pargemslr
          }
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int precond_ilu_csr_seq_float::SolveHostOmpPoly( SequentialVectorClass<float> &x, SequentialVectorClass<float> &rhs, int option);
    template int precond_ilu_csr_seq_double::SolveHostOmpPoly( SequentialVectorClass<double> &x, SequentialVectorClass<double> &rhs, int option);
@@ -1583,6 +1584,8 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    int IluClass<MatrixType, VectorType, DataType>::SolveHostOmp( VectorType &x, VectorType &rhs)
    {
+      int err = PARGEMSLR_SUCCESS;
+
       
       /* the solve phase of ilut */
       int   i, j, k1, k2;
@@ -1905,10 +1908,10 @@ namespace pargemslr
             {
                this->_row_perm_vec.GatherPerm(rhs, this->_x_temp);
                /* L solve and D solve */
-               this->SolveHostOmpPoly(x, this->_x_temp, 0);
+               err = PargemslrMax( err, this->SolveHostOmpPoly(x, this->_x_temp, 0));
                
                /* U solve */
-               this->SolveHostOmpPoly(this->_x_temp, x, 1);
+               err = PargemslrMax( err, this->SolveHostOmpPoly(this->_x_temp, x, 1));
                
                if(this->_col_perm_vec.GetLengthLocal() > 0)
                {
@@ -1922,10 +1925,10 @@ namespace pargemslr
             else
             {
                /* L solve and D solve */
-               this->SolveHostOmpPoly(this->_x_temp, rhs, 0);
+               err = PargemslrMax( err, this->SolveHostOmpPoly(this->_x_temp, rhs, 0));
                
                /* U solve */
-               this->SolveHostOmpPoly(x, this->_x_temp, 1);
+               err = PargemslrMax( err, this->SolveHostOmpPoly(x, this->_x_temp, 1));
             }
             
             break;
@@ -1937,7 +1940,7 @@ namespace pargemslr
          }
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int precond_ilu_csr_seq_float::SolveHostOmp( SequentialVectorClass<float> &x, SequentialVectorClass<float> &rhs);
    template int precond_ilu_csr_seq_double::SolveHostOmp( SequentialVectorClass<double> &x, SequentialVectorClass<double> &rhs);
@@ -2016,7 +2019,8 @@ namespace pargemslr
          T one, mone;
          one = 1.0;
          mone = -1.0;
-         this->_matrix->MatVec( 'N', one, x, mone, rhs, milu_v);
+         int err = this->_matrix->MatVec( 'N', one, x, mone, rhs, milu_v);
+         PARGEMSLR_RETURN_ON_ERROR(err);
       }
       
       /* get the diagonal shift */
@@ -2770,7 +2774,8 @@ namespace pargemslr
          T one, mone;
          one = 1.0;
          mone = -1.0;
-         this->_matrix->MatVec( 'N', one, x, mone, rhs, milu_v);
+         int err = this->_matrix->MatVec( 'N', one, x, mone, rhs, milu_v);
+         PARGEMSLR_RETURN_ON_ERROR(err);
       }
       
       PARGEMSLR_CHKERR(n != this->_matrix->GetNumColsLocal())

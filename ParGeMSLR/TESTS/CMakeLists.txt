@@ -84,6 +84,8 @@ pargemslr_add_test_executable(init_mpi_check parallel
   init_mpi_check.cpp)
 pargemslr_add_test_executable(failed_setup_check parallel
   failed_setup_check.cpp)
+pargemslr_add_test_executable(matvec_error_check parallel
+  matvec_error_check.cpp)
 pargemslr_add_test_executable(dense_size_check parallel
   dense_size_check.cpp)
 pargemslr_add_test_executable(bad_files_check parallel
@@ -220,6 +222,8 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(sub_communicator_r3 3 sub_communicator_check)
   pargemslr_add_mpi_test(sub_communicator_r4 4 sub_communicator_check)
   pargemslr_add_mpi_test(init_mpi_r2 2 init_mpi_check)
+  pargemslr_add_mpi_test(matvec_error_r1 1 matvec_error_check)
+  pargemslr_add_mpi_test(matvec_error_r3 3 matvec_error_check)
 
   if(NOT PARGEMSLR_ENABLE_DEBUG_CHECKS)
     function(pargemslr_add_driver_error_test name ranks target dir)

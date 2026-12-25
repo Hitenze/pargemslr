@@ -123,6 +123,7 @@ namespace pargemslr
       this->_level = level;
       this->_option = option;
       this->_gemslr = &gemslr;
+      this->_err = PARGEMSLR_SUCCESS;
       
       if(level >= 0)
       {
@@ -178,35 +179,44 @@ namespace pargemslr
    int ParallelGemslrEBFCMatrixClass<MatrixType, VectorType, DataType>::MatVec( char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y)
    {
       PARGEMSLR_CHKERR(this->_gemslr == NULL);
+      int err;
       switch(this->_option)
       {
          case kGemslrGlobalPrecondGeMSLR:
          {
-            return this->_gemslr->EBFCMatVec(this->_level, trans, alpha, x, beta, y);
+            err = this->_gemslr->EBFCMatVec(this->_level, trans, alpha, x, beta, y);
+            break;
          }
          case kGemslrGlobalPrecondESMSLR:
          {
-            return this->_gemslr->SCMatVec(this->_level, trans, alpha, x, beta, y);
+            err = this->_gemslr->SCMatVec(this->_level, trans, alpha, x, beta, y);
+            break;
          }
          case kGemslrGlobalPrecondPCLR:
          {
-            return this->_gemslr->PCLRMatVec(this->_level, trans, alpha, x, beta, y);
+            err = this->_gemslr->PCLRMatVec(this->_level, trans, alpha, x, beta, y);
+            break;
          }
          case kGemslrGlobalPrecondPSLR:
          {
             PARGEMSLR_ERROR("Unimplemented matvec option.");
-            return PARGEMSLR_ERROR_INVALED_OPTION;
+            err = PARGEMSLR_ERROR_INVALED_OPTION;
+            break;
          }
          case kGemslrGlobalPrecondA:
          {
-            return this->_gemslr->ACMatVec(this->_level, trans, alpha, x, beta, y);
+            err = this->_gemslr->ACMatVec(this->_level, trans, alpha, x, beta, y);
+            break;
          }
          default:
          {
             PARGEMSLR_ERROR("Unkown low-rank matvec option.");
-            return PARGEMSLR_ERROR_INVALED_OPTION;
+            err = PARGEMSLR_ERROR_INVALED_OPTION;
+            break;
          }
       }
+      this->_err = PargemslrMax( this->_err, err);
+      return err;
    }
    template int precond_gemslrebfc_csr_par_float::MatVec( char trans, const float &alpha, ParallelVectorClass<float> &x, const float &beta, ParallelVectorClass<float> &y);
    template int precond_gemslrebfc_csr_par_double::MatVec( char trans, const double &alpha, ParallelVectorClass<double> &x, const double &beta, ParallelVectorClass<double> &y);
@@ -372,6 +382,7 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrSchurMatrixClass<MatrixType, VectorType, DataType>::Solve( VectorType &x, VectorType &rhs)
    {
+      int err = PARGEMSLR_SUCCESS;
       /* solve with the Schur complement is the solve on the NEXT level */
       
       PARGEMSLR_CHKERR(this->_gemslr == NULL);
@@ -397,23 +408,23 @@ namespace pargemslr
 #ifdef PARGEMSLR_TIMING
                if(this->_gemslr->GetSolvePhase() == kGemslrPhaseSetup)
                {
-                  PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, rhs, this->_level)));
+                  PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (err = PargemslrMax( err, this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, rhs, this->_level))));
                }
                else
                {
-                  PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, rhs, this->_level)));
+                  PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (err = PargemslrMax( err, this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, rhs, this->_level))));
                }
 #else
-               this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, rhs, this->_level);
+               err = PargemslrMax( err, this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, rhs, this->_level));
 #endif
                level_str._xlr_temp.Axpy( one, rhs);
                /* C solve */
-               this->_gemslr->SolveLevelGemslr( x, level_str._xlr_temp, this->_level+1, true);
+               err = PargemslrMax( err, this->_gemslr->SolveLevelGemslr( x, level_str._xlr_temp, this->_level+1, true));
             }
             else
             {
                /* C solve */
-               this->_gemslr->SolveLevelGemslr( x, rhs, this->_level+1, true);
+               err = PargemslrMax( err, this->_gemslr->SolveLevelGemslr( x, rhs, this->_level+1, true));
             }
             
             break;
@@ -434,21 +445,21 @@ namespace pargemslr
             if(this->_level == 0)
             {
                /* S-solve */
-               this->_gemslr->SolveLevelEsmslr( x, rhs, this->_level+1, true);
+               err = PargemslrMax( err, this->_gemslr->SolveLevelEsmslr( x, rhs, this->_level+1, true));
                if( level_str._lrc > 0)
                {
                   /* apply the low-rank update */
 #ifdef PARGEMSLR_TIMING
                   if(this->_gemslr->GetSolvePhase() == kGemslrPhaseSetup)
                   {
-                     PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, x, this->_level)));
+                     PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (err = PargemslrMax( err, this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, x, this->_level))));
                   }
                   else
                   {
-                     PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, x, this->_level)));
+                     PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (err = PargemslrMax( err, this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, x, this->_level))));
                   }
 #else
-                  this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, x, this->_level);
+                  err = PargemslrMax( err, this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, x, this->_level));
 #endif
                   x.Axpy( one, level_str._xlr_temp);
                }
@@ -461,23 +472,23 @@ namespace pargemslr
 #ifdef PARGEMSLR_TIMING
                   if(this->_gemslr->GetSolvePhase() == kGemslrPhaseSetup)
                   {
-                     PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, rhs, this->_level)));
+                     PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (err = PargemslrMax( err, this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, rhs, this->_level))));
                   }
                   else
                   {
-                     PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, rhs, this->_level)));
+                     PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (err = PargemslrMax( err, this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, rhs, this->_level))));
                   }
 #else
-                  this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, rhs, this->_level);
+                  err = PargemslrMax( err, this->_gemslr->SolveApplyLowRankLevel( level_str._xlr_temp, rhs, this->_level));
 #endif
                   level_str._xlr_temp.Axpy( one, rhs);
                   /* C solve */
-                  this->_gemslr->SolveLevelEsmslr( x, level_str._xlr_temp, this->_level+1, true);
+                  err = PargemslrMax( err, this->_gemslr->SolveLevelEsmslr( x, level_str._xlr_temp, this->_level+1, true));
                }
                else
                {
                   /* C solve */
-                  this->_gemslr->SolveLevelEsmslr( x, rhs, this->_level+1, true);
+                  err = PargemslrMax( err, this->_gemslr->SolveLevelEsmslr( x, rhs, this->_level+1, true));
                }
             }
             
@@ -494,7 +505,7 @@ namespace pargemslr
          }
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int precond_gemslr_schur_par_float::Solve( ParallelVectorClass<float> &x, ParallelVectorClass<float> &rhs);
    template int precond_gemslr_schur_par_double::Solve( ParallelVectorClass<double> &x, ParallelVectorClass<double> &rhs);
@@ -4178,7 +4189,7 @@ perm_gemslr_global:
        *       S = C_diag - (C_diag - S) => R = C_diag - S.
        * 
        */
-      int option;
+      int option, err = PARGEMSLR_SUCCESS;
       
       /* explicit Schur complement */
       int         rank, level, lr_option;
@@ -4257,10 +4268,11 @@ perm_gemslr_global:
             test_v.Plot(parallel_log::_grank,0,6);
             */
             
+            err = PargemslrMax( err, level_str._EBFC.GetError());
             if(level_str._lrc < 0)
             {
                /* the basis does not fit */
-               int err = -level_str._lrc;
+               err = -level_str._lrc;
                level_str._lrc = 0;
                return err;
             }
@@ -4387,10 +4399,11 @@ perm_gemslr_global:
                }
             }
             
+            err = PargemslrMax( err, level_str._EBFC.GetError());
             if(level_str._lrc < 0)
             {
                /* the basis does not fit */
-               int err = -level_str._lrc;
+               err = -level_str._lrc;
                level_str._lrc = 0;
                return err;
             }
@@ -4481,9 +4494,10 @@ perm_gemslr_global:
                }
             }
             
+            err = PargemslrMax( err, this->_lev_A[0]._EBFC.GetError());
             if(this->_lev_A[0]._lrc < 0)
             {
-               int err = -this->_lev_A[0]._lrc;
+               err = -this->_lev_A[0]._lrc;
                this->_lev_A[0]._lrc = 0;
                return err;
             }
@@ -4519,7 +4533,7 @@ perm_gemslr_global:
          }
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_par_float::SetupLowRank( ParallelVectorClass<float> &x, ParallelVectorClass<float> &rhs);
@@ -5420,8 +5434,11 @@ perm_gemslr_global:
       {
          typename ParallelMatchingClass<MatrixType, VectorType, DataType>::GuardClass guard(this->_matching, this->_matrix);
          int err = this->Solve( this->_matching.GetSolution(), this->_matching.BeginSolve(rhs));
-         return err == PARGEMSLR_SUCCESS ? this->_matching.EndSolve(x) : err;
+         /* communicates, so do it also after an error of only this rank */
+         return PargemslrMax( err, this->_matching.EndSolve(x));
       }
+      
+      int err = PARGEMSLR_SUCCESS;
       
       /* Wrapper */
       if(this->_lev_A[0]._lrc > 0)
@@ -5435,9 +5452,9 @@ perm_gemslr_global:
          /* In this case, apply the low-rank correction first, M^{-1}(I+LR)x */
          /* apply low-rank */
 #ifdef PARGEMSLR_TIMING
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (this->SolveApplyLowRankLevel( this->_lev_A[0]._xlr_temp, rhs, -1)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (err = PargemslrMax( err, this->SolveApplyLowRankLevel( this->_lev_A[0]._xlr_temp, rhs, -1))));
 #else
-         this->SolveApplyLowRankLevel( this->_lev_A[0]._xlr_temp, rhs, -1);
+         err = PargemslrMax( err, this->SolveApplyLowRankLevel( this->_lev_A[0]._xlr_temp, rhs, -1));
 #endif
          this->_lev_A[0]._xlr_temp.Axpy( one, rhs);
       }
@@ -5452,24 +5469,24 @@ perm_gemslr_global:
             if(this->_gemslr_setups._solve_option_setup == kGemslrMulSolve)
             {
                /* multiplicative solve */
-               this->SolveLevelGemslrMul( x, temp_rhs, 0, true);
+               err = PargemslrMax( err, this->SolveLevelGemslrMul( x, temp_rhs, 0, true));
             }
             else
             {
-               this->SolveLevelGemslr( x, temp_rhs, 0, true);
+               err = PargemslrMax( err, this->SolveLevelGemslr( x, temp_rhs, 0, true));
             }
             break;
          }
          case kGemslrGlobalPrecondESMSLR:
          {
             /* explicite Schur complement */
-            this->SolveLevelEsmslr( x, temp_rhs, 0, true);
+            err = PargemslrMax( err, this->SolveLevelEsmslr( x, temp_rhs, 0, true));
             break;
          }
          case kGemslrGlobalPrecondPSLR:
          {
             /* PSLR solve */
-            this->SolveLevelPslr( x, temp_rhs, 0, true);
+            err = PargemslrMax( err, this->SolveLevelPslr( x, temp_rhs, 0, true));
             break;
          }
          default:
@@ -5480,7 +5497,7 @@ perm_gemslr_global:
          }
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int precond_gemslr_csr_par_float::Solve( ParallelVectorClass<float> &x, ParallelVectorClass<float> &rhs);
    template int precond_gemslr_csr_par_double::Solve( ParallelVectorClass<double> &x, ParallelVectorClass<double> &rhs);
@@ -5490,6 +5507,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::SolveLevelGemslr( VectorType &x_out, VectorType &rhs_in, int level, bool doperm)
    {
+      int err = PARGEMSLR_SUCCESS;
       
       /* Buffer used: 
        * 1. _rhs_temp and _sol_temp if permutation enabled.
@@ -5551,14 +5569,14 @@ perm_gemslr_global:
 #ifdef PARGEMSLR_TIMING
          if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, this->SolveB(x, rhs, 0, level));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, err = PargemslrMax( err, this->SolveB(x, rhs, 0, level)));
          }
          else
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT_L, this->SolveB(x, rhs, 0, level));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT_L, err = PargemslrMax( err, this->SolveB(x, rhs, 0, level)));
          }
 #else
-         this->SolveB(x, rhs, 0, level);
+         err = PargemslrMax( err, this->SolveB(x, rhs, 0, level));
 #endif
          
          /* might need to apply permutation 
@@ -5570,7 +5588,7 @@ perm_gemslr_global:
             level_str._comm_helper.DataTransferReverse(level_str._sol_temp, x_out, this->_location, this->_location);
          }
          
-         return PARGEMSLR_SUCCESS;
+         return err;
          
       }
       
@@ -5619,28 +5637,28 @@ perm_gemslr_global:
          /* Step 1: z_u = U\L\rhs_u */
          if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (this->SolveB(zu, rhsu, 0, level)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (err = PargemslrMax( err, this->SolveB(zu, rhsu, 0, level))));
          }
          else
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT, (this->SolveB(zu, rhsu, 0, level)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT, (err = PargemslrMax( err, this->SolveB(zu, rhsu, 0, level))));
          }
 #else
-         this->SolveB(zu, rhsu, 0, level);
+         err = PargemslrMax( err, this->SolveB(zu, rhsu, 0, level));
 #endif
          
          /* Step 2: z_l = -E * z_u */
 #ifdef PARGEMSLR_TIMING
          if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (level_str._E_mat.MatVec( 'N', mone, zu, zero, zl)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', mone, zu, zero, zl))));
          }
          else
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_EMV, (level_str._E_mat.MatVec( 'N', mone, zu, zero, zl)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_EMV, (err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', mone, zu, zero, zl))));
          }
 #else
-         level_str._E_mat.MatVec( 'N', mone, zu, zero, zl);
+         err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', mone, zu, zero, zl));
 #endif
          
          /* Step 3: z_l = rhs_l + z_l = rhs_l - E * z_u */
@@ -5657,7 +5675,7 @@ perm_gemslr_global:
           * buffer 3 and 4 used
           */
          xl.Fill(zero);
-         this->_inner_iters_solver.Solve(xl, zl);
+         err = PargemslrMax( err, this->_inner_iters_solver.Solve(xl, zl));
       }
       else
       {
@@ -5667,18 +5685,18 @@ perm_gemslr_global:
 #ifdef PARGEMSLR_TIMING
             if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
             {
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level)));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (err = PargemslrMax( err, this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level))));
             }
             else
             {
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level)));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (err = PargemslrMax( err, this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level))));
             }
 #else
-            this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level);
+            err = PargemslrMax( err, this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level));
 #endif
             zl.Axpy( one, level_str._xlr_temp);
          }
-         this->SolveLevelGemslr( xl, zl, level+1, true);
+         err = PargemslrMax( err, this->SolveLevelGemslr( xl, zl, level+1, true));
       }
       
       /* Step 5: z_u = - F * x_l */
@@ -5686,14 +5704,14 @@ perm_gemslr_global:
 #ifdef PARGEMSLR_TIMING
       if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
       {
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, (level_str._F_mat.MatVec( 'N', mone, xl, zero, zu)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, (err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', mone, xl, zero, zu))));
       }
       else
       {
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_FMV, (level_str._F_mat.MatVec( 'N', mone, xl, zero, zu)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_FMV, (err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', mone, xl, zero, zu))));
       }
 #else
-      level_str._F_mat.MatVec( 'N', mone, xl, zero, zu);
+      err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', mone, xl, zero, zu));
 #endif
       /* Step 6: z_u = rhs_u - F * x_l */
       zu.Axpy(one, rhsu);
@@ -5702,14 +5720,14 @@ perm_gemslr_global:
 #ifdef PARGEMSLR_TIMING
       if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
       {
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (this->SolveB(xu, zu, 0, level)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (err = PargemslrMax( err, this->SolveB(xu, zu, 0, level))));
       }
       else
       {
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT, (this->SolveB(xu, zu, 0, level)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT, (err = PargemslrMax( err, this->SolveB(xu, zu, 0, level))));
       }
 #else
-      this->SolveB(xu, zu, 0, level);
+      err = PargemslrMax( err, this->SolveB(xu, zu, 0, level));
 #endif
 
       /* might need to apply permutation 
@@ -5733,7 +5751,7 @@ perm_gemslr_global:
       zu.Clear();
       zl.Clear();
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int precond_gemslr_csr_par_float::SolveLevelGemslr( ParallelVectorClass<float> &x_out, ParallelVectorClass<float> &rhs_in, int level, bool doperm);
    template int precond_gemslr_csr_par_double::SolveLevelGemslr( ParallelVectorClass<double> &x_out, ParallelVectorClass<double> &rhs_in, int level, bool doperm);
@@ -5743,6 +5761,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::SolveLevelGemslrMul( VectorType &x_out, VectorType &rhs_in, int level, bool doperm)
    {
+      int err = PARGEMSLR_SUCCESS;
       
       /* Buffer used: 
        * 1. _rhs_temp and _sol_temp if permutation enabled.
@@ -5802,14 +5821,14 @@ perm_gemslr_global:
 #ifdef PARGEMSLR_TIMING
          if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, this->SolveB(x, rhs, 0, level));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, err = PargemslrMax( err, this->SolveB(x, rhs, 0, level)));
          }
          else
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT_L, this->SolveB(x, rhs, 0, level));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT_L, err = PargemslrMax( err, this->SolveB(x, rhs, 0, level)));
          }
 #else
-         this->SolveB(x, rhs, 0, level);
+         err = PargemslrMax( err, this->SolveB(x, rhs, 0, level));
 #endif
          
          /* might need to apply permutation 
@@ -5821,7 +5840,7 @@ perm_gemslr_global:
             level_str._comm_helper.DataTransferReverse(level_str._sol_temp, x_out, this->_location, this->_location);
          }
          
-         return PARGEMSLR_SUCCESS;
+         return err;
          
       }
       
@@ -5881,14 +5900,14 @@ perm_gemslr_global:
        */
       if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
       {
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (this->SolveB(xu, rhsu, 0, level)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (err = PargemslrMax( err, this->SolveB(xu, rhsu, 0, level))));
       }
       else
       {
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT, (this->SolveB(xu, rhsu, 0, level)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT, (err = PargemslrMax( err, this->SolveB(xu, rhsu, 0, level))));
       }
 #else
-      this->SolveB(xu, rhsu, 0, level);
+      err = PargemslrMax( err, this->SolveB(xu, rhsu, 0, level));
 #endif
       
       /* Step 2: z = b - Ax 
@@ -5897,17 +5916,17 @@ perm_gemslr_global:
        */
       zu.Fill(zero);
       zu.Axpy(one, rhsu);
-      this->BMatVec( level, 0, 'N', mone, xu, one, zu);
+      err = PargemslrMax( err, this->BMatVec( level, 0, 'N', mone, xu, one, zu));
       
-      level_str._E_mat.MatVec( 'N', mone, xu, one, rhsl, zl); 
+      err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', mone, xu, one, rhsl, zl)); 
       
       /* Step 3: z_l = R*x = z_l - (EB^{-1})z_u 
        * y_u is used as the temp buffer
        */
       //yu.Fill(zero);
-      this->SolveB(yu, zu, solve_option, level);
+      err = PargemslrMax( err, this->SolveB(yu, zu, solve_option, level));
       
-      level_str._E_mat.MatVec( 'N', mone, yu, one, zl);
+      err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', mone, yu, one, zl));
       
       /* Step 4: apply the low-rank correction 
        * z_l = C\z_l + W*H*W' * z_l
@@ -5919,7 +5938,7 @@ perm_gemslr_global:
           * buffer 3 and 4 are used.
           */
          xl.Fill(zero);
-         this->_inner_iters_solver.Solve(xl, zl);
+         err = PargemslrMax( err, this->_inner_iters_solver.Solve(xl, zl));
       }
       else
       {
@@ -5929,25 +5948,25 @@ perm_gemslr_global:
 #ifdef PARGEMSLR_TIMING
             if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
             {
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level)));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (err = PargemslrMax( err, this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level))));
             }
             else
             {
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level)));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (err = PargemslrMax( err, this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level))));
             }
 #else
-            this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level);
+            err = PargemslrMax( err, this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level));
 #endif
             zl.Axpy( one, level_str._xlr_temp);
          }
-         this->SolveLevelGemslrMul( xl, zl, level+1, true);
+         err = PargemslrMax( err, this->SolveLevelGemslrMul( xl, zl, level+1, true));
       }
       
       /* Step 5: 5. x = x + [-B^{-1}F;I]xl
        * note that we know the original z has the lower part equals to 0, we can directly put zl into xl
        */
-      level_str._F_mat.MatVec( 'N', mone, xl, zero, yu);
-      this->SolveB(zu, yu, solve_option, level);
+      err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', mone, xl, zero, yu));
+      err = PargemslrMax( err, this->SolveB(zu, yu, solve_option, level));
       
       xu.Axpy(one, zu);
       
@@ -5975,7 +5994,7 @@ perm_gemslr_global:
       zu.Clear();
       zl.Clear();
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int precond_gemslr_csr_par_float::SolveLevelGemslrMul( ParallelVectorClass<float> &x_out, ParallelVectorClass<float> &rhs_in, int level, bool doperm);
    template int precond_gemslr_csr_par_double::SolveLevelGemslrMul( ParallelVectorClass<double> &x_out, ParallelVectorClass<double> &rhs_in, int level, bool doperm);
@@ -5985,6 +6004,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::SolveLevelEsmslr( VectorType &x_out, VectorType &rhs_in, int level, bool doperm)
    {
+      int err = PARGEMSLR_SUCCESS;
       
       /* buffer used:
        * 1, 2 used on the last level
@@ -6041,14 +6061,14 @@ perm_gemslr_global:
 #ifdef PARGEMSLR_TIMING
          if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, this->SolveB(x, rhs, 0, level));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, err = PargemslrMax( err, this->SolveB(x, rhs, 0, level)));
          }
          else
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT_L, this->SolveB(x, rhs, 0, level));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT_L, err = PargemslrMax( err, this->SolveB(x, rhs, 0, level)));
          }
 #else
-         this->SolveB(x, rhs, 0, level);
+         err = PargemslrMax( err, this->SolveB(x, rhs, 0, level));
 #endif
          
          /* might need to apply permutation 
@@ -6060,7 +6080,7 @@ perm_gemslr_global:
             level_str._comm_helper.DataTransferReverse(level_str._sol_temp, x_out, this->_location, this->_location);
          }
          
-         return PARGEMSLR_SUCCESS;
+         return err;
          
       }
       
@@ -6122,7 +6142,7 @@ perm_gemslr_global:
          /* 1st, apply L solve
           * x_u = L \ rhs_u
           */
-         ilup->SolveL(xu.GetDataVector(), rhsu.GetDataVector());
+         err = PargemslrMax( err, ilup->SolveL(xu.GetDataVector(), rhsu.GetDataVector()));
          
          /* 2nd, compute the right-hand-side for the global schur system
           * z_l = rhs_l - EU^{-1}*x_u
@@ -6130,7 +6150,7 @@ perm_gemslr_global:
          
          zl.Fill(zero);
          zl.Axpy(one, rhsl);
-         EU.MatVec( 'N', mone, xu, one, zl);
+         err = PargemslrMax( err, EU.MatVec( 'N', mone, xu, one, zl));
          
          /* 3rd need to solve global Schur Complement 
           * x_l = S^{-1}z_l
@@ -6144,26 +6164,26 @@ perm_gemslr_global:
                 * 4 and 5 might be used
                 */
                xl.Fill(zero);
-               this->_inner_iters_solver.Solve( xl, zl);
+               err = PargemslrMax( err, this->_inner_iters_solver.Solve( xl, zl));
             }
             else
             {
                /* solve, S^{-1} = (LR+I)*C^{-1} */
-               this->SolveLevelEsmslr( xl, zl, level+1, true);
+               err = PargemslrMax( err, this->SolveLevelEsmslr( xl, zl, level+1, true));
                if( level_str._lrc > 0)
                {
                   /* apply the low-rank update */
 #ifdef PARGEMSLR_TIMING
                   if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
                   {
-                     PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (this->SolveApplyLowRankLevel( level_str._xlr_temp, xl, level)));
+                     PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (err = PargemslrMax( err, this->SolveApplyLowRankLevel( level_str._xlr_temp, xl, level))));
                   }
                   else
                   {
-                     PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (this->SolveApplyLowRankLevel( level_str._xlr_temp, xl, level)));
+                     PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (err = PargemslrMax( err, this->SolveApplyLowRankLevel( level_str._xlr_temp, xl, level))));
                   }
 #else
-                  this->SolveApplyLowRankLevel( level_str._xlr_temp, xl, level);
+                  err = PargemslrMax( err, this->SolveApplyLowRankLevel( level_str._xlr_temp, xl, level));
 #endif
                   xl.Axpy( one, level_str._xlr_temp);
                }
@@ -6174,10 +6194,10 @@ perm_gemslr_global:
           */
          zu.Fill(zero);
          zu.Axpy(one, xu);
-         LF.MatVec( 'N', mone, xl, one, zu);
+         err = PargemslrMax( err, LF.MatVec( 'N', mone, xl, one, zu));
          
          /* 5th need to solve x_u = U \ z_u */
-         ilup->SolveU(xu.GetDataVector(), zu.GetDataVector());
+         err = PargemslrMax( err, ilup->SolveU(xu.GetDataVector(), zu.GetDataVector()));
             
          /* might need to apply permutation 
           * This is always done on the top level
@@ -6194,7 +6214,7 @@ perm_gemslr_global:
          level_str._work_vector_occupied[2] = 0;
 #endif
 
-         return PARGEMSLR_SUCCESS;
+         return err;
          
       }
       
@@ -6243,28 +6263,28 @@ perm_gemslr_global:
          /* Step 1: z_u = U\L\rhs_u */
          if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (this->SolveB(zu, rhsu, 0, level)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (err = PargemslrMax( err, this->SolveB(zu, rhsu, 0, level))));
          }
          else
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT, (this->SolveB(zu, rhsu, 0, level)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT, (err = PargemslrMax( err, this->SolveB(zu, rhsu, 0, level))));
          }
 #else
-         this->SolveB(zu, rhsu, 0, level);
+         err = PargemslrMax( err, this->SolveB(zu, rhsu, 0, level));
 #endif
          
          /* Step 2: z_l = -E * z_u */
 #ifdef PARGEMSLR_TIMING
          if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (level_str._E_mat.MatVec( 'N', mone, zu, zero, zl)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', mone, zu, zero, zl))));
          }
          else
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_EMV, (level_str._E_mat.MatVec( 'N', mone, zu, zero, zl)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_EMV, (err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', mone, zu, zero, zl))));
          }
 #else
-         level_str._E_mat.MatVec( 'N', mone, zu, zero, zl);
+         err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', mone, zu, zero, zl));
 #endif
          
          /* Step 3: z_l = rhs_l + z_l = rhs_l - E * z_u */
@@ -6280,7 +6300,7 @@ perm_gemslr_global:
           * 3 and 4 used
           */
          xl.Fill(zero);
-         this->_inner_iters_solver.Solve(xl, zl);
+         err = PargemslrMax( err, this->_inner_iters_solver.Solve(xl, zl));
       }
       else
       {
@@ -6290,18 +6310,18 @@ perm_gemslr_global:
 #ifdef PARGEMSLR_TIMING
             if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
             {
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level)));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, (err = PargemslrMax( err, this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level))));
             }
             else
             {
-               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level)));
+               PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_LRC, (err = PargemslrMax( err, this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level))));
             }
 #else
-            this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level);
+            err = PargemslrMax( err, this->SolveApplyLowRankLevel( level_str._xlr_temp, zl, level));
 #endif
             zl.Axpy( one, level_str._xlr_temp);
          }
-         this->SolveLevelEsmslr( xl, zl, level+1, true);
+         err = PargemslrMax( err, this->SolveLevelEsmslr( xl, zl, level+1, true));
       }
       
       /* Step 5: z_u = - F * x_l */
@@ -6309,14 +6329,14 @@ perm_gemslr_global:
 #ifdef PARGEMSLR_TIMING
       if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
       {
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, (level_str._F_mat.MatVec( 'N', mone, xl, zero, zu)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, (err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', mone, xl, zero, zu))));
       }
       else
       {
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_FMV, (level_str._F_mat.MatVec( 'N', mone, xl, zero, zu)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_FMV, (err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', mone, xl, zero, zu))));
       }
 #else
-      level_str._F_mat.MatVec( 'N', mone, xl, zero, zu);
+      err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', mone, xl, zero, zu));
 #endif
       /* Step 6: z_u = rhs_u - F * x_l */
       zu.Axpy(one, rhsu);
@@ -6325,14 +6345,14 @@ perm_gemslr_global:
 #ifdef PARGEMSLR_TIMING
       if(this->_gemslr_setups._solve_phase_setup == kGemslrPhaseSetup)
       {
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (this->SolveB(xu, zu, 0, level)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (err = PargemslrMax( err, this->SolveB(xu, zu, 0, level))));
       }
       else
       {
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT, (this->SolveB(xu, zu, 0, level)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_PRECTIME_ILUT, (err = PargemslrMax( err, this->SolveB(xu, zu, 0, level))));
       }
 #else
-      this->SolveB(xu, zu, 0, level);
+      err = PargemslrMax( err, this->SolveB(xu, zu, 0, level));
 #endif
 
       /* might need to apply permutation 
@@ -6357,7 +6377,7 @@ perm_gemslr_global:
       zu.Clear();
       zl.Clear();
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int precond_gemslr_csr_par_float::SolveLevelEsmslr( ParallelVectorClass<float> &x_out, ParallelVectorClass<float> &rhs_in, int level, bool doperm);
    template int precond_gemslr_csr_par_double::SolveLevelEsmslr( ParallelVectorClass<double> &x_out, ParallelVectorClass<double> &rhs_in, int level, bool doperm);
@@ -6377,6 +6397,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::SolveB( VectorType &x, VectorType &rhs, int option, int level)
    {
+      int err = PARGEMSLR_SUCCESS;
       /* the solve with B on a certain level 
        * Buffer used: 5 and 6 used in residual iteration. \n 
        * No extra buffer required if turn off residual iteration.
@@ -6407,7 +6428,7 @@ perm_gemslr_global:
       }
       
 #ifdef PARGEMSLR_OPENMP
-#pragma omp parallel for private(i, n1, n2) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
+#pragma omp parallel for private(i, n1, n2) reduction(max:err) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
 #endif
       for(i = 0 ; i < ncomp ; i ++)
       {
@@ -6449,7 +6470,7 @@ perm_gemslr_global:
                /* ri = rhsi - B * xi */
                ri.Fill(DataType());
                ri.Axpy(one, rhsi);
-               level_str._B_mat_v[i].MatVec( 'N', mone, xi, one, ri);
+               err = PargemslrMax( err, level_str._B_mat_v[i].MatVec( 'N', mone, xi, one, ri));
                
                /* now solve B*ei = ri */
                ei.Fill(DataType());
@@ -6462,9 +6483,9 @@ perm_gemslr_global:
                         IluClass<CsrMatrixClass<DataType>, SequentialVectorClass<DataType>, DataType> *ilup 
                                     = (IluClass<CsrMatrixClass<DataType>, SequentialVectorClass<DataType>, DataType>*) level_str._B_solver[0];
                         
-                        ilup->SolveL(ei, ri);
+                        err = PargemslrMax( err, ilup->SolveL(ei, ri));
                         PARGEMSLR_MEMCPY( ri.GetData(), ei.GetData(), n2 - n1, this->_location, this->_location, DataType);
-                        ilup->SolveU(ei, ri);
+                        err = PargemslrMax( err, ilup->SolveU(ei, ri));
                         
                         break;
                      }
@@ -6474,11 +6495,11 @@ perm_gemslr_global:
                   {
                      if(option == 0 && level_str._B_solver != NULL)
                      {
-                        level_str._B_solver[i]->Solve(ei, ri);
+                        err = PargemslrMax( err, level_str._B_solver[i]->Solve(ei, ri));
                      }
                      else
                      {
-                        level_str._B_precond[i]->Solve(ei, ri);
+                        err = PargemslrMax( err, level_str._B_precond[i]->Solve(ei, ri));
                      }
                      break;
                   }
@@ -6511,9 +6532,9 @@ perm_gemslr_global:
                      IluClass<CsrMatrixClass<DataType>, SequentialVectorClass<DataType>, DataType> *ilup 
                                  = (IluClass<CsrMatrixClass<DataType>, SequentialVectorClass<DataType>, DataType>*) level_str._B_solver[0];
                      
-                     ilup->SolveL(xi, rhsi);
+                     err = PargemslrMax( err, ilup->SolveL(xi, rhsi));
                      PARGEMSLR_MEMCPY( rhsi.GetData(), xi.GetData(), n2 - n1, this->_location, this->_location, DataType);
-                     ilup->SolveU(xi, rhsi);
+                     err = PargemslrMax( err, ilup->SolveU(xi, rhsi));
                      
                      break;
                   }
@@ -6523,11 +6544,11 @@ perm_gemslr_global:
                {
                   if(option == 0 && level_str._B_solver != NULL)
                   {
-                     level_str._B_solver[i]->Solve(xi, rhsi);
+                     err = PargemslrMax( err, level_str._B_solver[i]->Solve(xi, rhsi));
                   }
                   else
                   {
-                     level_str._B_precond[i]->Solve(xi, rhsi);
+                     err = PargemslrMax( err, level_str._B_precond[i]->Solve(xi, rhsi));
                   }
                   break;
                }
@@ -6544,7 +6565,7 @@ perm_gemslr_global:
          
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int precond_gemslr_csr_par_float::SolveB( ParallelVectorClass<float> &x, ParallelVectorClass<float> &rhs, int option, int level);
    template int precond_gemslr_csr_par_double::SolveB( ParallelVectorClass<double> &x, ParallelVectorClass<double> &rhs, int option, int level);
@@ -6554,6 +6575,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::SolveApplyLowRankLevel( VectorType &x, VectorType &rhs, int level)
    {
+      int err = PARGEMSLR_SUCCESS;
       
       /* define the data type */
       typedef DataType T;
@@ -6578,11 +6600,11 @@ perm_gemslr_global:
           * typically should not reach here, we have another check outside
           */
          x.Fill(0.0);
-         return PARGEMSLR_SUCCESS;
+         return err;
       }
    
       /* Step1: W'*x */
-      level_str._Wk.MatVec('C', one, rhs, zero, level_str._xlr1_temp);
+      err = PargemslrMax( err, level_str._Wk.MatVec('C', one, rhs, zero, level_str._xlr1_temp));
       
       /* Step2: H*W'*x 
        * Note that this communication need to go back to the host
@@ -6601,14 +6623,14 @@ perm_gemslr_global:
          PARGEMSLR_MPI_CALL( PargemslrMpiAllreduce( level_str._xlr1_temp.GetData(), level_str._xlr2_temp.GetData(), level_str._xlr1_temp.GetLengthLocal(), MPI_SUM, comm) );
       }
       
-      level_str._WHk.MatVec('N', one, level_str._xlr2_temp, zero, x);
+      err = PargemslrMax( err, level_str._WHk.MatVec('N', one, level_str._xlr2_temp, zero, x));
       
       //level_str._Hk.MatVec('N', one, level_str._xlr2_temp, zero, level_str._xlr1_temp);
       
       /* Step3: W*H*W'*x */
       //level_str._Wk.MatVec('N', one, level_str._xlr1_temp, zero, x);
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_par_float::SolveApplyLowRankLevel( ParallelVectorClass<float> &x, ParallelVectorClass<float> &rhs, int level);
@@ -6634,6 +6656,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::EBFCMatVec( int level, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y)
    {
+      int err = PARGEMSLR_SUCCESS;
       
       /* Buffer used:
        * 1 and 2
@@ -6688,29 +6711,29 @@ perm_gemslr_global:
       zl.UpdatePtr( z_temp.GetData()+level_str._F_mat.GetNumRowsLocal(), this->_location);
       
       /* Solve with C with GeMSLR */
-      this->SolveLevelGemslr( zl, x, level+1, true);
+      err = PargemslrMax( err, this->SolveLevelGemslr( zl, x, level+1, true));
       
       /* compute y = x - C_i * zl */
-      this->CMatVec( level, 0, 'N', mone, zl, zero, y);
+      err = PargemslrMax( err, this->CMatVec( level, 0, 'N', mone, zl, zero, y));
       y.Axpy(one, x);
       
       /* Matvec with E */
 #ifdef PARGEMSLR_TIMING
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, (level_str._F_mat.MatVec( 'N', one, zl, zero, zu)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, (err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', one, zl, zero, zu))));
       
       /* Solve with B */
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (this->SolveB(yu, zu, 0, level)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (err = PargemslrMax( err, this->SolveB(yu, zu, 0, level))));
       
       /* Matvec with F */
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (level_str._E_mat.MatVec( 'N', one, yu, one, y)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', one, yu, one, y))));
 #else
-      level_str._F_mat.MatVec( 'N', one, zl, zero, zu);
+      err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', one, zl, zero, zu));
       
       /* Solve with B */
-      this->SolveB(yu, zu, 0, level);
+      err = PargemslrMax( err, this->SolveB(yu, zu, 0, level));
       
       /* Matvec with F */
-      level_str._E_mat.MatVec( 'N', one, yu, one, y);
+      err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', one, yu, one, y));
 #endif
 
       y_temp.Clear();
@@ -6721,7 +6744,7 @@ perm_gemslr_global:
       level_str._work_vector_occupied[2] = 0;
 #endif
 
-      return PARGEMSLR_SUCCESS;
+      return err;
    
    }
    template int precond_gemslr_csr_par_float::EBFCMatVec( int level, char trans, const float &alpha, ParallelVectorClass<float> &x, const float &beta, ParallelVectorClass<float> &y);
@@ -6732,6 +6755,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::RAPEBFCMatVec( int level, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y)
    {
+      int err = PARGEMSLR_SUCCESS;
       
       /* Buffer used:
        * 1 and 2
@@ -6786,53 +6810,53 @@ perm_gemslr_global:
       zl.UpdatePtr( z_temp.GetData()+level_str._F_mat.GetNumRowsLocal(), this->_location);
       
       /* Solve with C with GeMSLR */
-      this->SolveLevelGemslrMul( zl, x, level+1, true);
+      err = PargemslrMax( err, this->SolveLevelGemslrMul( zl, x, level+1, true));
       
       /* compute y = x - C_i * zl */
-      this->CMatVec( level, 0, 'N', mone, zl, zero, y);
+      err = PargemslrMax( err, this->CMatVec( level, 0, 'N', mone, zl, zero, y));
       y.Axpy(one, x);
       
       /* after that, we need 2EB^{-1}F - EB^{-1}BB^{-1}F */
       
 #ifdef PARGEMSLR_TIMING
       /* Matvec with F */
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, (level_str._F_mat.MatVec( 'N', one, zl, zero, zu)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, (err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', one, zl, zero, zu))));
       
       /* Solve with B */
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (this->SolveB(yu, zu, solve_option, level)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (err = PargemslrMax( err, this->SolveB(yu, zu, solve_option, level))));
       
       /* y = 2EB^{-1}F */
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (level_str._E_mat.MatVec( 'N', two, yu, one, y)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', two, yu, one, y))));
       
       /* zu = BB^{-1}F */
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_BMV, (this->BMatVec(level, 0, 'N', one, yu, zero, zu)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_BMV, (err = PargemslrMax( err, this->BMatVec(level, 0, 'N', one, yu, zero, zu))));
       
       /* yu = B^{-1}BB^{-1}F */
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (this->SolveB(yu, zu, solve_option, level)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (err = PargemslrMax( err, this->SolveB(yu, zu, solve_option, level))));
       
       /* y -= EB^{-1}BB^{-1}F */
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (level_str._E_mat.MatVec( 'N', mone, yu, one, y)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', mone, yu, one, y))));
       
 #else
       /* Matvec with F */
-      level_str._F_mat.MatVec( 'N', one, zl, zero, zu);
+      err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', one, zl, zero, zu));
       
       /* Solve with B */
-      this->SolveB(yu, zu, solve_option, level);
+      err = PargemslrMax( err, this->SolveB(yu, zu, solve_option, level));
       
       /* after this, we need (2E + EB^{-1}B)B^{-1}F */
       
       /* y = 2EB^{-1}F */
-      level_str._E_mat.MatVec( 'N', two, yu, one, y);
+      err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', two, yu, one, y));
       
       /* zu = BB^{-1}F */
-      this->BMatVec(level, 0, 'N', one, yu, zero, zu);
+      err = PargemslrMax( err, this->BMatVec(level, 0, 'N', one, yu, zero, zu));
       
       /* yu = B^{-1}BB^{-1}F */
-      this->SolveB(yu, zu, solve_option, level);
+      err = PargemslrMax( err, this->SolveB(yu, zu, solve_option, level));
       
       /* y -= EB^{-1}BB^{-1}F */
-      level_str._E_mat.MatVec( 'N', mone, yu, one, y);
+      err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', mone, yu, one, y));
       
 #endif
       
@@ -6844,7 +6868,7 @@ perm_gemslr_global:
       level_str._work_vector_occupied[2] = 0;
 #endif
 
-      return PARGEMSLR_SUCCESS;
+      return err;
    
    }
    template int precond_gemslr_csr_par_float::RAPEBFCMatVec( int level, char trans, const float &alpha, ParallelVectorClass<float> &x, const float &beta, ParallelVectorClass<float> &y);
@@ -6855,6 +6879,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::SCMatVec( int level, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y)
    {
+      int err = PARGEMSLR_SUCCESS;
       
       /* buffer used:
        * 2 
@@ -6896,13 +6921,13 @@ perm_gemslr_global:
       
 #ifdef PARGEMSLR_TIMING
       /* matvec with S */
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SMV, (level_str._S_mat.MatVec( 'N', one, x, zero, zl)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SMV, (err = PargemslrMax( err, level_str._S_mat.MatVec( 'N', one, x, zero, zl))));
 #else
       /* matvec with S */
-      level_str._S_mat.MatVec( 'N', one, x, zero, zl);
+      err = PargemslrMax( err, level_str._S_mat.MatVec( 'N', one, x, zero, zl));
 #endif
       /* solve with C */
-      this->SolveLevelEsmslr(y, zl, level+1, true);
+      err = PargemslrMax( err, this->SolveLevelEsmslr(y, zl, level+1, true));
       
       y.Axpy( mone, x);
       
@@ -6912,7 +6937,7 @@ perm_gemslr_global:
       level_str._work_vector_occupied[2] = 0;
 #endif
 
-      return PARGEMSLR_SUCCESS;
+      return err;
    
    }
    template int precond_gemslr_csr_par_float::SCMatVec( int level, char trans, const float &alpha, ParallelVectorClass<float> &x, const float &beta, ParallelVectorClass<float> &y);
@@ -6923,6 +6948,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::ACMatVec( int level, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y)
    {
+      int err = PARGEMSLR_SUCCESS;
       
       /* Compute the global low-rank correction as AM^{-1}(I-X)^{-1} = I 
        * Thus, we need Ix - AM^{-1}x
@@ -6951,24 +6977,24 @@ perm_gemslr_global:
             if(this->_gemslr_setups._solve_option_setup == kGemslrMulSolve)
             {
                /* multiplicative solve */
-               this->SolveLevelGemslrMul( y_temp, x, 0, true);
+               err = PargemslrMax( err, this->SolveLevelGemslrMul( y_temp, x, 0, true));
             }
             else
             {
-               this->SolveLevelGemslr( y_temp, x, 0, true);
+               err = PargemslrMax( err, this->SolveLevelGemslr( y_temp, x, 0, true));
             }
             break;
          }
          case kGemslrGlobalPrecondESMSLR:
          {
             /* explicite Schur complement */
-            this->SolveLevelEsmslr( y_temp, x, 0, true);
+            err = PargemslrMax( err, this->SolveLevelEsmslr( y_temp, x, 0, true));
             break;
          }
          case kGemslrGlobalPrecondPSLR:
          {
             /* PSLR solve */
-            this->SolveLevelPslr( y_temp, x, 0, true);
+            err = PargemslrMax( err, this->SolveLevelPslr( y_temp, x, 0, true));
             break;
          }
          default:
@@ -6981,10 +7007,10 @@ perm_gemslr_global:
       
       /* now, y_temp = M^{-1}x, next y = x - Ay_temp = (I-AM^{-1})x */
       
-      this->_matrix->MatVec( 'N', mone, y_temp, zero, y);
+      err = PargemslrMax( err, this->_matrix->MatVec( 'N', mone, y_temp, zero, y));
       y.Axpy(one, x);
       
-      return PARGEMSLR_SUCCESS;
+      return err;
       
    }
    template int precond_gemslr_csr_par_float::ACMatVec( int level, char trans, const float &alpha, ParallelVectorClass<float> &x, const float &beta, ParallelVectorClass<float> &y);
@@ -6995,6 +7021,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::PCLRMatVec( int level, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y)
    {
+      int err = PARGEMSLR_SUCCESS;
       
       /* buffer used: 1 and 2 */
       
@@ -7039,14 +7066,14 @@ perm_gemslr_global:
       zl.Fill(zero);
       
       /* simply (-CoffdC^{-1})^m */
-      this->SolveB(zl, x, 0, level);
+      err = PargemslrMax( err, this->SolveB(zl, x, 0, level));
       
       if(level == 0)
       {
 #ifdef PARGEMSLR_TIMING
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_CMV, (level_str._C_mat.MatVecOffd( 'N', mone, zl, zero, y)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_CMV, (err = PargemslrMax( err, level_str._C_mat.MatVecOffd( 'N', mone, zl, zero, y))));
 #else
-         level_str._C_mat.MatVecOffd( 'N', mone, zl, zero, y);
+         err = PargemslrMax( err, level_str._C_mat.MatVecOffd( 'N', mone, zl, zero, y));
 #endif
       }
       else
@@ -7056,25 +7083,25 @@ perm_gemslr_global:
             /* in this case, we need to apply the permutation */
             level_str._comm_helper.DataTransferReverse( zl, level_str._rhs3_temp, this->_location, this->_location);
             level_str._sol3_temp.Fill(0.0);
-            this->SchurMatVec(level-1, 1, 'N', one, level_str._rhs3_temp, zero, level_str._sol3_temp);
+            err = PargemslrMax( err, this->SchurMatVec(level-1, 1, 'N', one, level_str._rhs3_temp, zero, level_str._sol3_temp));
             level_str._comm_helper.DataTransfer(level_str._sol3_temp, y, this->_location, this->_location);
          }
          else
          {
-            this->SchurMatVec(level-1, 1, 'N', one, zl, zero, y);
+            err = PargemslrMax( err, this->SchurMatVec(level-1, 1, 'N', one, zl, zero, y));
          }
       }
       
       /* apply one extra time */
       for(i = 0 ; i < this->_gemslr_setups._level_setups._B_poly_order ; i ++)
       {
-         this->SolveB(zl, y, 0, level);
+         err = PargemslrMax( err, this->SolveB(zl, y, 0, level));
          if(level == 0)
          {
 #ifdef PARGEMSLR_TIMING
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_CMV, (level_str._C_mat.MatVecOffd( 'N', mone, zl, zero, y)));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_CMV, (err = PargemslrMax( err, level_str._C_mat.MatVecOffd( 'N', mone, zl, zero, y))));
 #else
-            level_str._C_mat.MatVecOffd( 'N', mone, zl, zero, y);
+            err = PargemslrMax( err, level_str._C_mat.MatVecOffd( 'N', mone, zl, zero, y));
 #endif
          }
          else
@@ -7084,12 +7111,12 @@ perm_gemslr_global:
                /* in this case, we need to apply the permutation */
                level_str._comm_helper.DataTransferReverse( zl, level_str._rhs3_temp, this->_location, this->_location);
                level_str._sol3_temp.Fill(0.0);
-               this->SchurMatVec(level-1, 1, 'N', one, level_str._rhs3_temp, zero, level_str._sol3_temp);
+               err = PargemslrMax( err, this->SchurMatVec(level-1, 1, 'N', one, level_str._rhs3_temp, zero, level_str._sol3_temp));
                level_str._comm_helper.DataTransfer(level_str._sol3_temp, y, this->_location, this->_location);
             }
             else
             {
-               this->SchurMatVec(level-1, 1, 'N', one, zl, zero, y);
+               err = PargemslrMax( err, this->SchurMatVec(level-1, 1, 'N', one, zl, zero, y));
             }
          }
       }
@@ -7102,7 +7129,7 @@ perm_gemslr_global:
       level_str._work_vector_occupied[2] = 0;
 #endif
 
-      return PARGEMSLR_SUCCESS;
+      return err;
    
    }
    template int precond_gemslr_csr_par_float::PCLRMatVec( int level, char trans, const float &alpha, ParallelVectorClass<float> &x, const float &beta, ParallelVectorClass<float> &y);
@@ -7113,6 +7140,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::SchurMatVec( int level, int option, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y)
    {
+      int err = PARGEMSLR_SUCCESS;
       
       /* buffer used:
        * For the SchurMatVec: 3 and 4, sol2 and rhs2 on the next level.
@@ -7175,21 +7203,21 @@ perm_gemslr_global:
       
       /* Matvec with E */
 #ifdef PARGEMSLR_TIMING
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, (level_str._F_mat.MatVec( 'N', one, x, zero, wu)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, (err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', one, x, zero, wu))));
       
       /* Solve with B */
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (this->SolveB(vu, wu, 0, level)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, (err = PargemslrMax( err, this->SolveB(vu, wu, 0, level))));
       
       /* Matvec with F */
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (level_str._E_mat.MatVec( 'N', malpha, vu, beta, y)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', malpha, vu, beta, y))));
 #else
-      level_str._F_mat.MatVec( 'N', one, x, zero, wu);
+      err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', one, x, zero, wu));
       
       /* Solve with B */
-      this->SolveB(vu, wu, 0, level);
+      err = PargemslrMax( err, this->SolveB(vu, wu, 0, level));
       
       /* Matvec with F */
-      level_str._E_mat.MatVec( 'N', malpha, vu, beta, y);
+      err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', malpha, vu, beta, y));
 #endif
       
       /* now compute y = alpha*C*x + y 
@@ -7205,7 +7233,7 @@ perm_gemslr_global:
        */
       
       /* matvec with C, permutation might applied */
-      this->CMatVec( level, option, 'N', alpha, x, one, y);
+      err = PargemslrMax( err, this->CMatVec( level, option, 'N', alpha, x, one, y));
       
       v.Clear();
       w.Clear();
@@ -7215,7 +7243,7 @@ perm_gemslr_global:
       level_str._work_vector_occupied[4] = 0;
 #endif
 
-      return PARGEMSLR_SUCCESS;
+      return err;
    
    }
    template int precond_gemslr_csr_par_float::SchurMatVec( int level, int option, char trans, const float &alpha, ParallelVectorClass<float> &x, const float &beta, ParallelVectorClass<float> &y);
@@ -7226,6 +7254,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::RAPMatVec( int level, int option, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y)
    {
+      int err = PARGEMSLR_SUCCESS;
       /* Buffer used:
        * 3 and 4
        */
@@ -7290,19 +7319,19 @@ perm_gemslr_global:
       vl.Fill(zero);
       vl.Axpy(one, x);
       
-      level_str._F_mat.MatVec( 'N', mone, x, zero, wu);
-      this->SolveB(vu, wu, solve_option, level);
+      err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', mone, x, zero, wu));
+      err = PargemslrMax( err, this->SolveB(vu, wu, solve_option, level));
       
       /* APx = 
        * |B F| |v_u|
        * |E C| |v_l|
        */
-      this->BMatVec(level, 0, 'N', one, vu, zero, wu);
-      level_str._F_mat.MatVec( 'N', one, vl, one, wu);
+      err = PargemslrMax( err, this->BMatVec(level, 0, 'N', one, vu, zero, wu));
+      err = PargemslrMax( err, level_str._F_mat.MatVec( 'N', one, vl, one, wu));
       
       /* standard C matvec */
-      level_str._E_mat.MatVec( 'N', one, vu, zero, wl);
-      this->CMatVec( level, option, 'N', one, vl, one, wl);
+      err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', one, vu, zero, wl));
+      err = PargemslrMax( err, this->CMatVec( level, option, 'N', one, vl, one, wl));
       
       /* RAPx = [-EB^{-1},I] |w_u|
        *                     |w_l|
@@ -7310,8 +7339,8 @@ perm_gemslr_global:
        * we need alpha*RAPx + beta * y
        */
       
-      this->SolveB(vu, wu, solve_option, level);
-      level_str._E_mat.MatVec( 'N', malpha, vu, beta, y);
+      err = PargemslrMax( err, this->SolveB(vu, wu, solve_option, level));
+      err = PargemslrMax( err, level_str._E_mat.MatVec( 'N', malpha, vu, beta, y));
       y.Axpy(alpha, wl);
       
       v.Clear();
@@ -7322,7 +7351,7 @@ perm_gemslr_global:
       level_str._work_vector_occupied[4] = 0;
 #endif
 
-      return PARGEMSLR_SUCCESS;
+      return err;
    
    }
    template int precond_gemslr_csr_par_float::RAPMatVec( int level, int option, char trans, const float &alpha, ParallelVectorClass<float> &x, const float &beta, ParallelVectorClass<float> &y);
@@ -7333,6 +7362,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::CMatVec( int level, int option, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y)
    {
+      int err = PARGEMSLR_SUCCESS;
       /* C might have different permutation.
        * sol2 and rhs2 are used under this situation.
        * No extra buffer required.
@@ -7347,7 +7377,7 @@ perm_gemslr_global:
       if(level == this->_nlev_used - 1)
       {
          /* we have no C in this level */
-         return PARGEMSLR_SUCCESS;
+         return err;
       }
       
       //ParallelGemslrLevelClass< MatrixType, VectorType, DataType> &level_str = this->_levs_v[level];
@@ -7381,26 +7411,26 @@ perm_gemslr_global:
          PARGEMSLR_CHKERR(level != this->_nlev_used - 2);
          
          /* this C_mat is stored on the last level, -C_offd + EB^{-1}F */
-         this->_levs_v[level+1]._C_mat.MatVecOffd( 'N', malpha, x_compute, mone, y_compute);
+         err = PargemslrMax( err, this->_levs_v[level+1]._C_mat.MatVecOffd( 'N', malpha, x_compute, mone, y_compute));
          if(apply_perm)
          {
             leveld_str._comm_helper.DataTransferReverse(leveld_str._sol2_temp, y, this->_location, this->_location);
          }
-         return PARGEMSLR_SUCCESS;
+         return err;
       }
       if(level == this->_nlev_used - 2)
       {
          /* last level, only need to matvec with C */
 #ifdef PARGEMSLR_TIMING
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_CMV, (leveld_str._C_mat.MatVec( 'N', alpha, x_compute, beta, y_compute)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_CMV, (err = PargemslrMax( err, leveld_str._C_mat.MatVec( 'N', alpha, x_compute, beta, y_compute))));
 #else
-         leveld_str._C_mat.MatVec( 'N', alpha, x_compute, beta, y_compute);
+         err = PargemslrMax( err, leveld_str._C_mat.MatVec( 'N', alpha, x_compute, beta, y_compute));
 #endif
          if(apply_perm)
          {
             leveld_str._comm_helper.DataTransferReverse(leveld_str._sol2_temp, y, this->_location, this->_location);
          }
-         return PARGEMSLR_SUCCESS;
+         return err;
       }
       else
       {
@@ -7423,28 +7453,28 @@ perm_gemslr_global:
          
 #ifdef PARGEMSLR_TIMING
          /* Matvec with F */
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, (leveld_str._F_mat.MatVec( 'N', alpha, xl, beta, yu)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, (err = PargemslrMax( err, leveld_str._F_mat.MatVec( 'N', alpha, xl, beta, yu))));
          
          /* Matvec with E */
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (leveld_str._E_mat.MatVec( 'N', alpha, xu, beta, yl)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, (err = PargemslrMax( err, leveld_str._E_mat.MatVec( 'N', alpha, xu, beta, yl))));
          
          /* Matvec with B */
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_BMV, (this->BMatVec(level+1, 0, 'N', alpha, xu, one, yu)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_BMV, (err = PargemslrMax( err, this->BMatVec(level+1, 0, 'N', alpha, xu, one, yu))));
          
          /* Matvec with C */
-         this->CMatVec(level+1, 0, 'N', alpha, xl, one, yl);
+         err = PargemslrMax( err, this->CMatVec(level+1, 0, 'N', alpha, xl, one, yl));
 #else
          /* Matvec with F */
-         leveld_str._F_mat.MatVec( 'N', alpha, xl, beta, yu);
+         err = PargemslrMax( err, leveld_str._F_mat.MatVec( 'N', alpha, xl, beta, yu));
          
          /* Matvec with E */
-         leveld_str._E_mat.MatVec( 'N', alpha, xu, beta, yl);
+         err = PargemslrMax( err, leveld_str._E_mat.MatVec( 'N', alpha, xu, beta, yl));
          
          /* Matvec with B */
-         this->BMatVec(level+1, 0, 'N', alpha, xu, one, yu);
+         err = PargemslrMax( err, this->BMatVec(level+1, 0, 'N', alpha, xu, one, yu));
          
          /* Matvec with C */
-         this->CMatVec(level+1, 0, 'N', alpha, xl, one, yl);
+         err = PargemslrMax( err, this->CMatVec(level+1, 0, 'N', alpha, xl, one, yl));
 #endif
          
          if(apply_perm)
@@ -7453,7 +7483,7 @@ perm_gemslr_global:
          }
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    
    }
    template int precond_gemslr_csr_par_float::CMatVec( int level, int option, char trans, const float &alpha, ParallelVectorClass<float> &x, const float &beta, ParallelVectorClass<float> &y);
@@ -7464,6 +7494,7 @@ perm_gemslr_global:
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::BMatVec( int level, int option, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y)
    {
+      int err = PARGEMSLR_SUCCESS;
       /* the solve with B on a certain level 
        * no extra working buffer required
        */
@@ -7485,7 +7516,7 @@ perm_gemslr_global:
        */
       
 #ifdef PARGEMSLR_OPENMP
-#pragma omp parallel for private(i, n1, n2) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
+#pragma omp parallel for private(i, n1, n2) reduction(max:err) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
 #endif
       for(i = 0 ; i < ncomp ; i ++)
       {
@@ -7497,13 +7528,13 @@ perm_gemslr_global:
          xi.SetupPtr(x.GetData() + (n1 - n_start), n2 - n1, this->_location);
          yi.SetupPtr(y.GetData() + (n1 - n_start), n2 - n1, this->_location);
          
-         level_str._B_mat_v[i].MatVec( trans, alpha, xi, beta, yi);
+         err = PargemslrMax( err, level_str._B_mat_v[i].MatVec( trans, alpha, xi, beta, yi));
          
          xi.Clear();
          yi.Clear();
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    
    }
    template int precond_gemslr_csr_par_float::BMatVec( int level, int option, char trans, const float &alpha, ParallelVectorClass<float> &x, const float &beta, ParallelVectorClass<float> &y);

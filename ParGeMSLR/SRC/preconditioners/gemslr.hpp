@@ -164,6 +164,12 @@ namespace pargemslr
        */
       GemslrClass<MatrixType, VectorType, DataType>            *_gemslr;
       
+      /**
+       * @brief   The error of the products since the setup, only of this MPI rank.
+       * @details The error of the products since the setup, only of this MPI rank.
+       */
+      int                                                         _err = PARGEMSLR_SUCCESS;
+      
    public:
       
       /**
@@ -228,6 +234,16 @@ namespace pargemslr
          {
             this->Setup(this->_level, gemslr);
          }
+      }
+      
+      /**
+       * @brief   Get the error of the products since the setup, only of this MPI rank.
+       * @details Get the error of the products since the setup, only of this MPI rank. The Arnoldi functions do not stop on it.
+       * @return  Return error message.
+       */
+      int      GetError() const
+      {
+         return this->_err;
       }
       
       /**
@@ -580,9 +596,7 @@ namespace pargemslr
             return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
          }
          
-         this->_matrix->Solve(x, rhs);
-         
-         return PARGEMSLR_SUCCESS;
+         return this->_matrix->Solve(x, rhs);
          
       }
       
