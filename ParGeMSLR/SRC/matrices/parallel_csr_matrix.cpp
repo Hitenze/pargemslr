@@ -3064,7 +3064,8 @@ namespace pargemslr
       parlog.GetMpiInfo( np, myid, comm);
       
       /* switch to default option if parameters incorrect */
-      if( (np != dx * dy * dz) || ((d2x % dx) != 0) || ((d2y % dy) != 0) || ((d2z % dz) != 0)
+      if( (np != dx * dy * dz) || dx < 1 || dy < 1 || dz < 1 || d2x < 1 || d2y < 1 || d2z < 1
+            || ((d2x % dx) != 0) || ((d2y % dy) != 0) || ((d2z % dz) != 0)
             || (nx < d2x) || (ny < d2y) || (nz < d2z) )
       {
          if(myid == 0)
@@ -4332,7 +4333,8 @@ namespace pargemslr
       
       
       /* switch to default option if parameters incorrect */
-      if( (np != dx * dy * dz) || ((d2x % dx) != 0) || ((d2y % dy) != 0) || ((d2z % dz) != 0)
+      if( (np != dx * dy * dz) || dx < 1 || dy < 1 || dz < 1 || d2x < 1 || d2y < 1 || d2z < 1
+            || ((d2x % dx) != 0) || ((d2y % dy) != 0) || ((d2z % dz) != 0)
             || (n < d2x) || (n < d2y) || (n < d2z) )
       {
          if(myid == 0)

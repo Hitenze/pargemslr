@@ -58,5 +58,11 @@ check "incomplete matfile" "Matrix file error"
 awk '/ kdim  *=/ { $1 = " 50000 " } { print }' "${inputs}" > inputs
 printf '1\n%s\n0 .\n' "${matrix}" > matfile
 check "failed solve" "Solver failed with error code"
+# the option files
+sed "4s/.*/wrong/" "${inputs}" > inputs
+check "wrong option line" "Error in inputs format at line 4"
+check "wrong option line" "Reading setup file failed with error code"
+rm inputs
+check "missing options" "Reading setup file failed with error code"
 
 exit ${failures}

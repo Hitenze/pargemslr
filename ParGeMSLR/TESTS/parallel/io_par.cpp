@@ -148,14 +148,6 @@ int any_rank_failed(int err)
    return failed;
 }
 
-bool ranks_differ(int err)
-{
-   int max_err, min_err;
-   MPI_Allreduce(&err, &max_err, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
-   MPI_Allreduce(&err, &min_err, 1, MPI_INT, MPI_MIN, MPI_COMM_WORLD);
-   return max_err != min_err;
-}
-
 int read_double_laplacian_param(int &nmats, int **nx, int **ny, int **nz, double **shift, double **alphax, double **alphay, double **alphaz, const char *filename, bool fromfile)
 {
    int i;
@@ -432,12 +424,30 @@ static int read_supernodal_option_line(const char *line, int linenum, double *pa
    return PARGEMSLR_SUCCESS;
 }
 
+/* true if this line and all lines after it are blank */
+static bool only_blank_lines_left(const char *line, FILE *f)
+{
+   const char *blank = " \t\r\n";
+   if(line[strspn(line, blank)] != '\0')
+   {
+      return false;
+   }
+   const long pos = ftell(f);
+   int c = fgetc(f);
+   while(c != EOF && strchr(blank, c))
+   {
+      c = fgetc(f);
+   }
+   fseek(f, pos, SEEK_SET);
+   return c == EOF;
+}
+
 int read_inputs_from_file(const char *filename, double *params)
 {
-   int linenum;
+   int linenum, nread, err = PARGEMSLR_SUCCESS;
    FILE *f;
    char line[1024];
-   char *word;
+   char *word = NULL;
    
    if ((f = fopen(filename, "r")) == NULL)
    {
@@ -446,9 +456,10 @@ int read_inputs_from_file(const char *filename, double *params)
    }
    
    linenum = 0;
-   while(fgets(line, 1024, f))
+   while(fgets(line, 1024, f) && !only_blank_lines_left(line, f))
    {
       linenum++;
+      nread = 1;
       switch(linenum)
       {
          case 1:
@@ -473,15 +484,13 @@ int read_inputs_from_file(const char *filename, double *params)
             }
             else
             {
-               PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum);
-               return PARGEMSLR_ERROR_IO_ERROR;
+               err = PARGEMSLR_ERROR_IO_ERROR;
             }
-            free(word);
             break;
          }
          case 2:
          {
-            sscanf(line, "%lf", &params[PARGEMSLR_IO_PREPOSS_GLOBAL_PARTITION]);
+            nread = sscanf(line, "%lf", &params[PARGEMSLR_IO_PREPOSS_GLOBAL_PARTITION]);
             break;
          }
          case 3:
@@ -502,15 +511,13 @@ int read_inputs_from_file(const char *filename, double *params)
             }
             else
             {
-               PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum);
-               return PARGEMSLR_ERROR_IO_ERROR;
+               err = PARGEMSLR_ERROR_IO_ERROR;
             }
-            free(word);
             break;
          }
          case 4:
          {
-            sscanf(line, "%lf", &params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND1_LEVEL]);
+            nread = sscanf(line, "%lf", &params[PARGEMSLR_IO_PRECOND_LOCAL_REPCOND1_LEVEL]);
             break;
          }
          case 5:
@@ -531,10 +538,8 @@ int read_inputs_from_file(const char *filename, double *params)
             }
             else
             {
-               PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum);
-               return PARGEMSLR_ERROR_IO_ERROR;
+               err = PARGEMSLR_ERROR_IO_ERROR;
             }
-            free(word);
             break;
          }
          case 6:
@@ -567,45 +572,43 @@ int read_inputs_from_file(const char *filename, double *params)
             }
             else
             {
-               PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum);
-               return PARGEMSLR_ERROR_IO_ERROR;
+               err = PARGEMSLR_ERROR_IO_ERROR;
             }
-            free(word);
             break;
          }
          case 7:
          {
-            sscanf(line, "%lf", &params[PARGEMSLR_IO_POLY_ORDER]);
+            nread = sscanf(line, "%lf", &params[PARGEMSLR_IO_POLY_ORDER]);
             break;
          }
          case 8:
          {
-            sscanf(line, "%lf", &params[PARGEMSLR_IO_SOLVER_KDIM]);
+            nread = sscanf(line, "%lf", &params[PARGEMSLR_IO_SOLVER_KDIM]);
             break;
          }
          case 9:
          {
-            sscanf(line, "%lf", &params[PARGEMSLR_IO_SOLVER_MAXITS]);
+            nread = sscanf(line, "%lf", &params[PARGEMSLR_IO_SOLVER_MAXITS]);
             break;
          }
          case 10:
          {
-            sscanf(line, "%lf", &params[PARGEMSLR_IO_SOLVER_TOL]);
+            nread = sscanf(line, "%lf", &params[PARGEMSLR_IO_SOLVER_TOL]);
             break;
          }
          case 11:
          {
-            sscanf(line, "%lf", &params[PARGEMSLR_IO_SOLVER_ATOL]);
+            nread = sscanf(line, "%lf", &params[PARGEMSLR_IO_SOLVER_ATOL]);
             break;
          }
          case 12:
          {
-            sscanf(line, "%lf %lf", &params[PARGEMSLR_IO_PREPOSS_NLEV_GLOBAL], &params[PARGEMSLR_IO_PREPOSS_NLEV_LOCAL]);
+            nread = sscanf(line, "%lf %lf", &params[PARGEMSLR_IO_PREPOSS_NLEV_GLOBAL], &params[PARGEMSLR_IO_PREPOSS_NLEV_LOCAL]);
             break;
          }
          case 13:
          {
-            sscanf(line, "%lf %lf", &params[PARGEMSLR_IO_PREPOSS_NCOMP_GLOBAL], &params[PARGEMSLR_IO_PREPOSS_NCOMP_LOCAL]);
+            nread = sscanf(line, "%lf %lf", &params[PARGEMSLR_IO_PREPOSS_NCOMP_GLOBAL], &params[PARGEMSLR_IO_PREPOSS_NCOMP_LOCAL]);
             break;
          }
          case 14:
@@ -622,10 +625,8 @@ int read_inputs_from_file(const char *filename, double *params)
             }
             else
             {
-               PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum+2);
-               return PARGEMSLR_ERROR_IO_ERROR;
+               err = PARGEMSLR_ERROR_IO_ERROR;
             }
-            free(word);
             break;
          }
          case 15:
@@ -642,15 +643,13 @@ int read_inputs_from_file(const char *filename, double *params)
             }
             else
             {
-               PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum+2);
-               return PARGEMSLR_ERROR_IO_ERROR;
+               err = PARGEMSLR_ERROR_IO_ERROR;
             }
-            free(word);
             break;
          }
          case 16:
          {
-            sscanf(line, "%lf %lf %lf %lf", &params[PARGEMSLR_IO_ILU_DROPTOL_B_GLOBAL], 
+            nread = sscanf(line, "%lf %lf %lf %lf", &params[PARGEMSLR_IO_ILU_DROPTOL_B_GLOBAL], 
                                              &params[PARGEMSLR_IO_ILU_DROPTOL_EF_GLOBAL], 
                                              &params[PARGEMSLR_IO_ILU_DROPTOL_S_GLOBAL], 
                                              &params[PARGEMSLR_IO_ILU_DROPTOL_C_GLOBAL]);
@@ -662,7 +661,7 @@ int read_inputs_from_file(const char *filename, double *params)
          }
          case 17:
          {
-            sscanf(line, "%lf %lf %lf ", &params[PARGEMSLR_IO_ILU_ROWNNZ_B_GLOBAL],
+            nread = sscanf(line, "%lf %lf %lf ", &params[PARGEMSLR_IO_ILU_ROWNNZ_B_GLOBAL],
                                              &params[PARGEMSLR_IO_ILU_ROWNNZ_S_GLOBAL],
                                              &params[PARGEMSLR_IO_ILU_ROWNNZ_C_GLOBAL]);
             params[PARGEMSLR_IO_ILU_ROWNNZ_B_LOCAL] = params[PARGEMSLR_IO_ILU_ROWNNZ_B_GLOBAL];
@@ -673,7 +672,7 @@ int read_inputs_from_file(const char *filename, double *params)
          case 18:
          {
             double temp;
-            sscanf(line, "%lf %lf %lf ", &params[PARGEMSLR_IO_ILU_LFIL_B_GLOBAL],
+            nread = sscanf(line, "%lf %lf %lf ", &params[PARGEMSLR_IO_ILU_LFIL_B_GLOBAL],
                                           &temp, &params[PARGEMSLR_IO_ILU_LFIL_C_GLOBAL]);
             params[PARGEMSLR_IO_ILU_LFIL_B_LOCAL] = params[PARGEMSLR_IO_ILU_LFIL_B_GLOBAL];
             params[PARGEMSLR_IO_ILU_LFIL_C_LOCAL] = params[PARGEMSLR_IO_ILU_LFIL_C_GLOBAL];
@@ -705,10 +704,8 @@ int read_inputs_from_file(const char *filename, double *params)
             }
             else
             {
-               PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum);
-               return PARGEMSLR_ERROR_IO_ERROR;
+               err = PARGEMSLR_ERROR_IO_ERROR;
             }
-            free(word);
             break;
          }
          case 20:
@@ -732,10 +729,8 @@ int read_inputs_from_file(const char *filename, double *params)
             }
             else
             {
-               PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum+2);
-               return PARGEMSLR_ERROR_IO_ERROR;
+               err = PARGEMSLR_ERROR_IO_ERROR;
             }
-            free(word);
             break;
          }
          case 21:
@@ -759,10 +754,8 @@ int read_inputs_from_file(const char *filename, double *params)
             }
             else
             {
-               PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum+2);
-               return PARGEMSLR_ERROR_IO_ERROR;
+               err = PARGEMSLR_ERROR_IO_ERROR;
             }
-            free(word);
             break;
          }
          case 22:
@@ -783,15 +776,13 @@ int read_inputs_from_file(const char *filename, double *params)
             }
             else
             {
-               PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum+2);
-               return PARGEMSLR_ERROR_IO_ERROR;
+               err = PARGEMSLR_ERROR_IO_ERROR;
             }
-            free(word);
             break;
          }
          case 23:
          {
-            sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_LR_RANK1_GLOBAL],
+            nread = sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_LR_RANK1_GLOBAL],
                                          &params[PARGEMSLR_IO_LR_RANK2_GLOBAL],
                                          &params[PARGEMSLR_IO_LR_RANK_A]);
             params[PARGEMSLR_IO_LR_RANK1_LOCAL] = params[PARGEMSLR_IO_LR_RANK1_GLOBAL];
@@ -800,51 +791,51 @@ int read_inputs_from_file(const char *filename, double *params)
          }
          case 24:
          {
-            sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_LR_TOL_EIG1_GLOBAL], &params[PARGEMSLR_IO_LR_TOL_EIG2_GLOBAL], &params[PARGEMSLR_IO_LR_TOL_EIGA]);
+            nread = sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_LR_TOL_EIG1_GLOBAL], &params[PARGEMSLR_IO_LR_TOL_EIG2_GLOBAL], &params[PARGEMSLR_IO_LR_TOL_EIGA]);
             params[PARGEMSLR_IO_LR_TOL_EIG1_LOCAL] = params[PARGEMSLR_IO_LR_TOL_EIG1_GLOBAL];
             params[PARGEMSLR_IO_LR_TOL_EIG2_LOCAL] = params[PARGEMSLR_IO_LR_TOL_EIG2_GLOBAL];
             break;
          }
          case 25:
          {
-            sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_LR_RANK_FACTOR1_GLOBAL], &params[PARGEMSLR_IO_LR_RANK_FACTOR2_GLOBAL], &params[PARGEMSLR_IO_LR_RANK_FACTORA]);
+            nread = sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_LR_RANK_FACTOR1_GLOBAL], &params[PARGEMSLR_IO_LR_RANK_FACTOR2_GLOBAL], &params[PARGEMSLR_IO_LR_RANK_FACTORA]);
             params[PARGEMSLR_IO_LR_RANK_FACTOR1_LOCAL] = params[PARGEMSLR_IO_LR_RANK_FACTOR1_GLOBAL];
             params[PARGEMSLR_IO_LR_RANK_FACTOR2_LOCAL] = params[PARGEMSLR_IO_LR_RANK_FACTOR2_GLOBAL];
             break;
          }
          case 26:
          {
-            sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_LR_ARNOLDI_FACTOR1_GLOBAL], &params[PARGEMSLR_IO_LR_ARNOLDI_FACTOR2_GLOBAL], &params[PARGEMSLR_IO_LR_ARNOLDI_FACTORA]);
+            nread = sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_LR_ARNOLDI_FACTOR1_GLOBAL], &params[PARGEMSLR_IO_LR_ARNOLDI_FACTOR2_GLOBAL], &params[PARGEMSLR_IO_LR_ARNOLDI_FACTORA]);
             params[PARGEMSLR_IO_LR_ARNOLDI_FACTOR1_LOCAL] = params[PARGEMSLR_IO_LR_ARNOLDI_FACTOR1_GLOBAL];
             params[PARGEMSLR_IO_LR_ARNOLDI_FACTOR2_LOCAL] = params[PARGEMSLR_IO_LR_ARNOLDI_FACTOR2_GLOBAL];
             break;
          }
          case 27:
          {
-            sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_LR_MAXITS1_GLOBAL], &params[PARGEMSLR_IO_LR_MAXITS2_GLOBAL], &params[PARGEMSLR_IO_LR_MAXITSA]);
+            nread = sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_LR_MAXITS1_GLOBAL], &params[PARGEMSLR_IO_LR_MAXITS2_GLOBAL], &params[PARGEMSLR_IO_LR_MAXITSA]);
             params[PARGEMSLR_IO_LR_MAXITS1_LOCAL] = params[PARGEMSLR_IO_LR_MAXITS1_GLOBAL];
             params[PARGEMSLR_IO_LR_MAXITS2_LOCAL] = params[PARGEMSLR_IO_LR_MAXITS2_GLOBAL];
             break;
          }
          case 28:
          {
-            sscanf(line, "%lf", &params[PARGEMSLR_IO_SCHUR_ENABLE]);
+            nread = sscanf(line, "%lf", &params[PARGEMSLR_IO_SCHUR_ENABLE]);
             break;
          }
          case 29:
          {
-            sscanf(line, "%lf", &params[PARGEMSLR_IO_SCHUR_ITER_TOL]);
+            nread = sscanf(line, "%lf", &params[PARGEMSLR_IO_SCHUR_ITER_TOL]);
             break;
          }
          case 30:
          {
-            sscanf(line, "%lf", &params[PARGEMSLR_IO_SCHUR_MAXITS]);
+            nread = sscanf(line, "%lf", &params[PARGEMSLR_IO_SCHUR_MAXITS]);
             break;
          }
          case 31:
          {
             //sscanf(line, "%lf", &params[PARGEMSLR_IO_ADVANCED_DIAG_SHIFT]);
-            sscanf(line, "%lf", &params[PARGEMSLR_IO_ADVANCED_USE_COMPLEX_SHIFT]);
+            nread = sscanf(line, "%lf", &params[PARGEMSLR_IO_ADVANCED_USE_COMPLEX_SHIFT]);
             break;
          }
          case 32:
@@ -865,25 +856,23 @@ int read_inputs_from_file(const char *filename, double *params)
             }
             else
             {
-               PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum);
-               return PARGEMSLR_ERROR_IO_ERROR;
+               err = PARGEMSLR_ERROR_IO_ERROR;
             }
-            free(word);
             break;
          }
          case 33:
          {
-            sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_PARALLEL_NPROCX], &params[PARGEMSLR_IO_PARALLEL_NPROCY], &params[PARGEMSLR_IO_PARALLEL_NPROCZ]);
+            nread = sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_PARALLEL_NPROCX], &params[PARGEMSLR_IO_PARALLEL_NPROCY], &params[PARGEMSLR_IO_PARALLEL_NPROCZ]);
             break;
          }
          case 34:
          {
-            sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_PARALLEL_NDOMX], &params[PARGEMSLR_IO_PARALLEL_NDOMY], &params[PARGEMSLR_IO_PARALLEL_NDOMZ]);
+            nread = sscanf(line, "%lf %lf %lf", &params[PARGEMSLR_IO_PARALLEL_NDOMX], &params[PARGEMSLR_IO_PARALLEL_NDOMY], &params[PARGEMSLR_IO_PARALLEL_NDOMZ]);
             break;
          }
          case 35:
          {
-            sscanf(line, "%lf", &params[PARGEMSLR_IO_GENERAL_PRINT_LEVEL]);
+            nread = sscanf(line, "%lf", &params[PARGEMSLR_IO_GENERAL_PRINT_LEVEL]);
             break;
          }
          case 36:
@@ -891,18 +880,24 @@ int read_inputs_from_file(const char *filename, double *params)
             /* optional, older inputs files stop before this line */
             if(read_supernodal_option_line(line, linenum, params) != PARGEMSLR_SUCCESS)
             {
-               PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum);
-               fclose(f);
-               return PARGEMSLR_ERROR_IO_ERROR;
+               err = PARGEMSLR_ERROR_IO_ERROR;
             }
             break;
          }
+      }
+      free(word);
+      word = NULL;
+      if(err != PARGEMSLR_SUCCESS || nread < 1)
+      {
+         err = PARGEMSLR_ERROR_IO_ERROR;
+         PARGEMSLR_PRINT("Error in inputs format at line %d.\n", linenum);
+         break;
       }
    }
    
    fclose(f);
    
-   return PARGEMSLR_SUCCESS;
+   return err;
 }
 
 /* read inputs from command line */

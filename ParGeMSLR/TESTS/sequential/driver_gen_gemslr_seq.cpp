@@ -80,9 +80,9 @@ int main (int argc, char *argv[])
    }
    if(input_err != PARGEMSLR_SUCCESS)
    {
-      /* with NDEBUG go on, the options that were not read keep the defaults */
-      printf("Err value: %d\n", input_err);
-      assert(input_err == PARGEMSLR_SUCCESS);
+      printf("Reading setup file failed with error code %d\n", input_err);
+      PargemslrFinalize();
+      return -1;
    }
    
    if(PargemslrReadInputArg("outfile", outfile, argc, argv))

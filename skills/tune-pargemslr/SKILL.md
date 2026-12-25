@@ -13,8 +13,7 @@ you set an option that is not named here. To build and run, use the `use-pargems
 ## First find out what runs
 
 1. Print the levels and the iterations: `print_level` 1 (line 35 of `inputs`). The output names the
-   preconditioner (`Setup Parallel GeMSLR`, `BJ` or `EsMSLR`). Look also for `Can't open
-   file.` and `Error in inputs format`: the run then goes on with library defaults.
+   preconditioner (`Setup Parallel GeMSLR`, `BJ` or `EsMSLR`). A wrong options file stops the driver.
 2. Note the iterations, the last relative residual, the fill of the ILU and of the low-rank
    correction, and the setup and solve times.
 3. With an interface, check that the options are not the defaults. The interfaces start with

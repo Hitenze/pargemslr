@@ -299,7 +299,7 @@ hypre_PargemslrParallelGEMSLRDSetParams(HYPRE_PARGEMSLR_PARALLEL_GEMSLR_D *parge
  * @brief   Read setup array from file.
  * @details Read setup array from file.
  * @param [in]   filename The name of the file.
- * @return     Return the setup array.
+ * @return     Return the setup array, NULL if the file has an error.
  */
 double*
 hypre_PargemslrCreateParameterArrayFromFile(char *filename);

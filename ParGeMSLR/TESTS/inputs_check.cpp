@@ -1,6 +1,6 @@
 /**
  * @file inputs_check.cpp
- * @brief The supernodal ILU line of the inputs files. Built with each of the readers.
+ * @brief The readers of the inputs files: the supernodal ILU line, wrong lines and short files.
  */
 
 #include "pargemslr.hpp"
@@ -53,6 +53,55 @@ static int WriteCopy(const std::string &name, const std::vector<std::string> &li
    return 0;
 }
 
+/* a line without a value is an error with its own number, a file that ends early is not */
+static int CheckLines(const std::string &name, const std::vector<std::string> &lines)
+{
+   int failed = 0;
+   double params[PARGEMSLR_IO_SIZE];
+   for(size_t k = 0 ; k + 1 < lines.size() ; k ++)
+   {
+      const char *wrong[] = {"wrong\n", "\n", "% comment\n"};
+      for(int i = 0 ; i < 3 ; i ++)
+      {
+         std::vector<std::string> copy = lines;
+         copy[k] = wrong[i];
+         failed += WriteCopy(name, copy, lines.back());
+         PargemslrSetDefaultParameterArray(params);
+         FILE *file = tmpfile();
+         if(!file)
+         {
+            return failed + 1;
+         }
+         pargemslr_global::_out_file = file;
+         const int err = read_inputs_from_file(name.c_str(), params);
+         pargemslr_global::_out_file = stdout;
+
+         char message[1024] = "";
+         rewind(file);
+         if(!fgets(message, sizeof(message), file))
+         {
+            message[0] = 0;
+         }
+         fclose(file);
+         if(err != PARGEMSLR_ERROR_IO_ERROR || message != "Error in inputs format at line " + std::to_string(k+1) + ".\n")
+         {
+            fprintf(stderr, "FAILED: line %d, error %d, %s\n", (int)k+1, err, message);
+            failed ++;
+         }
+      }
+      for(const char *end : {"", "\n", "  \r\n\n "})
+      {
+         failed += WriteCopy(name, std::vector<std::string>(lines.begin(), lines.begin()+k+1), end);
+         if(read_inputs_from_file(name.c_str(), params) != PARGEMSLR_SUCCESS)
+         {
+            fprintf(stderr, "FAILED: file with %d lines\n", (int)k);
+            failed ++;
+         }
+      }
+   }
+   return failed;
+}
+
 int main(int argc, char **argv)
 {
    MPI_Init(&argc, &argv);
@@ -94,6 +143,7 @@ int main(int argc, char **argv)
       /* a wrong word in the option line is an error */
       failed += WriteCopy(copy, lines, "ATUO 1e-5" + label);
       failed += CheckLine(copy.c_str(), "ATUO 1e-5" + label, -1, -1, -1, -1, PARGEMSLR_ERROR_IO_ERROR);
+      failed += CheckLines(copy, lines);
       remove(copy.c_str());
    }
    printf("%s\n", failed ? "inputs checks failed" : "inputs checks passed");
