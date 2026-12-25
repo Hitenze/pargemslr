@@ -1211,14 +1211,21 @@ namespace pargemslr
       vector_long label;
       label.Setup(nrow);
       long int nd = 2*np-1, k;
+      bool parmetis = false;
 #ifdef PARGEMSLR_USE_PARMETIS
       if(np & (np - 1))
       {
          PARGEMSLR_ERROR("Nested dissection needs a power-of-two number of MPI ranks.");
          return PARGEMSLR_ERROR_INVALED_PARAM;
       }
-      ParMETIS_V3_NodeND(vtxdist.GetData(), xadj.GetData(), adjncy.GetData(), &numflag, &option[0], order.GetData(), sizes.GetData()+1, &comm);
+      /* ParMETIS divides by zero when a rank gets no vertex, which happens on small or dense graphs */
+      const long int nglobal = vtxdist[np];
+      long int nnz = xadj[nrow] - xadj[0];
+      PARGEMSLR_MPI_CALL( PargemslrMpiAllreduceInplace( &nnz, 1, MPI_SUM, comm) );
+      parmetis = (double)nglobal*nglobal > 4.0*np*((double)nglobal+nnz);
+      if(parmetis)
       {
+         ParMETIS_V3_NodeND(vtxdist.GetData(), xadj.GetData(), adjncy.GetData(), &numflag, &option[0], order.GetData(), sizes.GetData()+1, &comm);
          /* ParMETIS lists sizes[] level by level, but numbers order[] in post-order of the dissection tree
           * (leaf 0, leaf 1, separator of 0 and 1, leaf 2, leaf 3, ..., top separator). Walk the tree in
           * post-order to find which index range of order[] belongs to which domain. */
@@ -1253,13 +1260,13 @@ namespace pargemslr
          }
       }
 #else
-      if(gpart::ParNodeND(vtxdist.GetData(), xadj.GetData(), adjncy.GetData(), label.GetData(), comm) != 0)
+      (void)(numflag); (void)(option[0]);
+#endif
+      if(!parmetis && gpart::ParNodeND(vtxdist.GetData(), xadj.GetData(), adjncy.GetData(), label.GetData(), comm) != 0)
       {
          PARGEMSLR_ERROR("Nested dissection needs a power-of-two number of MPI ranks.");
          return PARGEMSLR_ERROR_INVALED_PARAM;
       }
-      (void)(numflag); (void)(option[0]);
-#endif
       {
          /* number the vertices contiguously domain by domain, in the order of the sizes array */
          vector_long cnt, before;
