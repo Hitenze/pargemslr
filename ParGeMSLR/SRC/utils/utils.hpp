@@ -104,18 +104,18 @@
 
 /*----------- Choose preconditioner */
 
-/* the global preconditioenr. 0: BJ; 1: ESCHUR; 2: ISCHUR; 3: MLEV */
+/* the global preconditioner. 0: BJ; 1: ESCHUR; 2: GEMSLR; 3: PSLR */
 #define PARGEMSLR_IO_PRECOND_GLOBAL_PRECOND           0
-/* the first local preconditioner option on the B part. 0: ILUT; 1: GEMSLR. */
+/* the first local preconditioner option on the B part. 0: ILUT; 1: ILUK; 2: GEMSLR. */
 #define PARGEMSLR_IO_PRECOND_LOCAL_REPCOND1           1
 /* the levels we apply the first preconditioner (start from level 0 till which level we apply local preconditioner 1) */
 #define PARGEMSLR_IO_PRECOND_LOCAL_REPCOND1_LEVEL     2
-/* the second local preconditioner option on the B part. 0: ILUT; 1: GEMSLR. Before the last level we apply this second preconditioner */
+/* the second local preconditioner option on the B part. 0: ILUT; 1: ILUK; 2: GEMSLR. Before the last level we apply this second preconditioner */
 #define PARGEMSLR_IO_PRECOND_LOCAL_REPCOND2           3
 /* the local preconditioner option for the last C block. 0: ILUT; 1: ILUK; 2: BJ-ILUT; 3: BJ-ILUK; 4: BJ-ILUT2; 5: BJ-ILUK2. 
  * On the global last level we apply this last preconditioner */
 #define PARGEMSLR_IO_PRECOND_LOCAL_REPCOND3           4
-/* the smoother for the MILU in the B part. 0: B-ILU; 1: B-MILU. */
+/* the smoother for the MILU in the B part. 0: B-MILU; 1: B-ILU. */
 #define PARGEMSLR_IO_PRECOND_LOCAL_SMOOTHER1          5
 
 /*----------- Choose solver */
@@ -302,16 +302,16 @@
 
 /* turn on schur iteration? 0: no; 1: yes */
 #define PARGEMSLR_IO_SCHUR_ENABLE                     130
-/* max number of schur iterations */
-#define PARGEMSLR_IO_SCHUR_ITER_TOL                   131
 /* stop tolerance for the schur FGMRES */
+#define PARGEMSLR_IO_SCHUR_ITER_TOL                   131
+/* max number of schur iterations */
 #define PARGEMSLR_IO_SCHUR_MAXITS                     132
 
 /*----------- other options */
 
 /* precondition with A+sI (complex version only) */
 #define PARGEMSLR_IO_ADVANCED_DIAG_SHIFT              140
-/* global solve option. 0: Add solve; 1: Add solve L only; 2: Mult solve */
+/* global solve option. 0: LU; 1: U; 2: MUL */
 #define PARGEMSLR_IO_ADVANCED_GLOBAL_SOLVE            141
 /* should we turn on complex shift in ZILUT? */
 #define PARGEMSLR_IO_ADVANCED_USE_COMPLEX_SHIFT       142

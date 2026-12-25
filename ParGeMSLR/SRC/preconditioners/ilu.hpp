@@ -1364,26 +1364,26 @@ namespace pargemslr
       CsrMatrixClass<DataType>& GetU();
       
       /**
-       * @brief   Get the U matrix of the ILU factorizaiton without diagonal.
-       * @details Get the U matrix of the ILU factorizaiton without diagonal.
+       * @brief   Get the E block of the partial ILUT.
+       * @details Get the E block of the partial ILUT.
        */
       CsrMatrixClass<DataType>& GetE();
       
       /**
-       * @brief   Get the U matrix of the ILU factorizaiton without diagonal.
-       * @details Get the U matrix of the ILU factorizaiton without diagonal.
+       * @brief   Get the F block of the partial ILUT.
+       * @details Get the F block of the partial ILUT.
        */
       CsrMatrixClass<DataType>& GetF();
       
       /**
-       * @brief   Get the U matrix of the ILU factorizaiton without diagonal.
-       * @details Get the U matrix of the ILU factorizaiton without diagonal.
+       * @brief   Get the approximate Schur complement of the partial ILUT.
+       * @details Get the approximate Schur complement of the partial ILUT.
        */
       CsrMatrixClass<DataType>& GetS();
       
       /**
-       * @brief   Get the U matrix of the ILU factorizaiton without diagonal.
-       * @details Get the U matrix of the ILU factorizaiton without diagonal.
+       * @brief   Get the size of the B block of the partial ILUT.
+       * @details Get the size of the B block of the partial ILUT.
        */
       int GetNB();
       
