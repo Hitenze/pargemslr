@@ -597,7 +597,7 @@ namespace pargemslr
       
       if(nrB == 0 || ncB == 0)
       {
-         csrmat_out.Setup(nrB, ncB, 0, kMemoryDevice, false);
+         csrmat_out.Setup(nrB, ncB, 0, location, false);
          return PARGEMSLR_SUCCESS;
       }
       
