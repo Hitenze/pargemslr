@@ -317,6 +317,8 @@ if(BUILD_TESTING)
     pargemslr_add_mpi_test(pargemslr_c_r${ranks} ${ranks} pargemslr_c_check
       "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs"
       "${CMAKE_CURRENT_SOURCE_DIR}/hypre/inputs")
+    # the runs with 1, 2 and 4 ranks write the same files
+    set_tests_properties(pargemslr_c_r${ranks} PROPERTIES RESOURCE_LOCK pargemslr_c_check)
     if(PARGEMSLR_ENABLE_HYPRE)
       pargemslr_add_mpi_test(hypre_interface_r${ranks} ${ranks} hypre_check
         "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs"
