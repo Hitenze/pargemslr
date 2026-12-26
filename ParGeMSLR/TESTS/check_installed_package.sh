@@ -19,7 +19,8 @@ workdir="$(mktemp -d "${TMPDIR:-/tmp}/pargemslr-installed.XXXXXX")"
 trap 'rm -rf "${workdir}"' EXIT
 
 "${cmake}" --install "${build}" --config "${config}" --prefix "${workdir}/prefix"
+package="$(find "${workdir}/prefix" -name ParGeMSLRConfig.cmake)"
 "${cmake}" -S "${source}" -B "${workdir}/build" "${options[@]}" \
-  -DCMAKE_BUILD_TYPE="${config}" -DParGeMSLR_ROOT="${workdir}/prefix"
+  -DCMAKE_BUILD_TYPE="${config}" -DParGeMSLR_DIR="$(dirname "${package}")"
 "${cmake}" --build "${workdir}/build" --config "${config}"
 "$@" "${workdir}/build/use_installed"

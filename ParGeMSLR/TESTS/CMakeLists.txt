@@ -326,9 +326,10 @@ if(BUILD_TESTING)
     endif()
   endforeach()
 
-  # the other builds need the paths of more libraries
+  # the other builds need the paths of more libraries, absolute install directories ignore the prefix
   if(NOT (PARGEMSLR_ENABLE_MKL OR PARGEMSLR_ENABLE_CUDA OR PARGEMSLR_ENABLE_PARMETIS OR
-          PARGEMSLR_ENABLE_HYPRE OR PARGEMSLR_ENABLE_PETSC))
+          PARGEMSLR_ENABLE_HYPRE OR PARGEMSLR_ENABLE_PETSC OR
+          IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}" OR IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}"))
     add_test(NAME installed_package
       COMMAND
         "${CMAKE_CURRENT_SOURCE_DIR}/check_installed_package.sh"
@@ -338,6 +339,7 @@ if(BUILD_TESTING)
         "-DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS}"
         "-DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}"
         "-DMPI_CXX_COMPILER=${MPI_CXX_COMPILER}"
+        "-DMPIEXEC_EXECUTABLE=${MPIEXEC_EXECUTABLE}"
         "-DOpenMP_ROOT=${OpenMP_ROOT}" --
         ${MPIEXEC_EXECUTABLE}
         ${MPIEXEC_NUMPROC_FLAG} 2

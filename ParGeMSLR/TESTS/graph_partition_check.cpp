@@ -131,6 +131,7 @@ static void CheckSequential(Index nx, Index ny, Index nz, Index nparts, Index bo
    grid.Setup(0, grid.n);
    Index cut = gpart::PartKway(grid.n, grid.xadj.data(), grid.adjncy.data(), NULL, NULL, nparts, 1.03, 15UL, part.data());
    Check(GoodPartition(grid, part, nparts, 1.03, cut, boxes), "PartKway", nx, ny, nz);
+   std::fill(part.begin(), part.end(), 0);
    cut = gpart::PartRecursive(grid.n, grid.xadj.data(), grid.adjncy.data(), NULL, NULL, nparts, 1.03, 15UL, part.data());
    Check(GoodPartition(grid, part, nparts, 1.03, cut, boxes), "PartRecursive", nx, ny, nz);
 

@@ -44,8 +44,8 @@ static int Solve(CsrMatrixClass<T> &A, int lr_option, int partition, int b_solve
    precond.SetIluFillLevelB(1);
    precond.SetIluFillLevelC(1);
    precond.SetInnerIterationOption(false);
-   precond.SetLowRankOptionTopLevel(lr_option);
-   precond.SetLowRankOptionOtherLevels(lr_option);
+   if(precond.SetLowRankOptionTopLevel(lr_option) != PARGEMSLR_SUCCESS ||
+      precond.SetLowRankOptionOtherLevels(lr_option) != PARGEMSLR_SUCCESS) return -1;
    precond.SetLowRankRanksTopLevel(rank);
    precond.SetLowRankRanksOtherLevels(rank);
 
@@ -64,7 +64,8 @@ static int Solve(CsrMatrixClass<T> &A, int lr_option, int partition, int b_solve
    r.Axpy(T(1.0), b);
    r.Norm2(rnorm);
    b.Norm2(bnorm);
-   return rnorm <= 2.0 * tol * bnorm ? solver.GetNumberIterations() : -1;
+   /* Solve also returns at the iteration limit */
+   return solver.GetFinalRelativeResidual() <= tol && rnorm <= 2.0 * tol * bnorm ? solver.GetNumberIterations() : -1;
 }
 
 template <typename T>
