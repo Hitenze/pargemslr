@@ -85,11 +85,8 @@ Name & Line & Values & File & Default & Meaning \\
 
 Lines 33 and 34 hold the numbers of processes \code{npx npy npz} and of subdomains
 \code{ndx ndy ndz} in each direction of the grid drivers, \code{1 1 2} and \code{4 4 2} in the file. If
-the product of the first three is not the number of processes, the real driver splits the grid
-in the $y$ direction and the complex one in the $z$ direction. If the grid has too few points for this, it
-is split in the first of the directions $y$, $z$ and $x$ that has at least $P$ points, and without one the
-driver stops. The other three are only read by the
-real driver and do not change the preconditioner. They must be multiples of the first three and at most
-\code{nx ny nz}; otherwise the grid is split in one direction by the same rule.
+the first three do not fit the number of processes or the grid, the grid is split in one direction. The
+other three are read by the real driver and are multiples of the first three. The preconditioner does not
+depend on them.
 
 The option \opt{b\_smoother} of version~1.0 is accepted in the interfaces and has no effect.

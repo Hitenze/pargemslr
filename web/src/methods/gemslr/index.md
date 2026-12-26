@@ -26,7 +26,7 @@ The last level is not split into interior and interface unknowns. It is solved w
 `c_precond`. With `BJILUT`, the value in `TESTS/parallel/inputs`, it is block Jacobi: the unknowns
 are divided into blocks of consecutive rows, one per rank, and each block has an ILUT. `BJILUT2` does
 `c_iter` more block Jacobi iterations with the Schur complement of the level above, and has a low-rank
-correction for them. If the correction has rank 0, only block Jacobi is left.
+correction for them.
 
 The subdomains of a level are assigned to the ranks in contiguous groups. The blocks of one rank are
 factored together, so the ILU of $B_l$ needs no communication. Products with $E_l$ and $F_l$ only

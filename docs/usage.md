@@ -94,10 +94,9 @@ B block on a rank, the nonzeros of the matrix, the rank of the low-rank correcti
 nonzeros of the ILU factors and of the low-rank correction. The fill level after the table is the
 size of the preconditioner divided by that of the matrix.
 
-The solution info at the end has the number of iterations and the relative residual. The grid
-drivers for real matrices also compute the residual again from the solution (`True rel res`), and both
-numbers should agree. The other drivers print the residual with six decimals only, so look at the last
-line of the iteration history instead.
+The solution info at the end has the number of iterations and the relative residual. The last line of
+the iteration history has the residual with more digits. The grid drivers for real matrices also compute
+the residual from the solution (`True rel res`).
 
 ## Calling the library from C++
 
@@ -205,8 +204,8 @@ On macOS add `-DCMAKE_PREFIX_PATH="$(brew --prefix openblas)"` to the first `cma
 - Call `SetWithParameterArray` before the setters of single options, because it sets every option.
 - The setters also work without the parameter array. The other options then have the defaults of the
   array.
-- Set the options of GeMSLR before the setup. Later the setters return an error and change nothing. To
-  change the options, call `Clear`, then `SetMatrix`, and set all options again.
+- Set the options before the setup. To change them later, call `Clear` and set the matrix and the options
+  again.
 - The defaults of the array are not the values of the `inputs` file. [Options](options.md#list-of-options)
   has both, and the table below has the entries to set first.
 - `PargemslrInit` calls `MPI_Init`. In a program that has already done so, use

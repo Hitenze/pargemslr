@@ -135,8 +135,8 @@ fewer than \opt{lr\_rank} unknowns.
 
 The iteration history has the residual norm, the relative residual, and the quotient of two
 successive residual norms. The solution info at the end repeats the
-number of iterations and the final relative residual. The grid drivers for real matrices also recompute
-the residual from the solution, and print the relative error when the exact solution is known. The other
-drivers print the residual with six decimals, and the last line of the history has more digits.
+number of iterations and the final relative residual, which has more digits in the history. The grid
+drivers for real matrices add the residual and, with \code{-solone}, the relative error that are computed
+from the solution.
 With \opt{print\_level 1} the timers of the setup and solve phases follow.
 \opt{print\_level 2} writes the plots of the partition with gnuplot.

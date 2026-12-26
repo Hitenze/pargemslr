@@ -93,7 +93,7 @@ several values on a line have one name per value, in the order of the line.
 | `b_precond_top_levels` | 4 | integer | `1` | `1` | Number of levels that use `b_precond_top`. |
 | `b_precond_lower` | 5 | `ILUT`, `ILUK`, `GEMSLR` | `ILUT` | `ILUT` | Solver of the B blocks on the other levels. |
 | `c_precond` | 6 | `ILUT`, `ILUK`, `BJILUT`, `BJILUK`, `BJILUT2`, `BJILUK2` | `BJILUT` | `ILUT` | Solver of the last level: one ILU of the whole level on one rank (`ILUT`, `ILUK`), block Jacobi (`BJILUT`, `BJILUK`), or block Jacobi iterations with a low-rank correction, in place of the correction of the level above (`BJILUT2`, `BJILUK2`). Not used with `BJ`. |
-| `c_iter` | 7 | integer | `1` | `3` | Number of additional block Jacobi iterations with `BJILUT2` and `BJILUK2`. No effect if the correction of the last level has rank 0. |
+| `c_iter` | 7 | integer | `1` | `3` | Number of additional block Jacobi iterations with `BJILUT2` and `BJILUK2`. |
 | `matching` | | `0`, `1`, `2` | | `0` | [Column matching](#column-matching): put large entries on the diagonal first. It is not in the `inputs` files. |
 | `global_solve` | 32 | `LU`, `U`, `MUL` | `LU` | `LU` | `LU` is the block LU solve, `U` skips the block L solve, `MUL` is a multiplicative solve. |
 | `diag_shift` | 31 | `0`, `1` | `0` | `0` | Complex shift in the ILUT, for complex matrices. |
@@ -154,8 +154,8 @@ These belong to the drivers and `FlexGmresClass`. The interfaces use the solver 
 
 | Name | Line | Values | File | Default | Meaning |
 |---|---|---|---|---|---|
-| `npx, npy, npz` | 33 | integers | `1 1 2` | | Grid drivers: ranks in each direction. If the product is not the number of ranks, the real driver uses `1 np 1` and the complex one `1 1 np`. If the grid has too few points for this, it is split in the first of the directions y, z and x that has at least `np` points, and without one the driver stops. |
-| `ndx, ndy, ndz` | 34 | integers | `4 4 2` | | Read by the real grid driver, without effect on the preconditioner. They must be multiples of `npx, npy, npz` and at most `nx, ny, nz`, otherwise the grid is split in one direction, by the rule for `npx, npy, npz`. |
+| `npx, npy, npz` | 33 | integers | `1 1 2` | | Grid drivers: ranks in each direction. If they do not fit the number of ranks or the grid, the grid is split in one direction. |
+| `ndx, ndy, ndz` | 34 | integers | `4 4 2` | | Real grid driver: multiples of `npx, npy, npz`. The preconditioner does not depend on them. |
 | `print_level` | 35 | `0`, `1`, `2` | `1` | `1` | `1` prints the levels and every iteration, `2` also writes plots with gnuplot. The interfaces start with `0`. |
 
 The C interface has three more names, which are lines 28 to 30 of `TESTS/hypre/inputs`:
@@ -175,16 +175,15 @@ possible. It works with every `global_precond`, and the solution is that of the 
 | `1` | Permute the columns. |
 | `2` | Permute, and scale the rows and columns by powers of 2, so that the diagonal is about 1 and no entry is larger than about 1. |
 
-Try `2` first. It helps many difficult matrices and makes a few worse, so compare the iterations
-with and without it:
+Try `2` first, and compare the iterations with and without it:
 
-- Zero diagonal blocks (Stokes, mixed methods, KKT) usually gain a lot with `GEMSLR`. With `BJ` or
-  `ESCHUR` on more than one rank they can get worse.
+- Use it with `GEMSLR` for matrices with zero diagonal blocks (Stokes, mixed methods, KKT). They usually
+  gain a lot.
 - Keep it off if the diagonal is already good.
 - Use `1`, not `2`, for symmetric positive definite problems with large jumps in the coefficients.
   The scaling can cost many iterations there.
-- Structurally singular matrices can get worse. With `print_level` 1 the setup prints how many rows
-  were matched.
+- With `print_level` 1 the setup prints how many rows were matched. In a structurally singular matrix some
+  are not.
 
 How to set it: `-matching 0|1|2` for the parallel drivers, `matching` in the interfaces, and in C++
 `SetMatchingOption(kMatchingNo | kMatchingPermute | kMatchingScale)` or
@@ -209,8 +208,8 @@ factorization is an ILUT that works level by level, see [Methods](methods.md#ilu
 - For drop tolerances below `1e-4` the supernodal ILU usually has less fill.
 
 It works with `GEMSLR` and `BJ`, and with the ILUT values of `b_precond_top`, `b_precond_lower` and
-`c_precond`. `ILUK`, `ESCHUR`, `ilu_supernodal` `ALWAYS`, `diag_shift` for complex matrices and modified
-ILU return an error. With `ilu_supernodal` `AUTO` the row-based ILUT is used for every drop tolerance.
+`c_precond`. `ILUK`, `ESCHUR`, `ilu_supernodal` `ALWAYS` and `diag_shift` for complex matrices return an
+error. With `ilu_supernodal` `AUTO` the row-based ILUT is used for every drop tolerance.
 
 ## Supernodal ILU
 
@@ -246,11 +245,11 @@ Modified ILU and a permutation given by the user always use the row-based ILUT.
 
 By default the low-rank setup works with one vector at a time. With `lr_block_size` p > 1 the
 parallel GeMSLR works with p vectors at a time, so the triangular solves have several right-hand
-sides. The low-rank space, and so the number of iterations, can differ from the default.
+sides. The number of iterations is about the same.
 
 - Start with 8. `0` and `1` are the default.
 - Command line `-lr_block_size p`, C++ `SetLowRankBlockSize(p)` or `PARGEMSLR_IO_LR_BLOCK_SIZE` in
   the parameter array, and `lr_block_size` in the interfaces.
 - Prefer `TR` for nonsymmetric matrices. The block version of `STD` keeps eigenvalues that have
   not converged.
-- Levels with too few unknowns (`TR`, `STD`), the sequential GeMSLR and solves on the GPU ignore the option.
+- The option is for the parallel GeMSLR on the CPU.

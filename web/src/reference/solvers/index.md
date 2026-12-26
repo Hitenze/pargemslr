@@ -20,15 +20,14 @@ virtual int Clear();
 
 - The object keeps a pointer to the matrix and the preconditioner, so they must live as long as the
   solver.
-- `Setup` of a solver also sets up its preconditioner. Only the size and the distribution of the vectors
-  matter, except for modified ILU in `IluClass`.
+- `Setup` of a solver also sets up its preconditioner. `x` and `rhs` give the size and the
+  distribution of the vectors.
 - `Solve` of a preconditioner computes $x = M^{-1} \mathrm{rhs}$.
 - `SetPrintOption(-1)` turns the output off, 0 prints little and 1 the levels and the iterations.
-- `Clear` frees the result of the setup and drops the matrix and the preconditioner. Set all options of a
-  preconditioner again after it. `ParallelGemslrClass` goes back to the defaults, but `GemslrClass` and
-  `IluClass` keep some options. [Setting up again](/reference/gemslr/#setting-up-again) has an example.
-- After `SetMatrix` with another matrix a new `Setup` is needed. The options stay. A solver then also needs
-  `SetPreconditioner` again.
+- `Clear` frees the result of the setup and drops the matrix and the preconditioner. Set them and the
+  options again before the next `Setup`, see [Setting up again](/reference/gemslr/#setting-up-again).
+- `SetMatrix` with another matrix keeps the options. Then call `SetPreconditioner` of the solver and
+  `Setup` again.
 
 ## FlexGmresClass
 
@@ -77,9 +76,9 @@ int SolveMultiRhs( int nrhs, DataType *x, int ldx, DataType *rhs, int ldrhs);
 - `GetL()`, `GetD()` and `GetU()` return the factors: the strictly lower part, the inverse of the
   diagonal, and the strictly upper part. The permutations are in `GetRowPermutationVector()` and
   `GetColPermutationVector()`.
-- `SetModified(true)` selects modified ILU. The dropped entries of a row are added to its diagonal entry,
-  weighted with the `x` that is given to `Setup`. Rows with $x_i = 0$ stay as they are, so a zero `x` gives
-  the ordinary ILU. It does not work with `kIluReorderingDdpq`.
+- `SetModified(true)` selects modified ILU: the dropped entries of a row, weighted with the `x` of
+  `Setup`, are added to its diagonal entry. Use it with a nonzero `x` and with an ordering other than
+  `kIluReorderingDdpq`.
 - `SolveMultiRhs` solves with `nrhs` right-hand sides, stored by columns with the leading dimensions
   `ldx` and `ldrhs`.
 

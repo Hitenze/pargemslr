@@ -63,17 +63,16 @@ earlier settings. Table~\ref{tab:params} has the entries that are changed most o
 table \code{kOptions} at the beginning of
 \code{ParGeMSLR/SRC/interface/pargemslr\_c.cpp} contains the entry of every option.
 
-The options of GeMSLR are fixed by the setup. In the class \code{ParallelGemslrClass}, \code{Clear}
-removes the setup, the matrix and the options, so a second setup with other options needs these calls:
+The setup fixes the options. For a second setup with other options, call \code{Clear} and set the matrix
+and the options again:
 \begin{lstlisting}[language=C++]
 precond.Clear();
 precond.SetMatrix(A);
 precond.SetWithParameterArray(params);
 solver.Setup(x, b);
 \end{lstlisting}
-\code{GemslrClass} and \code{IluClass} keep some options after \code{Clear}. Set all options again there
-too. \code{SetMatrix} with another matrix keeps the options. In a \code{FlexGmresClass} it removes the
-preconditioner, and \code{SetPreconditioner} must be called again.
+For another matrix with the same options, call \code{SetMatrix} of the preconditioner and of the solver,
+then \code{SetPreconditioner} and \code{Setup} of the solver.
 
 \begin{table}[htb]
 \centering\small

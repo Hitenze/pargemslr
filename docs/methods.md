@@ -96,9 +96,8 @@ algorithms.
   last Schur complement is factored with column pivoting. The levels are put together in one L and
   one U, so that a solve costs the same as with ILUT of the same fill.
 
-The others do not pivot for stability. Zeros or very small entries on the diagonal can give a poor
-preconditioner, or one with Inf or NaN. The option [`matching`](options.md#column-matching) then
-permutes the columns first, so that the product of the diagonal entries is as large as possible
+The others take the diagonal entries as pivots. For matrices with zeros or very small entries there, the
+option [`matching`](options.md#column-matching) permutes the columns first, so that the product of the diagonal entries is as large as possible
 [12, 13], and can scale the matrix with the dual variables of the matching. It uses shortest
 augmenting paths [13, 14] on one rank, as in [15]. The code is in
 [`column_matching.cpp`](../ParGeMSLR/SRC/utils/column_matching.cpp).
