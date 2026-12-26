@@ -114,7 +114,11 @@ static PetscErrorCode TestSolve(const char *inputs, MatType type, bool all_on_la
    PetscCall(KSPCreate(PETSC_COMM_WORLD, &ksp));
    PetscCall(KSPSetType(ksp, KSPFGMRES));
    PetscCall(KSPGMRESSetRestart(ksp, 50));
+#if PETSC_VERSION_LT(3, 26, 0)
+   PetscCall(KSPGMRESSetOrthogonalization(ksp, KSPGMRESModifiedGramSchmidtOrthogonalization));
+#else
    PetscCall(KSPOrthogonalizationSet(ksp, KSPOrthogonalizationModifiedGramSchmidt));
+#endif
    PetscCall(KSPSetTolerances(ksp, (PetscReal)tol, PETSC_CURRENT, PETSC_CURRENT, 200));
    PetscCall(KSPSetOperators(ksp, mat, mat));
    PetscCall(KSPGetPC(ksp, &pc));
