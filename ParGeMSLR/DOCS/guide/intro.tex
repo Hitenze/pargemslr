@@ -1,0 +1,63 @@
+\section{Introduction}
+\label{sec:intro}
+
+\ParGeMSLR{} solves the linear system
+\begin{equation}
+  A x = b, \qquad A \in \F^{n\times n}, \quad \F = \mathbb{R} \text{ or } \mathbb{C},
+  \label{eq:system}
+\end{equation}
+where $A$ is large, sparse and nonsingular, on computers with distributed
+memory. The solver is right-preconditioned flexible GMRES~\cite{saad1993fgmres}.
+The preconditioners are algebraic: they are built from the entries of $A$ and
+need neither the geometry of the problem nor the operator behind it. $A$ can be
+nonsymmetric or indefinite.
+
+The main preconditioner is GeMSLR, the generalized multilevel Schur complement
+low-rank method. It reorders $A$ with a multilevel graph partition, factors the
+decoupled diagonal blocks of each level with incomplete LU, and approximates the
+inverse of each Schur complement by the inverse of the next level and a low-rank
+correction. The method was introduced in~\cite{dillon2018}, which extended to
+general matrices the symmetric multilevel method of~\cite{xi2016}; related
+two-level methods are in~\cite{li2016,li2017}. The parallel algorithm and its
+performance are described in~\cite{xu2022}. \ParGeMSLR{} has two other
+preconditioners built from the same parts: block Jacobi, and ESCHUR, which forms
+an approximate Schur complement explicitly.
+
+The package is written in C++11 with MPI, and optionally OpenMP and CUDA. The drivers
+read the matrix and the options from files. Programs call the C++ classes, the C
+interface, or the preconditioner through hypre, MFEM or PETSc.
+
+Section~\ref{sec:start} has a first run, Section~\ref{sec:options} all options and
+Section~\ref{sec:parameters} advice on how to choose them.
+
+\subsection*{Notation}
+
+\begin{center}
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+$n$, $\nnz(A)$ & order of $A$ and number of its nonzeros \\
+$P$ & number of MPI processes \\
+$p$ & number of subdomains on a level \\
+$A_l$, $n_l$ & matrix of level $l$ and its order, $l = 0,\dots,L-1$; $A_0$ is the reordered $A$ \\
+$B_l, F_l, E_l, C_l$ & blocks of $A_l$, see \eqref{eq:blocks} \\
+$S_l$ & Schur complement $C_l - E_l B_l^{-1} F_l$ \\
+$\MB_l$ & incomplete factorization of the diagonal blocks of $B_l$ \\
+$\MS_l$ & $C_l - E_l \MB_l^{-1} F_l$, the Schur complement with $\MB_l$ in place of $B_l$ \\
+$\Mlev_l^{-1}$ & the preconditioner of level $l$, a linear operator that approximates $A_l^{-1}$ \\
+$k$, $W_l$, $H_l$ & rank, basis and projected matrix of the low-rank correction \\
+$\tau$ & drop tolerance of an incomplete factorization \\
+$\norm{\cdot}$ & Euclidean norm \\
+$X^\hH$ & conjugate transpose \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Options are set in typewriter font, as in \opt{lr\_rank1}. Their names are those
+of the C interface and of Section~\ref{sec:options}.
+
+\subsection*{Contact}
+
+Yousef Saad (\href{mailto:saad@umn.edu}{saad@umn.edu}) and
+Tianshi Xu (\href{mailto:tianshi.xu@uky.edu}{tianshi.xu@uky.edu}).
+The source code, the issue tracker and the release notes are at
+\url{https://github.com/Hitenze/pargemslr}. \ParGeMSLR{} is distributed under
+the LGPL-2.1.

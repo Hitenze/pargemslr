@@ -1,0 +1,21 @@
+\begin{tikzpicture}[scale=0.052]
+% matrix of order 100, y down
+\newcommand{\blk}[5]{\fill[#5] ({#1},{-(#2)}) rectangle ({(#1)+(#3)},{-(#2)-(#4)});}
+\draw[gray!70] (0,0) rectangle (100,-100);
+% level 0: four B blocks of order 16
+\foreach \i in {0,1,2,3}{
+  \blk{16*\i}{16*\i}{16}{16}{cB!75}
+  \blk{64}{16*\i}{36}{16}{cE!35}
+  \blk{16*\i}{64}{16}{36}{cE!35}
+}
+% level 1: four blocks of order 6
+\foreach \i in {0,1,2,3}{
+  \blk{64+6*\i}{64+6*\i}{6}{6}{cB!55}
+  \blk{88}{64+6*\i}{12}{6}{cE!60}
+  \blk{64+6*\i}{88}{6}{12}{cE!60}
+}
+% last level
+\blk{88}{88}{12}{12}{cC!80}
+\draw[white,line width=0.7pt] (64,0)--(64,-100) (0,-64)--(100,-64);
+\draw[white,line width=0.5pt] (88,-64)--(88,-100) (64,-88)--(100,-88);
+\end{tikzpicture}

@@ -1,0 +1,189 @@
+\section{Incomplete factorizations}
+\label{sec:ilu}
+
+The diagonal blocks of all levels, and the diagonal blocks of block Jacobi, are
+factored as $B\approx\MB=LU$, with $L$ unit lower triangular and $U$ upper
+triangular. In this section $B=(b_{ij})$ is one such block of order $n$, already
+permuted by the ordering of Section~\ref{sec:orderings}. Only the ILUT with the ddPQ ordering
+(Section~\ref{sec:ddpq}) pivots. In the other factorizations a pivot of modulus less than $10^{-6}$ is
+replaced by $10^{-6}$ with a warning. In ILUT and in the supernodal ILU a row without a nonzero entry gets the pivot~1.
+
+\subsection{ILUT}
+\label{sec:ilut}
+
+ILUT is the row-oriented factorization with a drop tolerance and a limit on the
+number of entries per row~\cite{saad1994ilut}. Let $\tau$ be the drop tolerance
+(\opt{ilu\_droptol\_b} or \opt{ilu\_droptol\_c}) and $q$ the limit
+(\opt{ilu\_max\_row\_nnz\_b} or \opt{ilu\_max\_row\_nnz\_c}). The tolerance of row $i$ is
+relative to the mean modulus of its stored entries,
+\begin{equation}
+  \tau_i = \tau\,\frac{1}{\nnz(b_{i*})}\sum_{j}\abs{b_{ij}} .
+  \label{eq:rowtol}
+\end{equation}
+Algorithm~\ref{alg:ilut} gives the elimination of a row. A term $\ell_{ik}u_{kj}$ is
+dropped if it is small \emph{and} would create a new entry. Terms that fall on an
+existing entry are always added, and entries of $B$ are removed only by the limit $q$.
+In this respect the algorithm differs from the original ILUT, which applies the
+tolerance to the multipliers $w_k$ and to the finished row.
+
+\begin{algorithm}[htb]
+\caption{ILUT, elimination of row $i$}
+\label{alg:ilut}
+\begin{algorithmic}[1]
+\State $w\gets b_{i*}$ \Comment{sparse row}
+\For{$k<i$ with $w_k\ne0$, in increasing order}
+  \State $w_k\gets w_k/u_{kk}$
+  \ForAll{$j>k$ with $u_{kj}\ne0$}
+    \State \textbf{if} position $j$ of $w$ is occupied, or $\abs{w_ku_{kj}}\ge\tau_i$, \textbf{then} $w_j\gets w_j-w_ku_{kj}$
+  \EndFor
+\EndFor
+\State $\ell_{i*}\gets$ the $q$ entries of largest modulus among $w_1,\dots,w_{i-1}$
+\State $u_{ii}\gets w_i$; $u_{i*}\gets$ the $q$ entries of largest modulus among $w_{i+1},\dots,w_n$
+\end{algorithmic}
+\end{algorithm}
+
+A factor can have up to $q$ off-diagonal entries in each row of $L$ and in each row
+of $U$. When many rows reach the limit, a smaller $\tau$ changes little, and
+$q$ must be increased with it.
+
+\subsection{ILUK}
+
+ILUK determines the pattern of the factors from the pattern of $B$ alone. Entries of
+$B$ have level~0. Eliminating the entry $(i,k)$ with row $k$ gives the position $(i,j)$
+the level
+\begin{equation}
+  \mathrm{lev}_{ij}\gets\min\bigl(\mathrm{lev}_{ij},\
+  \mathrm{lev}_{ik}+\mathrm{lev}_{kj}+1\bigr),
+\end{equation}
+and the pattern consists of the positions with a level of at most \opt{ilu\_lfil}. With
+\opt{ilu\_lfil 0} the factors have the pattern of $B$.
+
+\subsection{Partial ILUT}
+\label{sec:partial}
+
+ESCHUR applies the elimination of Algorithm~\ref{alg:ilut} to the local matrix of
+\eqref{eq:partial} and stops after the interior unknowns. The rows of the interface are
+reduced with the interior rows only. What remains in them are the row of
+$\widetilde E$ and the row of $S_{\mathrm{loc}}$. The tolerance in the test of
+Algorithm~\ref{alg:ilut} depends on the block in which the new entry falls:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Rows & Entry in & Tolerance $\tau$ in \eqref{eq:rowtol} \\
+\midrule
+interior  & $L_B$, $U_B$ & \opt{ilu\_droptol\_b} \\
+interior  & $\widetilde F$ & \opt{ilu\_droptol\_ef} \\
+interface & $\widetilde E$ & \opt{ilu\_droptol\_ef} \\
+interface & $S_{\mathrm{loc}}$ & \opt{ilu\_droptol\_s} \\
+\bottomrule
+\end{tabular}
+\end{center}
+A row of $L_B$, of $\widetilde E$, and of $(U_B,\widetilde F)$ has at most
+\opt{ilu\_max\_row\_nnz\_b} off-diagonal entries. A row of $S_{\mathrm{loc}}$ keeps its
+diagonal entry and at most \opt{ilu\_max\_row\_nnz\_s} others. The option
+\opt{b\_precond\_top} does not apply to level~0 of ESCHUR.
+
+\subsection{ILUT with the ddPQ ordering}
+\label{sec:ddpq}
+
+With \opt{ilu\_perm\_option DDPQ} the pivots can lie off the diagonal. The ddPQ
+ordering~\cite{saad2005ddpq} finds permutations of the rows and columns such that
+\begin{equation}
+  PBQ^\hT=\begin{pmatrix}B_{11}&B_{12}\\B_{21}&B_{22}\end{pmatrix}
+\end{equation}
+with a leading block that is close to diagonally dominant. Row $i$ proposes its entry $b_{ij}$ of
+largest modulus as a pivot. The rows with $\rho_i=\abs{b_{ij}}/\norm{b_{i*}}_1\ge0.1\max_k\rho_k$
+are visited in the order of decreasing $\rho_i/\nnz(b_{i*})$. A row is accepted if column $j$ is free and
+$\abs{b_{ij}}$ is at least the sum of the moduli in the columns that are already taken. Its other
+columns with large entries are then kept out of $B_{11}$.
+
+The factorization follows ARMS~\cite{saad2002arms}. $B_{11}$ is ordered with AMD and factored
+with ILUT, and the same steps are applied to the Schur complement
+$B_{22}-B_{21}B_{11}^{-1}B_{12}$. The recursion ends when the Schur complement has at most 50
+rows, when less than 5\% of its rows are accepted, or after 20 levels. This last
+matrix is factored by ILUT with column pivoting. A pivot that is tiny compared to the mean modulus of
+its row is replaced by this mean. The factors of all levels form one factorization
+$B(p,q)\approx LU$, and the solve is that of ILUT.
+
+On each level the ordering, the drop rule and the choice of pivots use the matrix with its columns
+scaled by powers of two. The tolerance of a row is \eqref{eq:rowtol} for the row of the current Schur
+complement. A row of $L$ and a row of $U$ have at most $q$ entries, and a row of a Schur complement
+at most $2q$.
+
+The ordering needs \opt{ILUT} and \opt{GEMSLR} or \opt{BJ}. \opt{ILUK}, \opt{ESCHUR},
+\opt{ilu\_supernodal ALWAYS} and, for complex matrices, \opt{diag\_shift 1} give an error. With
+\opt{ilu\_supernodal AUTO} the supernodal ILU is not used.
+
+\subsection{Supernodal ILU}
+\label{sec:supernodal}
+
+For small drop tolerances the factors approach those of the complete LU
+factorization, and most of the time of ILUT is spent in sparse row operations with
+long rows. The supernodal ILU computes such factors with dense matrix operations. It
+is a multifrontal factorization~\cite{duff1983,liu1992}. As in~\cite{lishao2011}, whole
+rows of $L$ are dropped in a supernode, and here also whole columns of $U$.
+
+\paragraph{Symbolic phase.} The pattern of $B+B^\hT$ is ordered with AMD or nested
+dissection. AMD is used if its complete Cholesky factor, with $c_j$ entries in column
+$j$, satisfies $\frac1n\sum_jc_j^2<2\cdot10^5$. Builds with ParMETIS always use the nested
+dissection of METIS. Then the elimination
+tree~\cite{liu1986}, a postordering and the column counts~\cite{gilbert1994} are
+computed. Consecutive columns whose factors have the same structure form a supernode.
+A subtree with at most 16 columns becomes a single relaxed
+supernode~\cite{ashcraft1989}.
+
+\paragraph{Numerical phase.} The supernodes are processed in postorder. Each has a dense
+frontal matrix
+\begin{equation}
+  \mathcal F=\begin{pmatrix}\mathcal F_{11}&\mathcal F_{12}\\
+  \mathcal F_{21}&\mathcal F_{22}\end{pmatrix},
+\end{equation}
+which is assembled from the entries of $B$ and the update matrices of supernodes below it in the tree.
+Its first block row and column belong to the columns $K$ of the supernode.
+
+\begin{algorithm}[htb]
+\caption{Supernodal ILU, elimination of one supernode with columns $K$}
+\label{alg:supernodal}
+\begin{algorithmic}[1]
+\State assemble $\mathcal F$
+\State factor $\mathcal F_{11}=L_{11}U_{11}$ without pivoting
+\State $L_{21}\gets\mathcal F_{21}U_{11}^{-1}$; $U_{12}\gets L_{11}^{-1}\mathcal F_{12}$
+\State drop row $i$ of $L_{21}$ if it has no entry of $B$ and $\abs{\ell_{ik}u_{kk}}\le\tau_i$ for all $k\in K$
+\State drop column $j$ of $U_{12}$ if it has no entry of $B$ and $\abs{u_{kj}}\le\tau_k$ for all $k\in K$
+\State $\mathcal F_{22}\gets\mathcal F_{22}-L_{21}U_{12}$
+\State pass $\mathcal F_{22}$ to the supernode of its first remaining index, without the rows $i$ in which $\abs{f_{ij}}\le\tau_i$ for all $j$, and without the columns $j$ in which $\abs{f_{ij}}\le\tau_i$ for all $i$
+\end{algorithmic}
+\end{algorithm}
+
+The tolerances $\tau_i$ are those of \eqref{eq:rowtol}. A row or column that contains
+an entry of $B$ is never dropped in lines 4 and~5. There is no limit on the number of
+entries, and \opt{ilu\_max\_row\_nnz} has no effect on the factors.
+
+\paragraph{Selection.} With \opt{ilu\_supernodal AUTO}, the default, \opt{ILUT} is
+computed by the supernodal algorithm if
+\begin{equation}
+  \tau<\opt{ilu\_supernodal\_tol}=10^{-4},
+\end{equation}
+with one exception. Let $\phi$ be the number of nonzeros per row of the complete factors
+in the given order. If $\phi$ exceeds $50\,(2q+1)/\rho$ with $\rho=\opt{ilu\_supernodal\_ratio}=0.6$, and
+$2q+1<n$, the row-based ILUT is used. With \opt{ilu\_supernodal\_fallback 1}, $\phi$ is computed again after the fill-reducing ordering and compared with
+$(2q+1)/\rho$. \opt{NEVER} and \opt{ALWAYS} fix the choice.
+
+The defaults are read from the environment variables
+\code{PARGEMSLR\_ILU\_SUPERNODAL}, \code{PARGEMSLR\_ILU\_SUPERNODAL\_TOL},
+\code{PARGEMSLR\_ILU\_SUPERNODAL\_FILL\_RATIO} and
+\code{PARGEMSLR\_ILU\_SUPERNODAL\_FALLBACK} if they are set. Options that are set
+explicitly take precedence.
+
+\subsection{Complex shift}
+\label{sec:shift}
+
+For complex matrices \opt{diag\_shift 1} adds an imaginary shift to the diagonal of
+each block before it is factored by ILUT, ILUK or the partial ILUT of ESCHUR,
+\begin{equation}
+  b_{ii}\gets b_{ii}+\mathrm i\,\frac1n\sum_{j=1}^n\abs{b_{jj}} .
+\end{equation}
+The factors then belong to a shifted matrix, while FGMRES solves the original
+system. Shifts of this kind make the incomplete factorization of indefinite Helmholtz
+matrices more stable~\cite{osei2010}. In ESCHUR only
+the interior unknowns are shifted. The option has no effect on real matrices.

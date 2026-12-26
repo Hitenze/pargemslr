@@ -65,15 +65,18 @@ The same matrix and options usually need a different number of iterations than i
   `ilu_max_row_nnz`, so it can need more memory. `-ilu_supernodal never` keeps the ILUT of 1.0, see
   [Supernodal ILU](options.md#supernodal-ilu).
 - At a restart FGMRES tests the true residual. In 1.0 it only used its estimate, which can be too small.
+- With `BJILUT2` and `BJILUK2` the solve uses the low-rank correction of the last level, and `ESCHUR` uses
+  `diag_shift`. In 1.0 they had no effect there.
 - `lr_rank_a` alone turns on the low-rank correction of A. In 1.0 it had no full effect without
   `lr_rank_factor_a`, `lr_arnoldi_factor_a`, `lr_maxits_a` and `lr_tol_eig_a`.
 
 ## Errors
 
 - The setup, the solve, the setters and the hypre functions return errors that 1.0 ignored. On several ranks
-  the setup returns the same error on all of them.
+  the setup and FGMRES return the same error on all of them.
 - The drivers stop with a nonzero exit code when a matrix or right-hand side cannot be read, or when the solver
-  returns an error.
+  returns an error. They also stop when the options file is missing or wrong. In 1.0 they went on with the
+  default options.
 - Repeated entries in a matrix file are added up. Damaged files and symmetric files that are not square are
   errors.
 - ILUT gives an empty or zero row a unit pivot. In 1.0 it stopped with an error.
@@ -82,7 +85,8 @@ The same matrix and options usually need a different number of iterations than i
 
 An `inputs` file of 1.0 still works. New are:
 
-- an optional last line for the [supernodal ILU](options.md#supernodal-ilu), and the orderings `AMD` and `ND`;
+- an optional last line for the [supernodal ILU](options.md#supernodal-ilu), and the orderings `AMD`, `ND` and
+  [`DDPQ`](options.md#ddpq-ordering);
 - the options `-lr_block_size`, `-matching` and `-ilu_supernodal` on the
   [command line](usage.md#command-line);
 - the environment variables `PARGEMSLR_ILU_SUPERNODAL`, `_TOL`, `_FILL_RATIO` and `_FALLBACK`, which set the
@@ -100,8 +104,8 @@ An `inputs` file of 1.0 still works. New are:
   | FGMRES tolerance, iterations | `1e-8`, 200 | `1e-6`, 100 |
 
   The solver also prints its progress. `SetPrintOption(0)` turns that off, as in 1.0.
-- Options cannot be changed on an object that is set up. Call `Clear` or set another matrix first, otherwise
-  the setter returns an error and the old value stays.
+- After the setup the setters of GeMSLR return an error. To change the options, call `Clear` and set the
+  matrix and the options again.
 - A copied preconditioner has all options of the original. In 1.0 the ILU and low-rank options went back to
   the defaults.
 - A second `PargemslrInitMpi` returns an error and keeps the first communicator. In 1.0 it took the new one. Call

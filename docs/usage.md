@@ -55,8 +55,9 @@ An options file may end early. The options of the missing lines keep the library
 
 In the grid problem files, the first line is again the number of problems. Each problem is
 `nx ny nz s ax ay az`: the grid, the shift and the convection in each direction. A positive
-shift is subtracted from the diagonal and makes the problem indefinite. The complex files have
-the real and imaginary parts of `s ax ay az`.
+shift is subtracted from the diagonal. Without convection the problem is indefinite when the shift lies
+between the smallest and the largest eigenvalue of the unshifted matrix. The complex files have the real
+and imaginary parts of `s ax ay az`.
 
 ### Command line
 
@@ -73,7 +74,7 @@ the real and imaginary parts of `s ax ay az`.
 | `-rhsone`, `-rhsrand` | right-hand side of ones, or a random one |
 | `-initzero`, `-initone`, `-initrand` | initial guess, zero by default |
 | `-zerobase` | general matrices: the indices in the files start from 0 |
-| `-rand_perturb` | grid problems: add a random shift to the diagonal |
+| `-rand_perturb` | grid problems: subtract \|s\| times a random number between 0 and 1 from each diagonal entry |
 | `-nthreads <n>` | OpenMP threads per rank |
 | `-gpu` | run on the GPU, needs a CUDA build |
 | `-help` | print most of these options |
@@ -93,15 +94,15 @@ B block on a rank, the nonzeros of the matrix, the rank of the low-rank correcti
 nonzeros of the ILU factors and of the low-rank correction. The fill level after the table is the
 size of the preconditioner divided by that of the matrix.
 
-The solution info at the end has the number of iterations and the relative residual. The grid
-drivers also compute the residual again from the solution (`True rel res`), and both numbers
-should agree. The drivers for general matrices print the residual with six decimals only, so look
-at the last line of the iteration history instead.
+The solution info at the end has the number of iterations and the relative residual. The last line of
+the iteration history has the residual with more digits. The grid drivers for real matrices also compute
+the residual from the solution (`True rel res`).
 
 ## Calling the library from C++
 
 This program reads a matrix, builds a GeMSLR preconditioner and solves with FGMRES.
 
+<!-- file: solve.cpp -->
 ```cpp
 #include "pargemslr.hpp"
 #include <cstdio>
@@ -173,6 +174,7 @@ int main(int argc, char **argv)
 
 Save it as `solve.cpp` next to a clone of ParGeMSLR and build both with this `CMakeLists.txt`:
 
+<!-- file: CMakeLists.txt -->
 ```cmake
 cmake_minimum_required(VERSION 3.18)
 project(solve CXX)
@@ -184,12 +186,14 @@ add_executable(solve solve.cpp)
 target_link_libraries(solve PRIVATE ParGeMSLR::pargemslr)
 ```
 
+<!-- run: parent -->
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 mpirun -np 4 build/solve pargemslr/ParGeMSLR/TESTS/parallel/Matrices/gr_30_30.mtx
 ```
 
+<!-- output: 1e-8 -->
 ```text
 error 0, 5 iterations, relative residual 8.05e-09
 ```
@@ -197,11 +201,10 @@ error 0, 5 iterations, relative residual 8.05e-09
 On macOS add `-DCMAKE_PREFIX_PATH="$(brew --prefix openblas)"` to the first `cmake` command.
 
 - `float`, `double`, `complexs` and `complexd` matrices are supported.
-- Call `SetWithParameterArray` before the setters of single options, because it sets every option.
-- The setters also work without the parameter array. The other options then have the defaults of the
-  array.
-- Set the options before the setup. To change them later, first call `Clear`, or `SetMatrix` with another
-  matrix. Without that they stay as they are and an error is returned.
+- `SetWithParameterArray` sets every option, so call it before the setters of single options. Without it the
+  other options have the defaults of the array.
+- Set the options before the setup. To change them later, call `Clear` and set the matrix and the options
+  again.
 - The defaults of the array are not the values of the `inputs` file. [Options](options.md#list-of-options)
   has both, and the table below has the entries to set first.
 - `PargemslrInit` calls `MPI_Init`. In a program that has already done so, use

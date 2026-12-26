@@ -1,0 +1,72 @@
+name: Documentation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      # "Last updated" on each page needs the full history.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Build ParGeMSLR
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++ cmake libopenmpi-dev openmpi-bin libopenblas-serial-dev
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DPARGEMSLR_ENABLE_OPENBLAS=ON -DPARGEMSLR_ENABLE_BLAS=ON
+          cmake --build build --parallel
+
+      # The examples must run and print what the page shows. The names, options
+      # and declarations on the pages must be those of the source.
+      - name: Check the documentation
+        run: python3 web/scripts/check_docs.py
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build site
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/.vitepress/dist
+
+  # Publishing needs GitHub Pages enabled with "GitHub Actions" as the
+  # source and the repository variable DOCS_DEPLOY set to true.
+  deploy:
+    needs: build
+    if: >-
+      vars.DOCS_DEPLOY == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

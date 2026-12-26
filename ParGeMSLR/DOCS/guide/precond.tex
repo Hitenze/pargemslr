@@ -1,0 +1,385 @@
+\section{Preconditioners}
+\label{sec:precond}
+
+The option \opt{global\_precond} selects one of three preconditioners. They differ
+in how they treat the coupling between subdomains (Table~\ref{tab:precond}).
+
+\begin{table}[htb]
+\centering\small
+\caption{Values of \opt{global\_precond}.}
+\label{tab:precond}
+\begin{tabularx}{\textwidth}{@{}lP{0.36\textwidth}L@{}}
+\toprule
+Value & Schur complement & Unknowns of level 0 \\
+\midrule
+\opt{GEMSLR} & approximated by the next level and a low-rank correction, never formed & $p$ subdomains of the global partition, or the rows of each process \\
+\opt{ESCHUR} & formed approximately by a partial ILUT on the top level & rows of each process \\
+\opt{BJ} & none, the coupling between processes is ignored & rows of each process \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Block factorization}
+
+For one level of \eqref{eq:levels}, with $S_l=C_l-E_lB_l^{-1}F_l$,
+\begin{equation}
+  A_l^{-1} =
+  \begin{pmatrix} I & -B_l^{-1}F_l \\ & I \end{pmatrix}
+  \begin{pmatrix} B_l^{-1} & \\ & S_l^{-1} \end{pmatrix}
+  \begin{pmatrix} I & \\ -E_lB_l^{-1} & I \end{pmatrix}.
+  \label{eq:blockldu}
+\end{equation}
+A solve with $A_l$ therefore costs two solves with $B_l$, products with $E_l$ and
+$F_l$, and one solve with $S_l$. The solves with $B_l$ are replaced by solves with
+$\MB_l$, the product of the incomplete factors of its diagonal blocks
+(Section~\ref{sec:ilu}). They need no communication. What remains is the matrix
+\begin{equation}
+  \MS_l = C_l - E_l\MB_l^{-1}F_l .
+  \label{eq:stilde}
+\end{equation}
+
+\subsection{GeMSLR}
+\label{sec:gemslr}
+
+\subsubsection{Low-rank correction}
+\label{sec:lowrank}
+
+Let $\Mlev_{l+1}^{-1}$ be an approximation of $C_l^{-1}=A_{l+1}^{-1}$, and define
+\begin{equation}
+  G_l = I - \MS_l\,\Mlev_{l+1}^{-1}.
+  \label{eq:G}
+\end{equation}
+Then
+\begin{equation}
+  \MS_l^{-1} = \Mlev_{l+1}^{-1}\,(I-G_l)^{-1}.
+  \label{eq:Sinv}
+\end{equation}
+If the level below is solved exactly, $G_l=E_l\MB_l^{-1}F_lC_l^{-1}$. Suppose that
+$W_l\in\F^{n_{l+1}\times k}$ has orthonormal columns and
+\begin{equation}
+  G_l \approx W_lH_lW_l^\hH, \qquad H_l = W_l^\hH G_lW_l \in\F^{k\times k}.
+  \label{eq:lowrank}
+\end{equation}
+The Sherman--Morrison--Woodbury formula gives
+\begin{equation}
+  (I-W_lH_lW_l^\hH)^{-1} = I + W_lR_lW_l^\hH, \qquad R_l=(I-H_l)^{-1}-I,
+  \label{eq:smw}
+\end{equation}
+and the approximation that GeMSLR uses for the inverse of the Schur complement is
+\begin{equation}
+  \MS_l^{-1} \approx \Mlev_{l+1}^{-1}\left(I+W_lR_lW_l^\hH\right).
+  \label{eq:correction}
+\end{equation}
+
+The columns of $W_l$ are Schur vectors of $G_l$. If they span an invariant subspace,
+$G_lW_l=W_lH_l$, the preconditioned Schur complement has a simple form. Let
+$Z=(W_l,W_\perp)$ be unitary. Then
+\[
+  Z^\hH G_lZ=\begin{pmatrix}H_l&G_{12}\\&G_{22}\end{pmatrix}, \qquad
+  Z^\hH(I-G_l)(I+W_lR_lW_l^\hH)Z=\begin{pmatrix}I&-G_{12}\\&I-G_{22}\end{pmatrix}.
+\]
+The matrix on the right is similar to $\MS_l$ preconditioned with
+\eqref{eq:correction}. If $\gamma_1,\dots,\gamma_k$ are the eigenvalues of $H_l$ and
+$\gamma_{k+1},\dots$ the remaining eigenvalues of $G_l$, the preconditioned Schur
+complement has
+\begin{equation}
+  \text{the eigenvalue $1$ with multiplicity at least $k$, and the eigenvalues }
+  1-\gamma_j,\ j>k .
+  \label{eq:spectrum}
+\end{equation}
+The correction therefore uses the eigenvalues $\gamma_j$ of largest modulus, and a small
+rank suffices if few of them are large. When $A$ is symmetric positive
+definite, $\MB_l=B_l$, and the level below is solved exactly, all $\gamma_j$ are in
+$[0,1)$, and the numbers $\gamma_j/(1-\gamma_j)$ are the eigenvalues of
+$C_l^{1/2}(S_l^{-1}-C_l^{-1})C_l^{1/2}$. Their decay is analyzed
+in~\cite{li2016,xi2016}. For an indefinite $A$
+some $\gamma_j$ can exceed~1. Each of them gives a negative eigenvalue $1-\gamma_j$ if it is
+not removed by the correction.
+
+The matrix $G_l$ in \eqref{eq:G} contains the complete preconditioner of the level
+below, including its incomplete factorizations and its own correction. The
+correction of level~$l$ compensates for these errors as well. It does not compensate
+for the error $B_l-\MB_l$ on its own level, which enters $\MS_l$.
+
+\subsubsection{The recursive solve}
+
+The operator $\Mlev_{l+1}^{-1}$ in \eqref{eq:correction} is the solve of the next level. On the last level it is an incomplete factorization of $A_{L-1}$
+(Section~\ref{sec:last}). Algorithm~\ref{alg:solve} is the complete solve.
+
+\begin{algorithm}[htb]
+\caption{GeMSLR solve, $x=\Mlev_l^{-1}b$}
+\label{alg:solve}
+\begin{algorithmic}[1]
+\State \textbf{if} $l=L-1$ \textbf{then return} the solution of the last-level system
+\State permute $b$ and split it into $(b_u,b_\ell)$ according to \eqref{eq:levels}
+\State $z_\ell\gets b_\ell-E_l\MB_l^{-1}b_u$ \label{line:fwd}
+\If{$l=0$ and the inner iteration is on}
+  \State $x_\ell\gets$ FGMRES for $\MS_0x_\ell=z_\ell$, preconditioned with \eqref{eq:correction} \label{line:inner}
+\Else
+  \State $z_\ell\gets z_\ell+W_l\bigl(R_l(W_l^\hH z_\ell)\bigr)$
+  \State $x_\ell\gets\Mlev_{l+1}^{-1}z_\ell$ \Comment{recursive call}
+\EndIf
+\State $x_u\gets\MB_l^{-1}(b_u-F_lx_\ell)$ \label{line:bwd}
+\State \Return $x=(x_u,x_\ell)$ in the original order
+\end{algorithmic}
+\end{algorithm}
+
+Without the inner iteration, a solve on level $l$ needs two solves with $\MB_l$, the communication of the products
+with $E_l$ and $F_l$, one global sum of length $k$ for $W_l^\hH z_\ell$, and the
+communication of the permutation between the levels. The products $W_lR_l$ are
+stored next to $W_l$, so the correction takes $2n_{l+1}k$ numbers in memory and
+$4n_{l+1}k$ operations.
+
+\subsubsection{Setup}
+
+The incomplete factorizations of all levels are computed first; they are
+independent. The corrections are then computed from the bottom up,
+$l=L-2,\dots,0$, because $G_l$ contains $\Mlev_{l+1}^{-1}$. The subspace is found with
+products $v\mapsto G_lv$, each of which is one solve on level $l+1$, one solve with
+$\MB_l$ and one product each with $C_l$, $E_l$ and $F_l$.
+
+\subsubsection{Computation of the low-rank subspace}
+\label{sec:arnoldi}
+
+The options \opt{lr\_arnoldi\_option1} and
+\opt{lr\_arnoldi\_option2} select one of three algorithms for level~0 and for the other levels. Let $k$ be the rank (\opt{lr\_rank}), $\rho$ the
+rank factor (\opt{lr\_rank\_factor}) and $\alpha$ the Arnoldi factor
+(\opt{lr\_arnoldi\_factor}).
+
+\paragraph{\opt{STD}: Arnoldi without restarts.} The Arnoldi process runs for
+$m=k\rho\alpha$ steps from a random vector and gives
+$G_lV_m=V_mH_m+h_{m+1,m}v_{m+1}e_m^\hT$. The Schur form $H_m=QTQ^\hH$ is ordered so
+that the $k$ eigenvalues of largest modulus come first. Then $W_l=V_mQ(:,1\colon k)$ and
+$H_l=T(1\colon k,1\colon k)$. The residuals are not tested.
+
+\paragraph{\opt{TR}: thick-restart Arnoldi.} Algorithm~\ref{alg:tr} restarts the
+process with the wanted Schur vectors until $k\rho$ eigenvalues have converged. It
+is a variant of the Krylov--Schur method~\cite{stewart2002}. For a Ritz pair
+$H_my=\theta y$, $\norm{y}=1$, the residual is
+\begin{equation}
+  \norm{G_lV_my-\theta V_my}=\abs{h_{m+1,m}}\,\abs{e_m^\hT y},
+  \label{eq:ritz}
+\end{equation}
+and the pair has converged when this number is less than \opt{lr\_tol\_eig}. Only
+converged eigenvalues are used, so the rank of the correction can be smaller than
+\opt{lr\_rank}. For a real matrix a pair of complex conjugate eigenvalues is never
+split, and the rank can be one larger.
+
+\begin{algorithm}[htb]
+\caption{Thick-restart Arnoldi for the low-rank correction (\opt{TR})}
+\label{alg:tr}
+\begin{algorithmic}[1]
+\Require operator $G$, rank $k$, factors $\rho$ and $\alpha$, tolerance $\delta$, number of cycles $c_{\max}$
+\Ensure $W$, $H$
+\State $k_t\gets\max(k,k\rho)$; $m\gets k_t\alpha$; $m_{\max}\gets\tfrac54m$; $s\gets0$
+\State $v_1\gets$ random vector, normalized
+\For{$c=1,\dots,c_{\max}$}
+  \State extend the decomposition from $s$ to $j=\min(m+s,m_{\max})$ vectors, $GV_j=V_jH_j+v_{j+1}h^\hH$
+  \State compute the Schur form of $H_j$; let $\nu$ eigenvalues have a residual \eqref{eq:ritz} below $\delta$
+  \State \textbf{if} $\nu\ge k_t$ or $c=c_{\max}$ \textbf{then stop}
+  \State $s\gets\nu+\max\bigl(1,\tfrac14(j-\nu)\bigr)$, limited by the size of the basis
+  \State keep the $\nu$ converged Schur vectors and those $s-\nu$ others whose eigenvalues have the largest modulus, and $v_{j+1}$
+\EndFor
+\State $W,H\gets$ the converged Schur vectors, at most $k$, largest modulus first, and the matching block of the Schur form
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{\opt{SUB}: subspace iteration.} Starting from $k\rho$ random
+vectors, \opt{lr\_maxits} steps $V\gets GQ$, $V=QR$ are performed, followed by the
+projection $H=Q^\hH GQ$. Of its Schur form the $k$ eigenvalues of largest modulus are
+kept, as in \opt{STD}.
+
+The basis is orthogonalized with two passes of classical Gram--Schmidt. A step needs
+three global sums, one for each pass and one for the norm. With \opt{gs\_option 1} modified Gram--Schmidt is used. The
+starting vectors come from a generator with a fixed seed. If a product with $G_l$
+overflows in \opt{TR} or \opt{SUB}, the level is left without correction and a warning is
+printed.
+
+\subsubsection{Block versions}
+\label{sec:block}
+
+The three algorithms apply $G_l$ to one vector at a time. With
+\opt{lr\_block\_size} $q>1$ the parallel GeMSLR uses block versions, which apply it to
+$q$ vectors at a time. The triangular solves then have $q$ right-hand sides and make
+better use of the cache, and the messages of $q$ vectors are combined. \opt{TR} becomes
+a block Krylov--Schur method~\cite{zhou2008}, \opt{STD} a block Arnoldi process, and
+\opt{SUB} the same iteration with block products~\cite{halko2011}. In \opt{TR} the residual
+\eqref{eq:ritz} becomes $\norm{H_By}$, where $H_B$ has the rows below $H_m$ in the block Arnoldi relation. After
+the last cycle, Ritz pairs with a residual up to five times the tolerance are also accepted. Small levels
+use the single-vector versions. With \opt{global\_solve MUL}, with \opt{residual\_correction} larger than~1 and on
+level~0 of ESCHUR the products with $G_l$ are computed one at a time.
+
+The product $K_l=G_lW_l$ is available from the block decomposition, and the block versions
+use $G_l\approx K_lW_l^\hH$ instead of \eqref{eq:lowrank}. With
+$D_l=K_l-W_lH_l$, the correction is
+\begin{equation}
+  (I-K_lW_l^\hH)^{-1} = I+\bigl(W_lR_l+D_l(I+R_l)\bigr)W_l^\hH .
+  \label{eq:oneSided}
+\end{equation}
+It needs the same storage as \eqref{eq:smw}, and it equals \eqref{eq:smw} when the
+subspace is invariant. Table~\ref{tab:block} lists measured times.
+
+\begin{table}[htb]
+\centering\small
+\caption{Setup times in seconds with single vectors and with
+\opt{lr\_block\_size 8}, medians on a computer with four cores. File \code{inputs}, FGMRES
+tolerance $10^{-8}$, \opt{ilu\_max\_row\_nnz 1000} for $\tau=10^{-5}$. The grid problems
+\eqref{eq:stencil} have $s=0$ and $\alpha=(0.01,-0.01,0)$ in three and $(0.01,0,0)$ in two
+dimensions.}
+\label{tab:block}
+\begin{tabular}{@{}lccrrrrcc@{}}
+\toprule
+ & & & \multicolumn{2}{c}{Low-rank setup} & \multicolumn{2}{c}{Total setup} & \multicolumn{2}{c}{Iterations} \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+Problem & $P$ & $\tau$ & single & block & single & block & single & block \\
+\midrule
+$64^3$ grid      & 4 & $10^{-3}$ & 1.52 & 0.92 & 1.78 & 1.19 & 18 & 18 \\
+$64^3$ grid      & 4 & $10^{-5}$ & 5.49 & 1.91 & 6.06 & 2.47 & 5 & 5 \\
+$64^3$ grid      & 1 & $10^{-3}$ & 6.44 & 3.26 & 7.44 & 4.25 & 18 & 18 \\
+$64^3$ grid      & 1 & $10^{-5}$ & 21.1 & 6.55 & 23.4 & 8.80 & 5 & 5 \\
+$1024^2$ grid    & 4 & $10^{-5}$ & 10.2 & 3.93 & 10.9 & 4.60 & 19 & 17 \\
+xenon1           & 4 & $10^{-3}$ & 0.69 & 0.34 & 0.81 & 0.46 & 21 & 20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Inner iteration}
+\label{sec:inner}
+
+With \opt{inner\_iteration 1}, line~\ref{line:inner} of Algorithm~\ref{alg:solve} solves
+the Schur complement system of level~0 with a few steps of FGMRES, which starts from
+zero and stops after \opt{inner\_iter\_maxits} steps or when the residual is reduced by
+\opt{inner\_iter\_tol}. The matrix $\MS_0$ is applied as in \eqref{eq:stilde}, with one
+solve with $\MB_0$ in each step. The vectors are those of the interface only, so the
+orthogonalization is cheap. The preconditioner is then a nonlinear function of the
+right-hand side, and the outer method must be flexible.
+
+In the example of Table~\ref{tab:effect}, five inner steps reduce the number of
+outer iterations from 39 to 24 for the shift 0.1, and from 188 to 35 for the shift 0.2.
+
+\subsubsection{Variants of the solve}
+
+The option \opt{global\_solve} changes the block solve.
+
+\begin{description}
+\item[\opt{LU}] Algorithm~\ref{alg:solve}.
+\item[\opt{U}] Line~\ref{line:fwd} is replaced by $z_\ell\gets b_\ell$. Only the block
+upper triangular factor is used, and one of the two solves with $\MB_l$ is saved on
+each level. The setup is unchanged.
+\item[\opt{MUL}] A multiplicative solve. It starts from $x=(\MB_l^{-1}b_u,0)$, computes
+the residual $r=b-A_lx$, and corrects $x$ by
+\begin{equation}
+  x\gets x+\Pi\,\widehat S_l^{-1}\Pi_L r,\qquad
+  \Pi=\begin{pmatrix}-\MB_l^{-1}F_l\\I\end{pmatrix},\quad
+  \Pi_L=\begin{pmatrix}-E_l\MB_l^{-1}&I\end{pmatrix},\quad
+  \widehat S_l=\Pi_LA_l\Pi.
+\end{equation}
+The products give
+$\widehat S_l=C_l-2E_l\MB_l^{-1}F_l+E_l\MB_l^{-1}B_l\MB_l^{-1}F_l$, which contains the
+matrix $B_l$ itself and equals $S_l$ when $\MB_l=B_l$. The correction is computed for
+$I-\widehat S_l\Mlev_{l+1}^{-1}$. A solve needs three solves with $\MB_l$ and one
+product with $B_l$.
+\end{description}
+
+\subsection{The last level}
+\label{sec:last}
+
+The option \opt{c\_precond} selects the solver of $A_{L-1}$.
+
+\begin{description}
+\item[\opt{ILUT}, \opt{ILUK}] The level is one block, factored by one process.
+\item[\opt{BJILUT}, \opt{BJILUK}] The level is split into $P$ blocks of consecutive
+unknowns, one per process, and only the diagonal blocks are factored. The coupling between the blocks is neglected in the factorization and
+enters the correction of level $L-2$ through \eqref{eq:G}. A last level with fewer than $P$
+unknowns, or with a single block as in \opt{ND}, is factored as with \opt{ILUT} and
+\opt{ILUK}.
+\item[\opt{BJILUT2}, \opt{BJILUK2}] The factorizations are those of \opt{BJILUT} and
+\opt{BJILUK}. Level $L-2$ has no correction, and the last level solves with the Schur complement
+$\MS_{L-2}$ instead of $A_{L-1}$. Let $\Delta$ be the diagonal blocks of $A_{L-1}$,
+$\widetilde\Delta\approx\Delta$ the product of their factors, $R=\Delta-\MS_{L-2}$ and
+$m=\opt{c\_iter}$. If the error $\Delta-\widetilde\Delta$ is neglected,
+\begin{equation}
+  \MS_{L-2}^{-1}=\sum_{i=0}^m\bigl(\widetilde\Delta^{-1}R\bigr)^i\,\widetilde\Delta^{-1}(I-G)^{-1},
+  \qquad G=\bigl(R\widetilde\Delta^{-1}\bigr)^{m+1}.
+\end{equation}
+$(I-G)^{-1}$ is replaced by a correction \eqref{eq:smw}, computed with \opt{lr\_arnoldi\_option2} and
+\opt{lr\_rank2}. The sum takes $m+1$ solves with $\widetilde\Delta$ and $m$ products with $R$, each of
+which contains a solve with $\MB_{L-2}$. With rank~0 the solve is
+$\widetilde\Delta^{-1}$.
+\end{description}
+
+\subsection{ESCHUR}
+\label{sec:eschur}
+
+ESCHUR uses the distribution of the rows. The interior unknowns of a process, those
+that are not connected to other processes, form one block of $B_0$, so $E_0$ and $F_0$
+couple only unknowns of the same process. A partial ILUT of the local matrix gives
+\begin{equation}
+  \begin{pmatrix} B & F \\ E & C_{\mathrm{loc}} \end{pmatrix} \approx
+  \begin{pmatrix} L_B & \\ \widetilde E & I \end{pmatrix}
+  \begin{pmatrix} U_B & \widetilde F \\ & S_{\mathrm{loc}} \end{pmatrix},
+  \qquad \widetilde E\approx EU_B^{-1},\quad \widetilde F\approx L_B^{-1}F,
+  \label{eq:partial}
+\end{equation}
+where $C_{\mathrm{loc}}$ is the diagonal block of $C_0$ on the process. The elimination
+changes only this block. The approximate Schur complement
+$S_{\mathrm{exp}}$ has the blocks $S_{\mathrm{loc}}$ on the diagonal, and
+the entries of $C_0$ elsewhere. Section~\ref{sec:partial} describes the
+factorization and its drop tolerances.
+
+$C_0$ is preconditioned with GeMSLR on the levels $1,\dots,L-1$, which gives
+$\Mlev_1^{-1}$. On level~0 the correction acts on the solution instead of the right-hand
+side. With
+\begin{equation}
+  \Mlev_1^{-1}S_{\mathrm{exp}}-I\approx W_0H_0W_0^\hH
+\end{equation}
+the Schur complement solve is
+\begin{equation}
+  S_{\mathrm{exp}}^{-1}\approx
+  \left(I+W_0\left[(I+H_0)^{-1}-I\right]W_0^\hH\right)\Mlev_1^{-1}.
+\end{equation}
+The inner iteration of Section~\ref{sec:inner} uses this as its preconditioner. Its
+matrix is $C_0-E_0\MB_0^{-1}F_0$ with $\MB_0=L_BU_B$, applied as a product. The explicit matrix
+$S_{\mathrm{exp}}$ makes each step of the low-rank setup cheaper than in GeMSLR,
+since it needs no triangular solves with the top level.
+
+ESCHUR needs $P>1$ and at least two levels. With $P=1$ the program switches to
+GeMSLR, with one level to block Jacobi, and with \opt{global\_solve MUL} to GeMSLR
+with the global partition. If no process is connected to another one, it is block
+Jacobi.
+
+\subsection{Block Jacobi}
+\label{sec:bj}
+
+\opt{BJ} factors the diagonal block of each process, $A_{ii}$, and neglects the rest:
+\begin{equation}
+  \Mlev^{-1}=\operatorname{diag}\bigl(\widetilde A_{11}^{-1},\dots,\widetilde A_{PP}^{-1}\bigr).
+\end{equation}
+The option \opt{b\_precond\_top} selects the local solver, and \opt{c\_precond} is not used. The drop
+tolerance, the number of nonzeros per row and the level of fill are those of the last level,
+\opt{ilu\_droptol\_c}, \opt{ilu\_max\_row\_nnz\_c} and \opt{ilu\_lfil\_c}. The solve needs no
+communication. As $P$ grows, more entries of $A$ are neglected.
+
+\subsection{Local solvers of the diagonal blocks}
+\label{sec:local-gemslr}
+
+The diagonal blocks of the first \opt{b\_precond\_top\_levels} levels use
+\opt{b\_precond\_top}, those of the lower levels use \opt{b\_precond\_lower}, and the
+last level uses \opt{c\_precond}. Each can be \opt{ILUT} or \opt{ILUK}. For the
+$B$ blocks the third value is \opt{GEMSLR}: the block is solved by a sequential GeMSLR
+with its own partition, levels and corrections. Its number of levels, subdomains and
+its partition are \opt{nlev\_local}, \opt{ncomp\_local} and \opt{local\_partition\_option};
+the drop tolerances, the ordering and the low-rank options are shared with the parallel
+one. The local GeMSLR always uses ILUT for its own blocks and Algorithm~\ref{alg:solve}
+without the inner iteration, and it does not have the block versions of
+Section~\ref{sec:block}.
+
+\subsection{Correction for \texorpdfstring{$A$}{A}}
+
+With \opt{lr\_rank\_a} larger than zero, the complete preconditioner
+$\Mlev^{-1}$ receives a correction of the same form,
+\begin{equation}
+  I-A\Mlev^{-1}\approx W_AH_AW_A^\hH, \qquad
+  A^{-1}\approx \Mlev^{-1}\left(I+W_A\left[(I-H_A)^{-1}-I\right]W_A^\hH\right).
+\end{equation}
+Its vectors have length $n$, not the length of an interface, so it takes $2nk$ numbers in memory. The default is~0.

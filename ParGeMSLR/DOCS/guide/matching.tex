@@ -1,0 +1,100 @@
+\section{Column matching}
+\label{sec:matching}
+
+The factorizations of Section~\ref{sec:ilu} use the diagonal entries as pivots, except with the ddPQ ordering. Zero or
+small diagonal entries, which are common in circuit and chemical process simulation, in
+saddle point problems and in optimization, lead to large factors or to a breakdown. The
+option \opt{matching} permutes the columns of $A$ before the partition, so that large
+entries move to the diagonal.
+
+\subsection{Maximum product matching}
+
+The permutation $q$ of the columns maximizes~\cite{duff1999,duff2001}
+\begin{equation}
+  \prod_{i=1}^n\abs{a_{i,q(i)}} .
+  \label{eq:product}
+\end{equation}
+With $m_i=\max_j\abs{a_{ij}}$ and the costs
+\begin{equation}
+  c_{ij}=\log_2m_i-\log_2\abs{a_{ij}}\ge0 \quad\text{for } a_{ij}\ne0,\qquad
+  c_{ij}=\infty\quad\text{otherwise},
+\end{equation}
+this is the linear assignment problem $\min_q\sum_ic_{i,q(i)}$. It is solved with
+shortest augmenting paths~\cite{jonker1987}: rows are matched one after another, each
+along a path of minimal reduced cost that a heap-based variant of Dijkstra's algorithm
+finds in the sparse graph. The dual variables $u_i$, $v_j$ of the solution satisfy
+\begin{equation}
+  u_i+v_j\le c_{ij}\ \text{ for all } i,j,\qquad u_i+v_{q(i)}=c_{i,q(i)} .
+  \label{eq:dual}
+\end{equation}
+
+\subsection{Scaling}
+
+The dual variables define a scaling of $A$. With
+\begin{equation}
+  \log_2r_i=u_i-\log_2m_i,\qquad \log_2c_j=v_j,
+\end{equation}
+\eqref{eq:dual} gives
+\begin{equation}
+  r_i\abs{a_{ij}}c_j\le1\ \text{ for all } i,j,\qquad r_i\abs{a_{i,q(i)}}c_{q(i)}=1 ,
+\end{equation}
+that is, the entries on the new diagonal have modulus~1 and no entry is larger. The
+dual solution is not unique. \ParGeMSLR{} averages the logarithms with those obtained
+from $A^\hT$, so that a symmetric matrix gets a symmetric scaling. The logarithms are
+rounded to integers, and scaling with powers of two causes no rounding error. After the
+rounding the diagonal entries are between $\frac12$ and $2$ in modulus, and no entry is
+larger than~2.
+
+\subsection{Use}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\opt{matching} & Matrix that is preconditioned \\
+\midrule
+\opt{0} & $A$ (default) \\
+\opt{1} & $A(:,q)$ \\
+\opt{2} & $RA(:,q)C$, with $R=\operatorname{diag}(r_i)$ and $C=\operatorname{diag}(c_{q(j)})$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+If $\Mlev^{-1}$ is the preconditioner of the permuted and scaled matrix, the
+preconditioner of $A$ is $x(q)=C\Mlev^{-1}Rb$. FGMRES works with the original matrix, and
+its residuals are those of \eqref{eq:system}. The option works with all values of
+\opt{global\_precond}.
+
+The matching is computed by one process, which needs the pattern and the moduli of all
+entries of $A$; the order of $A$ and its number of nonzeros must be less than $2^{31}$. In
+the drivers and in C++, \opt{print\_level 1} prints the number of matched rows. If it is
+less than $n$, $A$ is structurally singular, and the unmatched rows receive the remaining
+columns.
+
+Use \opt{2} for matrices with zeros or tiny entries on the diagonal, and
+\opt{1} for symmetric positive definite matrices with jumps of many orders of magnitude in
+the coefficients, where the scaling can increase the number of iterations. Table~\ref{tab:matching} lists results for
+matrices from the SuiteSparse collection.
+
+\begin{table}[htb]
+\centering\small
+\caption{FGMRES iterations with the file \code{inputs} and tolerance $10^{-8}$. A dash means no
+convergence in 500 iterations, NaN an overflow in the factorization.}
+\label{tab:matching}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Matrix & $P$ & \opt{matching 0} & \opt{matching 1} & \opt{matching 2} \\
+\midrule
+bayer10          & 1 & NaN & --  & 30 \\
+                 & 4 & NaN & --  & 31 \\
+bp\_1200         & 1 & NaN & 15  & 16 \\
+                 & 4 & --  & 21  & 17 \\
+hangGlider\_2    & 1 & --  & 18  & 10 \\
+                 & 4 & --  & --  & -- \\
+rajat19          & 1 & --  & 2   & 2 \\
+                 & 4 & --  & 4   & 4 \\
+reorientation\_1 & 1 & --  & 85  & 20 \\
+                 & 4 & --  & 294 & 90 \\
+watt\_2          & 1 & 25  & 66  & 2 \\
+                 & 4 & 23  & 19  & 2 \\
+\bottomrule
+\end{tabular}
+\end{table}

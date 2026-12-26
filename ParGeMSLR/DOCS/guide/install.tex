@@ -1,0 +1,122 @@
+\section{Installation}
+\label{sec:install}
+
+\subsection{Requirements}
+
+\ParGeMSLR{} needs CMake 3.18, a C++11 compiler, an MPI library, BLAS and LAPACK.
+On Ubuntu, for example:
+\begin{lstlisting}[language=bash]
+sudo apt install g++ cmake libopenmpi-dev openmpi-bin libopenblas-serial-dev
+\end{lstlisting}
+ParMETIS, which version 1.0 required, is no longer needed: the package has its
+own graph partitioner (Section~\ref{sec:partitioner}).
+
+\subsection{Build}
+
+\begin{lstlisting}[language=bash]
+git clone https://github.com/Hitenze/pargemslr.git
+cd pargemslr
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DPARGEMSLR_ENABLE_OPENBLAS=ON -DPARGEMSLR_ENABLE_BLAS=ON
+cmake --build build --parallel
+cd build && ctest --output-on-failure
+\end{lstlisting}
+The library and the drivers are in \code{build/ParGeMSLR}. Running \code{cmake}
+again with another value of an option recompiles what depends on it. CMake caches
+the compiler and the libraries that it finds, so a different compiler or BLAS
+needs a new build directory.
+
+\begin{table}[htb]
+\centering\small
+\caption{CMake options.}
+\label{tab:cmake}
+\begin{tabularx}{\textwidth}{@{}llL@{}}
+\toprule
+Option & Default & Effect \\
+\midrule
+\code{PARGEMSLR\_ENABLE\_OPENBLAS} & \code{OFF} & take BLAS and LAPACK from OpenBLAS \\
+\code{PARGEMSLR\_ENABLE\_MKL} & \code{OFF} & take BLAS and LAPACK from oneAPI MKL \\
+\code{PARGEMSLR\_ENABLE\_BLAS} & \code{OFF} & call BLAS in the dense kernels instead of loops \\
+\code{PARGEMSLR\_ENABLE\_OPENMP} & \code{OFF} & threads inside each process \\
+\code{PARGEMSLR\_ENABLE\_CUDA} & \code{OFF} & solve phase on a GPU \\
+\code{PARGEMSLR\_ENABLE\_PARMETIS} & \code{OFF} & METIS and ParMETIS in place of the built-in partitioner \\
+\code{PARGEMSLR\_ENABLE\_HYPRE} & \code{OFF} & hypre interface \\
+\code{PARGEMSLR\_ENABLE\_MFEM} & \code{OFF} & MFEM interface, needs the hypre interface and \code{MFEM\_DIR} \\
+\code{PARGEMSLR\_ENABLE\_PETSC} & \code{OFF} & PETSc interface, found with \code{pkg-config} \\
+\code{PARGEMSLR\_ENABLE\_TIMING} & \code{ON} & detailed timers \\
+\code{PARGEMSLR\_ENABLE\_DEBUG\_CHECKS} & \code{OFF} & internal assertions \\
+\code{PARGEMSLR\_ENABLE\_DEBUG\_MEMORY} & \code{OFF} & allocation tracking, needs the debug checks \\
+\code{PARGEMSLR\_BUILD\_TESTS} & \code{BUILD\_TESTING} & drivers and tests \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{BLAS and threads}
+
+The supernodal factorization, the Arnoldi process and the low-rank products spend
+their time in dense kernels. Set \code{PARGEMSLR\_ENABLE\_BLAS=ON} in every
+production build. With neither \code{PARGEMSLR\_ENABLE\_OPENBLAS} nor
+\code{PARGEMSLR\_ENABLE\_MKL}, CMake searches for a BLAS with
+\code{FindBLAS}; \code{-DBLA\_VENDOR=...} selects the vendor and
+\code{-DCMAKE\_PREFIX\_PATH=...} adds a search path.
+
+BLAS must be single-threaded, because each core already runs an MPI process or a
+thread of \ParGeMSLR{}. The package \code{libopenblas-serial-dev} is such a build.
+\code{PargemslrInit} and the drivers set a threaded OpenBLAS to one thread. With an interface, set
+\code{OPENBLAS\_NUM\_THREADS=1}.
+
+A build with MKL and OpenMP:
+\begin{lstlisting}[language=bash]
+cmake -S . -B build-mkl -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_COMPILER=icpx -DPARGEMSLR_ENABLE_MKL=ON \
+  -DPARGEMSLR_ENABLE_BLAS=ON -DPARGEMSLR_ENABLE_OPENMP=ON
+\end{lstlisting}
+
+On macOS, leave out \code{PARGEMSLR\_ENABLE\_OPENBLAS} to use Accelerate, or pass
+\code{-DCMAKE\_PREFIX\_PATH="\$(brew -{}-prefix openblas)"} for the OpenBLAS of Homebrew. The
+Apple compiler needs \code{libomp} for OpenMP, which is passed with
+\code{-DOpenMP\_ROOT="\$(brew -{}-prefix libomp)"}.
+
+\subsection{CUDA}
+
+\begin{lstlisting}[language=bash]
+cmake -S . -B build-cuda -DCMAKE_BUILD_TYPE=Release \
+  -DPARGEMSLR_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86
+\end{lstlisting}
+\code{CMAKE\_CUDA\_ARCHITECTURES} is the architecture of the GPU: 86 for an RTX~30
+card, 75 for a T4. The setup phase runs on the host. The solve phase runs on the
+GPU when the solver is moved there with \code{SetSolveLocation(kMemoryDevice)}, or
+with \code{-gpu} in the drivers. CUDA builds do
+not have column matching (Section~\ref{sec:matching}), and the block low-rank setup
+(Section~\ref{sec:block}) is used only when the solve runs on the host.
+
+\subsection{ParMETIS}
+
+The script \code{ParGeMSLR/build\_parmetis.sh} downloads ParMETIS 4.0.3 and builds
+it with 64-bit integers and reals. After that,
+\code{-DPARGEMSLR\_ENABLE\_PARMETIS=ON} replaces the built-in partitioner. A copy
+in another place is given with \code{-DParMETIS\_ROOT=...}.
+
+\subsection{hypre, MFEM and PETSc}
+\label{sec:install-interfaces}
+
+\begin{lstlisting}[language=bash]
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+  -DPARGEMSLR_ENABLE_HYPRE=ON -DPARGEMSLR_HYPRE_PROVIDER=system \
+  -DHYPRE_DIR=<hypre>/lib/cmake/HYPRE \
+  -DPARGEMSLR_ENABLE_MFEM=ON -DMFEM_DIR=<mfem>/lib/cmake/mfem \
+  -DPARGEMSLR_ENABLE_PETSC=ON
+cmake --build build --parallel
+cmake --install build --prefix <prefix>
+\end{lstlisting}
+Each interface can be enabled alone, except that MFEM needs hypre. PETSc is found
+through \code{PKG\_CONFIG\_PATH}, which must contain
+\code{\$PETSC\_DIR/\$PETSC\_ARCH/lib/pkgconfig}. MFEM, PETSc and \ParGeMSLR{} must
+be linked with the same hypre. hypre must be version 3, built with MPI and
+installed with CMake. Without \code{PARGEMSLR\_HYPRE\_PROVIDER=system}, the
+hypre submodule of the repository is built; this needs CMake 3.21 and
+\begin{lstlisting}[language=bash]
+git submodule update --init ParGeMSLR/external/hypre
+\end{lstlisting}
+The detailed timers call \code{MPI\_Barrier} in every application of the
+preconditioner. Add \code{-DPARGEMSLR\_ENABLE\_TIMING=OFF} for production runs.

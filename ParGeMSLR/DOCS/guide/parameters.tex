@@ -1,0 +1,116 @@
+\section{Choosing the options}
+\label{sec:parameters}
+
+\subsection{A starting point}
+
+Copy \code{ParGeMSLR/TESTS/parallel/inputs}: GeMSLR with the global partition, 32
+subdomains on each level, drop tolerance $10^{-3}$, rank~32, and five steps of the inner
+iteration. Table~\ref{tab:effect} lists the iteration counts after one change to this file, for three
+problems of the form \eqref{eq:stencil} with $\alpha=(0.01,-0.01,0)$. The spectrum of the first
+is in the right half plane. The other two are indefinite.
+
+\begin{table}[htb]
+\centering\small
+\caption{FGMRES iterations after one change to the file \code{inputs}. Four processes,
+tolerance $10^{-8}$, restart length 50. A dash means no convergence in 200 iterations.}
+\label{tab:effect}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & $64^3$ & $32^3$ & $32^3$ \\
+Change & $s=0$ & $s=0.1$ & $s=0.2$ \\
+\midrule
+none & 18 & 24 & 35 \\
+\addlinespace
+\opt{global\_precond BJ} & 46 & 190 & -- \\
+\opt{global\_precond ESCHUR} & 26 & 50 & -- \\
+\addlinespace
+drop tolerances $10^{-2}$ & 32 & 47 & -- \\
+drop tolerances $10^{-4}$ & 10 & 10 & 17 \\
+drop tolerances $10^{-5}$ & 5 & 5 & 17 \\
+\addlinespace
+rank 0 & 19 & 89 & -- \\
+rank 16 & 18 & 25 & -- \\
+rank 64 & 18 & 24 & 34 \\
+\addlinespace
+8 subdomains per level & 21 & 34 & 60 \\
+\opt{inner\_iteration 0} & 28 & 39 & 188 \\
+\opt{lr\_block\_size 8} & 18 & 24 & 35 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The drop tolerance controls the errors $B_l-\MB_l$, which no correction repairs. The rank
+controls the quality of the approximate inverses of the Schur complements. For the first
+problem rank~0 takes one iteration more than rank~32. For $s=0.1$ the count drops from 89 with rank~0 to
+25 with rank~16 and 24 with rank~32 (Figure~\ref{fig:rank}). For $s=0.2$ FGMRES does not converge in 200
+iterations with rank~16, and takes 35 with rank~32 and 34 with rank~64. With rank~32 and drop
+tolerances $10^{-4}$ it takes 17.
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}
+\begin{semilogyaxis}[width=0.78\textwidth,height=6.6cm,xlabel={FGMRES step},
+  ylabel={$\norm{r_j}/\norm{b}$},xmin=0,xmax=90,ymin=1e-9,ymax=2,
+  grid=major,grid style={gray!25},tick label style={font=\small},label style={font=\small},
+  legend style={font=\small,draw=none,fill=white},legend cell align=left]
+\addplot[thick,cC] table {data-rank0.txt}; \addlegendentry{rank 0}
+\addplot[thick,cE!70!black,dashed] table {data-rank8.txt}; \addlegendentry{rank 8}
+\addplot[thick,cB] table {data-rank32.txt}; \addlegendentry{rank 32}
+\end{semilogyaxis}
+\end{tikzpicture}
+\caption{Residuals for the $32^3$ problem with $s=0.1$ of Table~\ref{tab:effect} with
+ranks 0, 8 and 32.}
+\label{fig:rank}
+\end{figure}
+
+\subsection{Slow or no convergence}
+
+Change one option at a time, in this order.
+\begin{enumerate}
+\item Use \opt{GEMSLR} with \opt{use\_global\_partition 1}, a nonzero rank, and the inner
+iteration.
+\item Reduce the drop tolerances to $10^{-4}$, then to $10^{-5}$. If \code{nnzLU} hardly
+grows, rows have reached \opt{ilu\_max\_row\_nnz}; increase it. Below $10^{-4}$ the supernodal
+ILU is selected, which ignores this limit.
+\item Increase \opt{lr\_rank1} and \opt{lr\_rank2} to 64. If the column \code{rk} of the output is
+smaller than the rank requested and the next level has more unknowns than this rank, \opt{TR} has not
+converged; increase \opt{lr\_maxits1} and
+\opt{lr\_maxits2} or \opt{lr\_tol\_eig1} and \opt{lr\_tol\_eig2}.
+\item Increase \opt{kdim} if the residual stagnates after each restart.
+\item Look at the diagonal of $A$. With zeros or tiny entries, use \opt{matching 2}
+(Section~\ref{sec:matching}), and then also \opt{ilu\_perm\_option DDPQ}
+(Section~\ref{sec:ddpq}). Inf or NaN in the residual comes from an overflow in the factors,
+which small pivots cause.
+\end{enumerate}
+
+\subsection{Setup time}
+
+The low-rank setup is the longest part of the setup phase in Table~\ref{tab:block}, and
+\opt{lr\_block\_size 8} reduces it by a factor between 1.6 and 3.2. In a comparison
+on 136 cases with model problems and matrices from applications (tolerance $10^{-8}$, at most
+200 steps), 70 converged with single vectors and 69 with blocks, and with blocks the iteration counts are
+about 2\% lower on average.
+A smaller rank reduces the setup time and the memory. For the first
+problem of Table~\ref{tab:effect}, setup and solve together took 1.7~s with rank~0, 3.1~s with
+rank~16, 4.3~s with rank~32 and 5.4~s with rank~64.
+
+The time of the factorizations increases as the drop tolerance decreases. The cost of ILUT per
+entry grows with the length of the rows, which is why the supernodal ILU replaces it for small
+tolerances. \opt{ilu\_supernodal\_tol} moves the switch.
+
+\subsection{Memory}
+
+The two parts of the fill level that the drivers print are independent. The first part
+decreases with a larger drop tolerance or a smaller \opt{ilu\_max\_row\_nnz}. The second is
+$2k\sum_ln_{l+1}$ divided by $\nnz(A)$, and decreases with the rank and with the
+size of the interfaces. Fewer subdomains give smaller interfaces and larger diagonal blocks,
+whose factors have more fill. In Table~\ref{tab:effect}, 8 subdomains need more iterations
+than 32.
+
+\subsection{Number of processes and subdomains}
+
+With the global partition, choose \opt{ncomp\_global} as a multiple of the number of processes~$P$.
+The iteration count depends on $P$, because the partition does and because \opt{BJILUT} on the last
+level has one block per process. For
+\opt{BJ}, \opt{ESCHUR} and \opt{use\_global\_partition 0}, the number of blocks on level~0 is
+$P$, and the convergence depends on $P$ and on the distribution of the rows.

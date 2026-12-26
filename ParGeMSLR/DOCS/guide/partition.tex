@@ -1,0 +1,218 @@
+\section{Partitioning and reordering}
+\label{sec:partition}
+
+\subsection{The graph of the matrix}
+
+The partition uses the adjacency graph $G=(V,E)$ of the pattern of $A+A^\hT$:
+$V=\{1,\dots,n\}$, and $\{i,j\}\in E$ if $i\ne j$ and $a_{ij}$ or $a_{ji}$ is a
+stored entry. The values of the entries are not used. Every permutation of this
+section is symmetric, $A\leftarrow QAQ^\hT$, so the diagonal entries stay on the
+diagonal.
+
+A $p$-way partition splits $V$ into disjoint sets $V_1,\dots,V_p$, the
+\emph{subdomains}. A vertex of $V_i$ is an \emph{interior} vertex if all its
+neighbors are in $V_i$; otherwise it is an \emph{interface} vertex. If the interior
+vertices are numbered first, subdomain by subdomain, and the interface vertices
+last, $A$ becomes
+\begin{equation}
+  A = \begin{pmatrix} B & F \\ E & C \end{pmatrix}, \qquad
+  B = \begin{pmatrix} B^{(1)} \\ & \ddots \\ & & B^{(p)} \end{pmatrix}.
+  \label{eq:blocks}
+\end{equation}
+$B$ is block diagonal because interior vertices of two subdomains are never
+adjacent. The blocks $B^{(i)}$ can be factored independently, on different
+processes. The order of $C$ is the number of interface vertices. The partitioner minimizes the
+number of cut edges, which keeps it small.
+
+\subsection{Edge and vertex separators}
+\label{sec:separators}
+
+In this guide the \emph{edge separator} of a $p$-way partition is the set of all interface
+vertices, that is, of the endpoints of the cut edges. $B$ is also block diagonal if at least one
+endpoint of every cut edge is in $C$. Such a set is a \emph{vertex separator}. The one in
+Figure~\ref{fig:separator} has half as many vertices as the edge separator.
+
+\begin{figure}[htb]
+\centering
+\input{fig-separator}
+\caption{A grid with two subdomains. The filled vertices form the block $C$ of
+\eqref{eq:blocks}.}
+\label{fig:separator}
+\end{figure}
+
+\ParGeMSLR{} computes a $p$-way partition and reduces its edge separator to a vertex
+separator with Algorithm~\ref{alg:separator}. The index range of the subdomains is
+halved recursively. Between the two halves of a range only one side of the cut is
+needed. In each step the vertices on the lower sides of all ranges are counted together, those
+on the upper sides as well, and the smaller of the two sets is taken. After the last halving no
+edge connects the remaining vertices of two subdomains.
+
+\begin{algorithm}[htb]
+\caption{Reduction of an edge separator to a vertex separator}
+\label{alg:separator}
+\begin{algorithmic}[1]
+\Require graph $G$, subdomains $V_1,\dots,V_p$
+\Ensure vertex separator $\Sigma$
+\State $\Sigma\gets\emptyset$; $\mathcal R\gets\{\{1,\dots,p\}\}$
+\While{$\mathcal R$ contains a range with more than one index}
+  \State $U_1\gets\emptyset$; $U_2\gets\emptyset$
+  \ForAll{ranges $R\in\mathcal R$ with more than one index}
+    \State split $R$ into two halves $R_1$, $R_2$, and replace $R$ by them in $\mathcal R$
+    \State add to $U_1$ the vertices of $\bigcup_{i\in R_1}V_i\setminus\Sigma$ that are adjacent to $\bigcup_{i\in R_2}V_i$
+    \State add to $U_2$ the vertices of $\bigcup_{i\in R_2}V_i\setminus\Sigma$ that are adjacent to $\bigcup_{i\in R_1}V_i$
+  \EndFor
+  \State \textbf{if} $\abs{U_1}\le\abs{U_2}$ \textbf{then} $\Sigma\gets\Sigma\cup U_1$ \textbf{else} $\Sigma\gets\Sigma\cup U_2$
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Recursive \texorpdfstring{$k$}{k}-way partition}
+\label{sec:rkway}
+
+The block $C$ of a partition with many subdomains is still large, so it is
+partitioned in the same way. With $A_0=QAQ^\hT$,
+\begin{equation}
+  A_l = \begin{pmatrix} B_l & F_l \\ E_l & C_l \end{pmatrix}, \qquad
+  A_{l+1} = C_l, \qquad l=0,\dots,L-2,
+  \label{eq:levels}
+\end{equation}
+where $A_{l+1}$ is understood after its own reordering. $L$ is the number of
+levels and $A_{L-1}$ is the matrix of the last level, which is not partitioned
+further. The picture on the title page shows the pattern for $L=3$ with four
+subdomains on the first two levels. Only entries of $A$ enter $C_l$; the fill that
+the elimination of $B_l$ would cause is not represented.
+
+This is the partition \opt{RKWAY} (Algorithm~\ref{alg:rkway}). The number of
+subdomains $p$ (\opt{ncomp\_global}) is the same on every level, and
+\opt{nlev\_global} is an upper bound for $L$. The local GeMSLR of
+Section~\ref{sec:local-gemslr} partitions its first level by recursive bisection with
+vertex separators, so \opt{ncomp\_local} must be a power of two. On its lower levels it
+takes the edge separator of a $p$-way partition. In the example of
+Section~\ref{sec:start}, five levels are allowed and four are used, because the
+fourth has only four unknowns.
+
+\begin{algorithm}[htb]
+\caption{Multilevel recursive $k$-way partition (\opt{RKWAY})}
+\label{alg:rkway}
+\begin{algorithmic}[1]
+\Require graph $G_0$ of $A$, maximum number of levels $L_{\max}$, number of subdomains $p$
+\Ensure subdomains and separators of the levels
+\State $l\gets0$
+\While{$l<L_{\max}-1$, $\abs{G_l}>10$ and $\abs{G_l}\ge\max(p,P)$}
+  \State compute a $p$-way partition of $G_l$
+  \State compute its vertex separator $\Sigma_l$ with Algorithm~\ref{alg:separator}
+  \State \textbf{if} a subdomain or a process has no vertex outside $\Sigma_l$ \textbf{then stop}
+  \State \textbf{if} $\Sigma_l=\emptyset$ \textbf{then stop}; the $p$ subdomains are the blocks of the last level
+  \State number the vertices outside $\Sigma_l$ first, by subdomain; these define $B_l$
+  \State $G_{l+1}\gets$ subgraph of $G_l$ induced by $\Sigma_l$; $l\gets l+1$
+\EndWhile
+\State $G_l$ is the last level
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Nested dissection}
+\label{sec:nd}
+
+The option \opt{ND} builds the levels by nested dissection~\cite{george1973}. A
+graph is split into two parts by a vertex separator, and each part is split again,
+down to the prescribed depth. The leaves of the dissection tree are the subdomains
+of level~0, the separators of the deepest splits are the subdomains of level~1, and
+so on. The first separator is the last level. The number of subdomains is halved
+from one level to the next, so the last level has a single block.
+
+In the parallel GeMSLR with $P>1$, \opt{ND} ignores \opt{nlev\_global} and
+\opt{ncomp\_global} and gathers the graph on one process. With the global partition it gives
+$\log_2P+1$ levels with $P$ subdomains on level~0. $P$ must be a power of two; for other numbers of
+processes \opt{RKWAY} is used and a warning is printed. With $P=1$ there are \opt{nlev\_global}
+levels and $2^{L-1}$ subdomains on level~0. \opt{RKWAY} is the default.
+
+\subsection{Global and local partition of the top level}
+\label{sec:global-local}
+
+With \opt{use\_global\_partition 1}, $G_0$ is the graph of the whole matrix and the
+rows of $A$ are redistributed. Each process receives about $p/P$ subdomains. They
+are sorted by size, and large ones are combined with small ones to balance the
+number of interior unknowns. If $p<P$, some processes own nothing on this level, so
+$p$ should be at least $P$. The subdomains are then not tied to the initial distribution of the
+rows. The right-hand side and the solution keep the
+distribution of the user, and are permuted and exchanged in every application of
+the preconditioner.
+
+With \opt{use\_global\_partition 0}, the first level uses the rows as they are
+distributed: subdomain $V_i$ is the set of rows of process $i$, its interior
+unknowns are those without a connection to another process, and all others belong to
+$C_0$. No row moves on this level. The lower levels are partitioned with
+\opt{RKWAY} or \opt{ND}. Use this for rows that already come from a graph partition, for example that of a finite
+element mesh. For rows in an arbitrary order $C_0$ contains almost all unknowns. If a process has no interior
+unknown, the global partition is used instead.
+
+\subsection{The graph partitioner}
+\label{sec:partitioner}
+
+The $p$-way partitions, the bisections and the vertex separators are computed by a
+multilevel partitioner that is part of the package. It follows the literature on
+multilevel partitioning~\cite{hendrickson1995,karypis1998,karypis1998kway,karypis1999}
+and has three phases.
+
+\paragraph{Coarsening.} A matching of the vertices is computed by visiting them in
+random order and pairing each unmatched vertex with the unmatched neighbor that is
+connected by the heaviest edge. Ties are resolved in favor of the lighter vertex.
+Matched pairs are merged; the weight of a merged vertex or edge is the sum of the
+weights it represents, so that a cut of the coarse graph has the same weight in the
+original graph. If more than a quarter of the vertices remain unmatched, unmatched
+vertices with a common neighbor are paired as well. The coarsening stops at a
+prescribed size, or when a step removes fewer than 5\% of the vertices.
+
+\paragraph{Initial partition.} The coarsest graph is partitioned by recursive
+bisection. A bisection grows one part from a random vertex, either breadth first or by
+adding the vertex with the largest decrease of the cut each time, and is improved with the method of
+Fiduccia and Mattheyses~\cite{fiduccia1982}. The best of several starting vertices is used.
+
+\paragraph{Refinement.} The partition is projected back through the sequence of
+graphs. On each of them, boundary vertices move between subdomains as long as the
+cut decreases and the balance constraint
+\begin{equation}
+  \max_i w(V_i) \le (1+\varepsilon)\,\frac{w(V)}{p}
+\end{equation}
+holds. On a graph of one process, sequences of moves that pass through a larger cut are allowed
+and are undone if the cut does not decrease in the end~\cite{sanchis1989}. A final step there moves
+vertices into subdomains that have no interior vertex. The parallel refinement makes only moves that
+do not increase the cut. For the global partition $\varepsilon=0.05$. For the local ones
+$\varepsilon=0.03$ with at least eight parts, and $0.001$ otherwise.
+
+The parallel version matches only vertices of the same process. When the graph is
+small enough, it is copied to all processes, each of them partitions it with a
+different random seed, and the best result is projected back and refined in
+parallel. If this copy takes more than 256~MB on each process, a warning suggests a build with
+ParMETIS. The seeds are fixed, so the same matrix with the same distribution
+always gives the same partition.
+
+\subsection{Fill-reducing orderings}
+\label{sec:orderings}
+
+Each diagonal block $B_l^{(i)}$, and each block of the last level, is reordered
+once more before its incomplete factorization. The option \opt{ilu\_perm\_option}
+selects the ordering.
+
+\begin{description}
+\item[\opt{RCM}] Reverse Cuthill--McKee~\cite{cuthill1969}. It reduces the
+bandwidth, not the fill. The \code{inputs} files use it with ILUT, where the fill is
+limited by the dropping.
+\item[\opt{AMD}] Approximate minimum degree~\cite{amestoy1996,amestoy2004} on the
+quotient graph, with aggressive absorption, detection of indistinguishable
+vertices, and mass elimination. Vertices with a degree larger than
+$\max(16,10\sqrt n)$ are ordered last.
+\item[\opt{ND}] Nested dissection down to subgraphs of 500 vertices.
+Indistinguishable vertices are merged first~\cite{ashcraft1995}. The separators are
+computed on a coarsened graph, refined, and compared with separators obtained from
+a bisection by a minimum vertex cover of the cut
+edges~\cite{pothen1990,ashcraft1998,hendrickson1998}. The final ordering is a
+minimum degree ordering constrained by the dissection tree: a vertex is eliminated
+only after the vertices of the subtrees that its separator
+splits~\cite{ashcraft1998multisection}.
+\item[\opt{NO}] The order of the partition is kept.
+\item[\opt{DDPQ}] Different orders of the rows and columns, chosen during the
+factorization, see Section~\ref{sec:ddpq}.
+\end{description}
+The supernodal factorization of Section~\ref{sec:supernodal} ignores this option
+and chooses its own ordering.

@@ -1,0 +1,142 @@
+\needspace{14\baselineskip}
+\section{The drivers}
+\label{sec:drivers}
+
+CMake builds four parallel drivers in \code{build/ParGeMSLR/TESTS/parallel}:
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Driver & Matrix & Problem file \\
+\midrule
+\code{driver\_gen\_gemslr\_par.ex} & real, Matrix Market file & \code{matfile\_real} \\
+\code{driver\_gen\_gemslrz\_par.ex} & complex, Matrix Market file & \code{matfile\_complex} \\
+\code{driver\_laplacian\_gemslr\_par.ex} & real, on a grid & \code{lapfile\_real} \\
+\code{driver\_laplacian\_gemslrz\_par.ex} & complex, on a grid & \code{lapfile\_complex} \\
+\bottomrule
+\end{tabular}
+\end{center}
+The sequential drivers in \code{build/ParGeMSLR/TESTS/sequential} have names that end in
+\code{\_seq.ex} and use the sequential GeMSLR class. They are started with
+\code{mpirun -np 1}. Every driver reads its problem file and the file \code{inputs} from
+the current directory. Sample files are in \code{ParGeMSLR/TESTS/parallel} and
+\code{ParGeMSLR/TESTS/sequential}.
+
+\subsection{Problem files}
+
+\paragraph{General matrices.} The first line of a \code{matfile} is the number of
+problems. Two lines follow for each problem: the path of the matrix, and either
+\code{1} and the path of the right-hand side, or \code{0~.} for a right-hand side
+that the driver generates.
+\begin{lstlisting}
+2
+./Matrices/gr_30_30.mtx
+0 .
+/path/to/A.mtx
+1 /path/to/b.mtx
+\end{lstlisting}
+Matrices are in the \code{coordinate} format of Matrix Market. A right-hand side is an
+$n\times1$ matrix in the same format; the \code{array} format is not read.
+
+\paragraph{Grid problems.} After the number of problems, each line of a \code{lapfile} is
+one problem,
+\begin{center}
+\code{nx ny nz s ax ay az}.
+\end{center}
+The matrix is the 7-point stencil on an $n_x\times n_y\times n_z$ grid,
+\begin{equation}
+\begin{aligned}
+  (Au)_{ijk} = (6-s)\,u_{ijk}
+  &-(1-\alpha_x)u_{i-1,j,k}-(1+\alpha_x)u_{i+1,j,k}\\
+  &-(1-\alpha_y)u_{i,j-1,k}-(1+\alpha_y)u_{i,j+1,k}\\
+  &-(1-\alpha_z)u_{i,j,k-1}-(1+\alpha_z)u_{i,j,k+1},
+\end{aligned}
+\label{eq:stencil}
+\end{equation}
+with $u=0$ outside the grid. If one of the dimensions is~1, the
+diagonal is $4-s$. The matrix is the discretization, multiplied by $h^2$, of
+$-\Delta u-\frac2h\,\alpha\cdot\nabla u-\frac s{h^2}u$ with mesh size $h$. A shift
+$s>0$ moves the spectrum to the left. For $\alpha=0$, $A$ is indefinite when $s$ lies between the
+smallest and the largest eigenvalue for $s=0$. The complex drivers read a real and an
+imaginary part for each of \code{s ax ay az}.
+
+\subsection{Command line}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}P{0.36\textwidth}L@{}}
+\toprule
+\code{-fromfile} \emph{file} & read the options from \emph{file} instead of \code{inputs} \\
+\code{-matfile} \emph{file}, \code{-lapfile} \emph{file} & problem file (parallel drivers) \\
+\code{-outfile} \emph{file} & write the output to \emph{file} \\
+\code{-writesol} \emph{name} & write the solution, one file for each problem and process \\
+\code{-tol}, \code{-maxits}, \code{-kdim} & FGMRES tolerance, iteration limit, restart length \\
+\code{-matching} & column matching (parallel drivers) \\
+\code{-lr\_block\_size} & block size of the low-rank setup \\
+\code{-ilu\_supernodal}, \code{-ilu\_supernodal\_tol}, \code{-ilu\_supernodal\_ratio}, \code{-ilu\_supernodal\_fallback} & supernodal ILU \\
+\code{-solone}, \code{-solrand} & right-hand side $b=Ax$ with $x$ all ones (default) or random \\
+\code{-rhsone}, \code{-rhsrand} & right-hand side of ones, or random \\
+\code{-initzero}, \code{-initone}, \code{-initrand} & initial guess, zero by default \\
+\code{-zerobase} & the indices in the matrix files start from 0 \\
+\code{-rand\_perturb} & grid problems: subtract $\abs s$ times a random number in $[0,1]$ from each diagonal entry \\
+\code{-nthreads} \emph{n} & OpenMP threads of each process \\
+\code{-gpu} & solve on the GPU (CUDA builds) \\
+\code{-help} & list the options \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Options on the command line take precedence over those of the file.
+
+\subsection{The options file}
+
+In an \code{inputs} file, the number of the line determines the option. The text after the
+values is a comment. A line with several values has one value for each member of a group:
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize]
+ GEMSLR                     1. global_precond          = ...
+ 1                          2. use_global_partition    = ...
+ ...
+ 5     2                   12. nlev                    = ...
+ 32    2                   13. ncomp                   = ...
+ ...
+ 1e-03 1e-03 1e-03 1e-03   16. ilu_droptol             = ...
+\end{lstlisting}
+The file \code{ParGeMSLR/TESTS/parallel/inputs} has 36 lines, and its settings are listed
+in Section~\ref{sec:options}. The last line is optional. The sequential drivers have
+their own file with a different order of the lines, \code{ParGeMSLR/TESTS/sequential/inputs}.
+
+If a process does not find the options file, it prints \code{Can't open file.} The message
+\code{Error in inputs format at line}~$i$ means that line~$i$ has an unknown keyword or no number. In
+both cases the driver stops with a nonzero exit code. The file may end early, and the options of the
+missing lines keep the library defaults.
+
+\needspace{16\baselineskip}
+\subsection{Output}
+\label{sec:output}
+
+The table that is printed after the setup has one line for each level $l$:
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+\code{Ncomp} & number of diagonal blocks of $B_l$, or of the blocks of the last level \\
+\code{Total Size} & $n_l$ \\
+\code{Min B Size}, \code{Max B Size} & smallest and largest number of unknowns of $B_l$ on a process \\
+\code{Nnz} & $\nnz(B_l)+\nnz(E_l)+\nnz(F_l)$, or $\nnz$ of the diagonal blocks of the last level. The entries of $A_{L-1}$ between these blocks are not counted; without them the sum over all levels is $\nnz(A)$ \\
+\code{rk} & rank $k$ of the correction \\
+\code{nnzLU} & entries of the incomplete factors \\
+\code{nnzLR} & entries of the correction, $2n_{l+1}k$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+The line \code{Fill level} has the number of entries of the incomplete factors, of the
+corrections, and of both, divided by $\nnz(A)$. A value of \code{rk} below
+\opt{lr\_rank} means that \opt{TR} accepted fewer eigenvalues, or that the next level has
+fewer than \opt{lr\_rank} unknowns.
+
+The iteration history has the residual norm, the relative residual, and the quotient of two
+successive residual norms. The solution info at the end repeats the
+number of iterations and the final relative residual, which has more digits in the history. The grid
+drivers for real matrices add the residual and, with \code{-solone}, the relative error that are computed
+from the solution.
+With \opt{print\_level 1} the timers of the setup and solve phases follow.
+\opt{print\_level 2} writes the plots of the partition with gnuplot.

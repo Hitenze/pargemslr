@@ -1,0 +1,143 @@
+\section{C++ classes}
+\label{sec:cpp}
+
+\subsection{A complete program}
+
+The following program reads a matrix, builds a GeMSLR preconditioner, and solves
+$Ax=b$ with $b=(1,\dots,1)^\hT$.
+
+\lstinputlisting[language=C++]{examples/solve.cpp}
+
+Save it as \code{solve.cpp} next to a clone of the repository, with the
+\code{CMakeLists.txt}
+\lstinputlisting[language=cmake]{examples/CMakeLists.txt}
+and build and run it with
+\begin{lstlisting}[language=bash]
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+mpirun -np 4 build/solve pargemslr/ParGeMSLR/TESTS/parallel/Matrices/gr_30_30.mtx
+\end{lstlisting}
+It prints
+\begin{lstlisting}
+error 0, 5 iterations, relative residual 8.05e-09
+\end{lstlisting}
+
+\subsection{Classes}
+
+Everything is in the namespace \code{pargemslr}, and \code{pargemslr.hpp} includes all
+headers. The template parameter \code{T} is \code{float}, \code{double},
+\code{complexs} or \code{complexd}, where the last two are the complex types of single and
+double precision.
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}lL@{}}
+\toprule
+\code{ParallelCsrMatrixClass<T>} & sparse matrix distributed by rows; each process stores its
+rows as a diagonal and an off-diagonal block in CSR format \\
+\code{ParallelVectorClass<T>} & vector with the row distribution of a matrix \\
+\code{ParallelGemslrClass<M,V,T>} & the preconditioners of Section~\ref{sec:precond} \\
+\code{FlexGmresClass<M,V,T>} & FGMRES, Section~\ref{sec:fgmres} \\
+\code{CsrMatrixClass<T>}, \code{SequentialVectorClass<T>} & matrix and vector of one process \\
+\code{GemslrClass<M,V,T>} & sequential GeMSLR \\
+\code{IluClass<M,V,T>} & the incomplete factorizations of Section~\ref{sec:ilu} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\code{M} and \code{V} are the matrix and the vector class. A solver object has the
+functions \code{SetMatrix}, \code{SetPreconditioner} (FGMRES), \code{Setup(x,b)} and
+\code{Solve(x,b)}. \code{Setup} of FGMRES calls the setup of its preconditioner.
+
+\code{PargemslrInit} calls \code{MPI\_Init} and must be called first. In a program that has
+called \code{MPI\_Init}, use \code{PargemslrInitMpi(comm)} and
+\code{PargemslrFinalizeMpi()} instead of \code{PargemslrInit} and
+\code{PargemslrFinalize}. All objects must be destroyed before the finalization; the
+inner braces of the example ensure this.
+
+\subsection{Options}
+
+Options are set in two ways. \code{SetWithParameterArray(params)} sets all of them from an
+array of length \code{PARGEMSLR\_IO\_SIZE}, which \code{PargemslrSetDefaultParameterArray} fills
+with the default values. Single options have a function of their own, for example
+\code{SetIluDropTolB}. Call \code{SetWithParameterArray} first, since it overwrites
+earlier settings. Table~\ref{tab:params} has the entries that are changed most often. The
+table \code{kOptions} at the beginning of
+\code{ParGeMSLR/SRC/interface/pargemslr\_c.cpp} contains the entry of every option.
+
+The setup fixes the options. For a second setup with other options, call \code{Clear} and set the matrix
+and the options again:
+\begin{lstlisting}[language=C++]
+precond.Clear();
+precond.SetMatrix(A);
+precond.SetWithParameterArray(params);
+solver.Setup(x, b);
+\end{lstlisting}
+For another matrix with the same options, call \code{SetMatrix} of the preconditioner and of the solver,
+then \code{SetPreconditioner} and \code{Setup} of the solver.
+
+\begin{table}[htb]
+\centering\small
+\caption{Entries of the parameter array.}
+\label{tab:params}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Option & Entry \\
+\midrule
+\opt{global\_precond} & \code{PARGEMSLR\_IO\_PRECOND\_GLOBAL\_PRECOND} \\
+\opt{use\_global\_partition} & \code{PARGEMSLR\_IO\_PREPOSS\_GLOBAL\_PARTITION} \\
+\opt{nlev\_global}, \opt{ncomp\_global} & \code{PARGEMSLR\_IO\_PREPOSS\_NLEV\_GLOBAL}, \code{\_NCOMP\_GLOBAL} \\
+\opt{ilu\_droptol\_b}, \opt{\_ef}, \opt{\_s}, \opt{\_c} & \code{PARGEMSLR\_IO\_ILU\_DROPTOL\_B\_GLOBAL}, \code{\_EF\_}, \code{\_S\_}, \code{\_C\_} \\
+\opt{ilu\_max\_row\_nnz\_b}, \opt{\_s}, \opt{\_c} & \code{PARGEMSLR\_IO\_ILU\_ROWNNZ\_B\_GLOBAL}, \code{\_S\_}, \code{\_C\_} \\
+\opt{ilu\_perm\_option} & \code{PARGEMSLR\_IO\_ILU\_PERM\_OPTION\_GLOBAL} \\
+\opt{lr\_rank1}, \opt{lr\_rank2} & \code{PARGEMSLR\_IO\_LR\_RANK1\_GLOBAL}, \code{\_RANK2\_} \\
+\opt{lr\_block\_size} & \code{PARGEMSLR\_IO\_LR\_BLOCK\_SIZE} \\
+\opt{inner\_iteration} & \code{PARGEMSLR\_IO\_SCHUR\_ENABLE} \\
+\opt{matching} & \code{PARGEMSLR\_IO\_ADVANCED\_MATCHING} \\
+\opt{tol}, \opt{maxits}, \opt{kdim} & \code{PARGEMSLR\_IO\_SOLVER\_TOL}, \code{\_MAXITS}, \code{\_KDIM} \\
+\opt{print\_level} & \code{PARGEMSLR\_IO\_GENERAL\_PRINT\_LEVEL} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Matrix input}
+\label{sec:cpp-input}
+
+\begin{description}
+\item[\code{ReadFromSingleMMFile(file, base, comm)}] reads a Matrix Market file on one
+process and distributes its rows. \code{base} is the first index of the file, 0 or 1.
+\item[\code{ReadFromSingleMMFileParallel(file, base, comm)}] gives the same matrix, but
+each process reads a part of the file. All processes must see the file, and it must have
+one entry on each line.
+\item[\code{ReadFromDistributedCSR(row\_starts, base, ptr, cols, vals, comm)}] takes the
+local rows from arrays. Process $r$ has the rows
+\code{row\_starts[r]}, \dots, \code{row\_starts[r+1]-1}. \code{ptr} is the local row pointer,
+\code{cols} has global column numbers, and all three index arrays are of type
+\code{long int}. The arrays are copied and repeated entries are added.
+\end{description}
+This program generates the tridiagonal matrix of a one-dimensional problem in parallel:
+\lstinputlisting[language=C++,firstline=8,lastline=37]{examples/csr.cpp}
+
+\needspace{14\baselineskip}
+\subsection{Errors}
+
+All functions return an error code, \code{PARGEMSLR\_SUCCESS} or one of
+\begin{center}
+\small
+\begin{tabular}{@{}rl@{}}
+\toprule
+100 & invalid option \\
+101 & invalid parameter \\
+102 & file cannot be read \\
+104 & second initialization \\
+106 & function called in the wrong order, or a failed call \\
+107 & data in the wrong memory \\
+\bottomrule
+\end{tabular}
+\end{center}
+The setup, the solve and the matrix input return the same code on all processes.
+When a matrix-vector product or the preconditioner fails, \code{Solve} stops and $x$ is the iterate of the
+last restart.
+\code{Solve} returns success when \opt{maxits} is reached without convergence.
+\code{GetFinalRelativeResidual()} is $\norm{b-Ax}/\norm{b}$. The iteration converged if it is at most
+\opt{tol}, or, with \opt{absolute\_tol 1}, if its product with $\norm{b}$ is.
+\code{GetNumberIterations()} and \code{GetRelativeResidual()} have the number of steps and the
+history.

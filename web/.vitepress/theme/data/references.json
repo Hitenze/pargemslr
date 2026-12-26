@@ -1,0 +1,589 @@
+[
+  {
+    "id": "saad-2003",
+    "type": "book",
+    "title": "Iterative Methods for Sparse Linear Systems",
+    "author": [
+      { "family": "Saad", "given": "Yousef" }
+    ],
+    "year": 2003,
+    "edition": "2",
+    "publisher": "SIAM",
+    "DOI": "10.1137/1.9780898718003",
+    "fulltext": "https://www-users.cse.umn.edu/~saad/IterMethBook_2ndEd.pdf"
+  },
+  {
+    "id": "saad-1994",
+    "type": "article",
+    "title": "ILUT: A dual threshold incomplete LU factorization",
+    "author": [
+      { "family": "Saad", "given": "Yousef" }
+    ],
+    "year": 1994,
+    "container": "Numerical Linear Algebra with Applications",
+    "volume": "1",
+    "issue": "4",
+    "page": "387-402",
+    "DOI": "10.1002/nla.1680010405"
+  },
+  {
+    "id": "xu-et-al-2022",
+    "type": "article",
+    "title": "parGeMSLR: A parallel multilevel Schur complement low-rank preconditioning and solution package for general sparse matrices",
+    "author": [
+      { "family": "Xu", "given": "Tianshi" },
+      { "family": "Kalantzis", "given": "Vassilis" },
+      { "family": "Li", "given": "Ruipeng" },
+      { "family": "Xi", "given": "Yuanzhe" },
+      { "family": "Dillon", "given": "Geoffrey" },
+      { "family": "Saad", "given": "Yousef" }
+    ],
+    "year": 2022,
+    "container": "Parallel Computing",
+    "volume": "113",
+    "page": "102956",
+    "DOI": "10.1016/j.parco.2022.102956",
+    "fulltext": "https://arxiv.org/abs/2205.03224"
+  },
+  {
+    "id": "dillon-et-al-2018",
+    "type": "article",
+    "title": "A hierarchical low rank Schur complement preconditioner for indefinite linear systems",
+    "author": [
+      { "family": "Dillon", "given": "Geoffrey" },
+      { "family": "Kalantzis", "given": "Vassilis" },
+      { "family": "Xi", "given": "Yuanzhe" },
+      { "family": "Saad", "given": "Yousef" }
+    ],
+    "year": 2018,
+    "container": "SIAM Journal on Scientific Computing",
+    "volume": "40",
+    "issue": "4",
+    "page": "A2234-A2252",
+    "DOI": "10.1137/17M1143320"
+  },
+  {
+    "id": "stewart-2002",
+    "type": "article",
+    "title": "A Krylov–Schur algorithm for large eigenproblems",
+    "author": [
+      { "family": "Stewart", "given": "G. W." }
+    ],
+    "year": 2002,
+    "container": "SIAM Journal on Matrix Analysis and Applications",
+    "volume": "23",
+    "issue": "3",
+    "page": "601-614",
+    "DOI": "10.1137/S0895479800371529"
+  },
+  {
+    "id": "amestoy-davis-duff-1996",
+    "type": "article",
+    "title": "An approximate minimum degree ordering algorithm",
+    "author": [
+      { "family": "Amestoy", "given": "Patrick R." },
+      { "family": "Davis", "given": "Timothy A." },
+      { "family": "Duff", "given": "Iain S." }
+    ],
+    "year": 1996,
+    "container": "SIAM Journal on Matrix Analysis and Applications",
+    "volume": "17",
+    "issue": "4",
+    "page": "886-905",
+    "DOI": "10.1137/S0895479894278952"
+  },
+  {
+    "id": "george-1973",
+    "type": "article",
+    "title": "Nested dissection of a regular finite element mesh",
+    "author": [
+      { "family": "George", "given": "Alan" }
+    ],
+    "year": 1973,
+    "container": "SIAM Journal on Numerical Analysis",
+    "volume": "10",
+    "issue": "2",
+    "page": "345-363",
+    "DOI": "10.1137/0710032"
+  },
+  {
+    "id": "karypis-kumar-1998a",
+    "type": "article",
+    "title": "A fast and high quality multilevel scheme for partitioning irregular graphs",
+    "author": [
+      { "family": "Karypis", "given": "George" },
+      { "family": "Kumar", "given": "Vipin" }
+    ],
+    "year": 1998,
+    "container": "SIAM Journal on Scientific Computing",
+    "volume": "20",
+    "issue": "1",
+    "page": "359-392",
+    "DOI": "10.1137/S1064827595287997"
+  },
+  {
+    "id": "karypis-kumar-1998b",
+    "type": "article",
+    "title": "Multilevel k-way partitioning scheme for irregular graphs",
+    "author": [
+      { "family": "Karypis", "given": "George" },
+      { "family": "Kumar", "given": "Vipin" }
+    ],
+    "year": 1998,
+    "container": "Journal of Parallel and Distributed Computing",
+    "volume": "48",
+    "issue": "1",
+    "page": "96-129",
+    "DOI": "10.1006/jpdc.1997.1404"
+  },
+  {
+    "id": "saad-schultz-1986",
+    "type": "article",
+    "title": "GMRES: A generalized minimal residual algorithm for solving nonsymmetric linear systems",
+    "author": [
+      { "family": "Saad", "given": "Youcef" },
+      { "family": "Schultz", "given": "Martin H." }
+    ],
+    "year": 1986,
+    "container": "SIAM Journal on Scientific and Statistical Computing",
+    "volume": "7",
+    "issue": "3",
+    "page": "856-869",
+    "DOI": "10.1137/0907058"
+  },
+  {
+    "id": "saad-1993",
+    "type": "article",
+    "title": "A flexible inner-outer preconditioned GMRES algorithm",
+    "author": [
+      { "family": "Saad", "given": "Youcef" }
+    ],
+    "year": 1993,
+    "container": "SIAM Journal on Scientific Computing",
+    "volume": "14",
+    "issue": "2",
+    "page": "461-469",
+    "DOI": "10.1137/0914028"
+  },
+  {
+    "id": "li-shao-2011",
+    "type": "article",
+    "title": "A supernodal approach to incomplete LU factorization with partial pivoting",
+    "author": [
+      { "family": "Li", "given": "Xiaoye S." },
+      { "family": "Shao", "given": "Meiyue" }
+    ],
+    "year": 2011,
+    "container": "ACM Transactions on Mathematical Software",
+    "volume": "37",
+    "issue": "4",
+    "page": "1-20",
+    "DOI": "10.1145/1916461.1916467"
+  },
+  {
+    "id": "cuthill-mckee-1969",
+    "type": "paper-conference",
+    "title": "Reducing the bandwidth of sparse symmetric matrices",
+    "author": [
+      { "family": "Cuthill", "given": "E." },
+      { "family": "McKee", "given": "J." }
+    ],
+    "year": 1969,
+    "container": "Proceedings of the 24th National Conference of the ACM",
+    "page": "157-172",
+    "DOI": "10.1145/800195.805928"
+  },
+  {
+    "id": "fiduccia-mattheyses-1982",
+    "type": "paper-conference",
+    "title": "A linear-time heuristic for improving network partitions",
+    "author": [
+      { "family": "Fiduccia", "given": "C. M." },
+      { "family": "Mattheyses", "given": "R. M." }
+    ],
+    "year": 1982,
+    "container": "Proceedings of the 19th Design Automation Conference (DAC '82)",
+    "publisher": "ACM",
+    "page": "175-181",
+    "DOI": "10.1145/800263.809204"
+  },
+  {
+    "id": "arnoldi-1951",
+    "type": "article",
+    "title": "The principle of minimized iterations in the solution of the matrix eigenvalue problem",
+    "author": [
+      { "family": "Arnoldi", "given": "W. E." }
+    ],
+    "year": 1951,
+    "container": "Quarterly of Applied Mathematics",
+    "volume": "9",
+    "issue": "1",
+    "page": "17-29",
+    "DOI": "10.1090/qam/42792"
+  },
+  {
+    "id": "zhou-saad-2008",
+    "type": "article",
+    "title": "Block Krylov–Schur method for large symmetric eigenvalue problems",
+    "author": [
+      { "family": "Zhou", "given": "Yunkai" },
+      { "family": "Saad", "given": "Yousef" }
+    ],
+    "year": 2008,
+    "container": "Numerical Algorithms",
+    "volume": "47",
+    "issue": "4",
+    "page": "341-359",
+    "DOI": "10.1007/s11075-008-9192-9"
+  },
+  {
+    "id": "halko-martinsson-tropp-2011",
+    "type": "article",
+    "title": "Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions",
+    "author": [
+      { "family": "Halko", "given": "Nathan" },
+      { "family": "Martinsson", "given": "Per-Gunnar" },
+      { "family": "Tropp", "given": "Joel A." }
+    ],
+    "year": 2011,
+    "container": "SIAM Review",
+    "volume": "53",
+    "issue": "2",
+    "page": "217-288",
+    "DOI": "10.1137/090771806"
+  },
+  {
+    "id": "duff-reid-1983",
+    "type": "article",
+    "title": "The multifrontal solution of indefinite sparse symmetric linear equations",
+    "author": [
+      { "family": "Duff", "given": "Iain S." },
+      { "family": "Reid", "given": "John K." }
+    ],
+    "year": 1983,
+    "container": "ACM Transactions on Mathematical Software",
+    "volume": "9",
+    "issue": "3",
+    "page": "302-325",
+    "DOI": "10.1145/356044.356047"
+  },
+  {
+    "id": "liu-1992",
+    "type": "article",
+    "title": "The multifrontal method for sparse matrix solution: Theory and practice",
+    "author": [
+      { "family": "Liu", "given": "Joseph W. H." }
+    ],
+    "year": 1992,
+    "container": "SIAM Review",
+    "volume": "34",
+    "issue": "1",
+    "page": "82-109",
+    "DOI": "10.1137/1034004"
+  },
+  {
+    "id": "liu-1986",
+    "type": "article",
+    "title": "A compact row storage scheme for Cholesky factors using elimination trees",
+    "author": [
+      { "family": "Liu", "given": "Joseph W. H." }
+    ],
+    "year": 1986,
+    "container": "ACM Transactions on Mathematical Software",
+    "volume": "12",
+    "issue": "2",
+    "page": "127-148",
+    "DOI": "10.1145/6497.6499"
+  },
+  {
+    "id": "gilbert-ng-peyton-1994",
+    "type": "article",
+    "title": "An efficient algorithm to compute row and column counts for sparse Cholesky factorization",
+    "author": [
+      { "family": "Gilbert", "given": "John R." },
+      { "family": "Ng", "given": "Esmond G." },
+      { "family": "Peyton", "given": "Barry W." }
+    ],
+    "year": 1994,
+    "container": "SIAM Journal on Matrix Analysis and Applications",
+    "volume": "15",
+    "issue": "4",
+    "page": "1075-1091",
+    "DOI": "10.1137/S0895479892236921"
+  },
+  {
+    "id": "ashcraft-grimes-1989",
+    "type": "article",
+    "title": "The influence of relaxed supernode partitions on the multifrontal method",
+    "author": [
+      { "family": "Ashcraft", "given": "Cleve" },
+      { "family": "Grimes", "given": "Roger" }
+    ],
+    "year": 1989,
+    "container": "ACM Transactions on Mathematical Software",
+    "volume": "15",
+    "issue": "4",
+    "page": "291-309",
+    "DOI": "10.1145/76909.76910"
+  },
+  {
+    "id": "duff-koster-1999",
+    "type": "article",
+    "title": "The design and use of algorithms for permuting large entries to the diagonal of sparse matrices",
+    "author": [
+      { "family": "Duff", "given": "Iain S." },
+      { "family": "Koster", "given": "Jacko" }
+    ],
+    "year": 1999,
+    "container": "SIAM Journal on Matrix Analysis and Applications",
+    "volume": "20",
+    "issue": "4",
+    "page": "889-901",
+    "DOI": "10.1137/S0895479897317661"
+  },
+  {
+    "id": "duff-koster-2001",
+    "type": "article",
+    "title": "On algorithms for permuting large entries to the diagonal of a sparse matrix",
+    "author": [
+      { "family": "Duff", "given": "Iain S." },
+      { "family": "Koster", "given": "Jacko" }
+    ],
+    "year": 2001,
+    "container": "SIAM Journal on Matrix Analysis and Applications",
+    "volume": "22",
+    "issue": "4",
+    "page": "973-996",
+    "DOI": "10.1137/S0895479899358443"
+  },
+  {
+    "id": "jonker-volgenant-1987",
+    "type": "article",
+    "title": "A shortest augmenting path algorithm for dense and sparse linear assignment problems",
+    "author": [
+      { "family": "Jonker", "given": "Roy" },
+      { "family": "Volgenant", "given": "Anton" }
+    ],
+    "year": 1987,
+    "container": "Computing",
+    "volume": "38",
+    "page": "325-340",
+    "DOI": "10.1007/BF02278710"
+  },
+  {
+    "id": "li-demmel-2003",
+    "type": "article",
+    "title": "SuperLU_DIST: A scalable distributed-memory sparse direct solver for unsymmetric linear systems",
+    "author": [
+      { "family": "Li", "given": "Xiaoye S." },
+      { "family": "Demmel", "given": "James W." }
+    ],
+    "year": 2003,
+    "container": "ACM Transactions on Mathematical Software",
+    "volume": "29",
+    "issue": "2",
+    "page": "110-140",
+    "DOI": "10.1145/779359.779361"
+  },
+  {
+    "id": "karypis-kumar-1999",
+    "type": "article",
+    "title": "Parallel multilevel k-way partitioning scheme for irregular graphs",
+    "author": [
+      { "family": "Karypis", "given": "George" },
+      { "family": "Kumar", "given": "Vipin" }
+    ],
+    "year": 1999,
+    "container": "SIAM Review",
+    "volume": "41",
+    "issue": "2",
+    "page": "278-300",
+    "DOI": "10.1137/S0036144598334138"
+  },
+  {
+    "id": "karypis-kumar-1997",
+    "type": "paper-conference",
+    "title": "A coarse-grain parallel formulation of multilevel k-way graph partitioning algorithm",
+    "author": [
+      { "family": "Karypis", "given": "George" },
+      { "family": "Kumar", "given": "Vipin" }
+    ],
+    "year": 1997,
+    "container": "8th SIAM Conference on Parallel Processing for Scientific Computing"
+  },
+  {
+    "id": "hendrickson-leland-1995",
+    "type": "paper-conference",
+    "title": "A multilevel algorithm for partitioning graphs",
+    "author": [
+      { "family": "Hendrickson", "given": "Bruce" },
+      { "family": "Leland", "given": "Robert" }
+    ],
+    "year": 1995,
+    "container": "Supercomputing 1995",
+    "DOI": "10.1145/224170.224228"
+  },
+  {
+    "id": "sanchis-1989",
+    "type": "article",
+    "title": "Multiple-way network partitioning",
+    "author": [
+      { "family": "Sanchis", "given": "Laura A." }
+    ],
+    "year": 1989,
+    "container": "IEEE Transactions on Computers",
+    "volume": "38",
+    "issue": "1",
+    "page": "62-81",
+    "DOI": "10.1109/12.8730"
+  },
+  {
+    "id": "hopcroft-karp-1973",
+    "type": "article",
+    "title": "An n5/2 algorithm for maximum matchings in bipartite graphs",
+    "author": [
+      { "family": "Hopcroft", "given": "John E." },
+      { "family": "Karp", "given": "Richard M." }
+    ],
+    "year": 1973,
+    "container": "SIAM Journal on Computing",
+    "volume": "2",
+    "issue": "4",
+    "page": "225-231",
+    "DOI": "10.1137/0202019"
+  },
+  {
+    "id": "pothen-fan-1990",
+    "type": "article",
+    "title": "Computing the block triangular form of a sparse matrix",
+    "author": [
+      { "family": "Pothen", "given": "Alex" },
+      { "family": "Fan", "given": "Chin-Ju" }
+    ],
+    "year": 1990,
+    "container": "ACM Transactions on Mathematical Software",
+    "volume": "16",
+    "issue": "4",
+    "page": "303-324",
+    "DOI": "10.1145/98267.98287"
+  },
+  {
+    "id": "ashcraft-liu-1998a",
+    "type": "article",
+    "title": "Applications of the Dulmage–Mendelsohn decomposition and network flow to graph bisection improvement",
+    "author": [
+      { "family": "Ashcraft", "given": "Cleve" },
+      { "family": "Liu", "given": "Joseph W. H." }
+    ],
+    "year": 1998,
+    "container": "SIAM Journal on Matrix Analysis and Applications",
+    "volume": "19",
+    "issue": "2",
+    "page": "325-354",
+    "DOI": "10.1137/S0895479896308433"
+  },
+  {
+    "id": "ashcraft-liu-1998b",
+    "type": "article",
+    "title": "Robust ordering of sparse matrices using multisection",
+    "author": [
+      { "family": "Ashcraft", "given": "Cleve" },
+      { "family": "Liu", "given": "Joseph W. H." }
+    ],
+    "year": 1998,
+    "container": "SIAM Journal on Matrix Analysis and Applications",
+    "volume": "19",
+    "issue": "3",
+    "page": "816-832",
+    "DOI": "10.1137/S0895479896299081"
+  },
+  {
+    "id": "hendrickson-rothberg-1998",
+    "type": "article",
+    "title": "Improving the run time and quality of nested dissection ordering",
+    "author": [
+      { "family": "Hendrickson", "given": "Bruce" },
+      { "family": "Rothberg", "given": "Edward" }
+    ],
+    "year": 1998,
+    "container": "SIAM Journal on Scientific Computing",
+    "volume": "20",
+    "issue": "2",
+    "page": "468-489",
+    "DOI": "10.1137/S1064827596300656"
+  },
+  {
+    "id": "amestoy-davis-duff-2004",
+    "type": "article",
+    "title": "Algorithm 837: AMD, an approximate minimum degree ordering algorithm",
+    "author": [
+      { "family": "Amestoy", "given": "Patrick R." },
+      { "family": "Davis", "given": "Timothy A." },
+      { "family": "Duff", "given": "Iain S." }
+    ],
+    "year": 2004,
+    "container": "ACM Transactions on Mathematical Software",
+    "volume": "30",
+    "issue": "3",
+    "page": "381-388",
+    "DOI": "10.1145/1024074.1024081"
+  },
+  {
+    "id": "george-liu-1989",
+    "type": "article",
+    "title": "The evolution of the minimum degree ordering algorithm",
+    "author": [
+      { "family": "George", "given": "Alan" },
+      { "family": "Liu", "given": "Joseph W. H." }
+    ],
+    "year": 1989,
+    "container": "SIAM Review",
+    "volume": "31",
+    "issue": "1",
+    "page": "1-19",
+    "DOI": "10.1137/1031001"
+  },
+  {
+    "id": "ashcraft-1995",
+    "type": "article",
+    "title": "Compressed graphs and the minimum degree algorithm",
+    "author": [
+      { "family": "Ashcraft", "given": "Cleve" }
+    ],
+    "year": 1995,
+    "container": "SIAM Journal on Scientific Computing",
+    "volume": "16",
+    "issue": "6",
+    "page": "1404-1411",
+    "DOI": "10.1137/0916081"
+  },
+  {
+    "id": "saad-2005",
+    "type": "article",
+    "title": "Multilevel ILU with reorderings for diagonal dominance",
+    "author": [
+      { "family": "Saad", "given": "Yousef" }
+    ],
+    "year": 2005,
+    "container": "SIAM Journal on Scientific Computing",
+    "volume": "27",
+    "issue": "3",
+    "page": "1032-1057",
+    "DOI": "10.1137/030602733"
+  },
+  {
+    "id": "saad-suchomel-2002",
+    "type": "article",
+    "title": "ARMS: an algebraic recursive multilevel solver for general sparse linear systems",
+    "author": [
+      { "family": "Saad", "given": "Yousef" },
+      { "family": "Suchomel", "given": "Brian" }
+    ],
+    "year": 2002,
+    "container": "Numerical Linear Algebra with Applications",
+    "volume": "9",
+    "issue": "5",
+    "page": "359-378",
+    "DOI": "10.1002/nla.279"
+  }
+]

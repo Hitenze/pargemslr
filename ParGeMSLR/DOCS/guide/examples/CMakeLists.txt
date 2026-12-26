@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.18)
+project(solve CXX)
+set(PARGEMSLR_BUILD_TESTS OFF CACHE BOOL "")
+set(PARGEMSLR_ENABLE_OPENBLAS ON CACHE BOOL "")
+set(PARGEMSLR_ENABLE_BLAS ON CACHE BOOL "")
+add_subdirectory(pargemslr)
+add_executable(solve solve.cpp)
+target_link_libraries(solve PRIVATE ParGeMSLR::pargemslr)

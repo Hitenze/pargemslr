@@ -1,0 +1,18 @@
+% 8 x 6 grid cut into two subdomains between columns 3 and 4 (columns 0..7).
+% Edge separator: both columns next to the cut. Vertex separator: one of them.
+\begin{tikzpicture}[scale=0.62,
+  v/.style={circle,draw=cB,fill=cB!25,inner sep=0pt,minimum size=6.5pt},
+  w/.style={circle,draw=cC,fill=cC!85,inner sep=0pt,minimum size=6.5pt}]
+\foreach \s/\lab in {0/{(a) edge separator},10.6/{(b) vertex separator}}{
+  \begin{scope}[xshift=\s cm]
+  \foreach \i in {0,...,7}{\foreach \j in {0,...,4}{\draw[gray!60] (\i,\j)--(\i,\j+1);}}
+  \foreach \i in {0,...,6}{\foreach \j in {0,...,5}{\draw[gray!60] (\i,\j)--(\i+1,\j);}}
+  \draw[dashed,thick] (3.5,-0.6)--(3.5,5.6);
+  \node[font=\small] at (3.5,-1.25) {\lab};
+  \node[font=\small] at (1.5,6.0) {$V_1$};
+  \node[font=\small] at (5.5,6.0) {$V_2$};
+  \end{scope}
+}
+\foreach \i in {0,...,7}{\foreach \j in {0,...,5}{\node[v] at (\i,\j) {};\node[v] at (10.6+\i,\j) {};}}
+\foreach \j in {0,...,5}{\node[w] at (3,\j) {};\node[w] at (4,\j) {};\node[w] at (13.6,\j) {};}
+\end{tikzpicture}

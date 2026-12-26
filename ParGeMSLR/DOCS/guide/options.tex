@@ -1,0 +1,92 @@
+\section{Reference of the options}
+\label{sec:options}
+
+``Line'' is the line of the option in \code{ParGeMSLR/TESTS/parallel/inputs}. A line can hold
+several options, in the order of the table. ``File'' is the value in that file. ``Default'' is the
+value of \code{PargemslrSetDefaultParameterArray}, which the interfaces and the C++ classes use if
+the option is not set. The file sets up GeMSLR, the defaults set up block Jacobi. Options without a line are set on the
+command line, in C++, or in an interface.
+
+{\small\setlength{\tabcolsep}{4.5pt}
+\begin{longtable}{@{}P{0.225\textwidth}rP{0.12\textwidth}llP{0.35\textwidth}@{}}
+\toprule
+Name & Line & Values & File & Default & Meaning \\
+\midrule
+\endfirsthead
+\toprule
+Name & Line & Values & File & Default & Meaning \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{6}{@{}l}{\textit{Preconditioner}} \\*
+\opt{global\_\allowbreak{}precond} & 1 & \opt{BJ}, \opt{ESCHUR}, \opt{GEMSLR} & \opt{GEMSLR} & \opt{BJ} & Preconditioner, Table~\ref{tab:precond}. \opt{PSLR} is accepted and means \opt{GEMSLR}. \\
+\opt{use\_\allowbreak{}global\_\allowbreak{}partition} & 2 & \opt{0}, \opt{1} & \opt{1} & \opt{0} & \opt{GEMSLR}: partition the whole matrix on level 0 (Section~\ref{sec:global-local}). \\
+\opt{b\_\allowbreak{}precond\_\allowbreak{}top} & 3 & \opt{ILUT}, \opt{ILUK}, \opt{GEMSLR} & \opt{ILUT} & \opt{ILUT} & Solver of the $B$ blocks on the upper levels, and of the blocks of block Jacobi. \\
+\opt{b\_\allowbreak{}precond\_\allowbreak{}top\_\allowbreak{}levels} & 4 & integer & \opt{1} & \opt{1} & Number of upper levels. \\
+\opt{b\_\allowbreak{}precond\_\allowbreak{}lower} & 5 & \opt{ILUT}, \opt{ILUK}, \opt{GEMSLR} & \opt{ILUT} & \opt{ILUT} & Solver of the $B$ blocks on the other levels. \\
+\opt{c\_\allowbreak{}precond} & 6 & \opt{ILUT}, \opt{ILUK}, \opt{BJILUT}, \opt{BJILUK}, \opt{BJILUT2}, \opt{BJILUK2} & \opt{BJILUT} & \opt{ILUT} & Solver of the last level (Section~\ref{sec:last}). \\
+\opt{c\_\allowbreak{}iter} & 7 & integer & \opt{1} & \opt{3} & Number $m$ of additional iterations on the last level with \opt{BJILUT2} and \opt{BJILUK2}. \\
+\opt{global\_\allowbreak{}solve} & 32 & \opt{LU}, \opt{U}, \opt{MUL} & \opt{LU} & \opt{LU} & Block solve. \\
+\opt{matching} &  & \opt{0}, \opt{1}, \opt{2} &  & \opt{0} & Column matching (Section~\ref{sec:matching}). \\
+\addlinespace
+\multicolumn{6}{@{}l}{\textit{FGMRES (drivers and C++ only)}} \\*
+\opt{kdim} & 8 & integer & \opt{50} & \opt{50} & Restart length. \\
+\opt{maxits} & 9 & integer & \opt{500} & \opt{100} & Maximum number of iterations. \\
+\opt{tol} & 10 & real & \opt{1e-06} & \opt{1e-06} & Tolerance. \\
+\opt{absolute\_\allowbreak{}tol} & 11 & \opt{0}, \opt{1} & \opt{0} & \opt{0} & \opt{0}: relative to $\norm b$; \opt{1}: absolute. \\
+\addlinespace
+\multicolumn{6}{@{}l}{\textit{Levels and partition}} \\*
+\opt{nlev\_\allowbreak{}global} & 12 & integer & \opt{5} & \opt{5} & Maximum number of levels, parallel GeMSLR. \\
+\opt{nlev\_\allowbreak{}local} & 12 & integer & \opt{2} & \opt{5} & Maximum number of levels, local GeMSLR. \\
+\opt{ncomp\_\allowbreak{}global} & 13 & integer & \opt{32} & \opt{4} & Subdomains on each level, parallel GeMSLR. \\
+\opt{ncomp\_\allowbreak{}local} & 13 & integer & \opt{2} & \opt{4} & Subdomains on each level, local GeMSLR. \\
+\opt{global\_\allowbreak{}partition\_\allowbreak{}option} & 14 & \opt{ND}, \opt{RKWAY} & \opt{RKWAY} & \opt{RKWAY} & Partition, parallel GeMSLR. \\
+\opt{local\_\allowbreak{}partition\_\allowbreak{}option} & 15 & \opt{ND}, \opt{RKWAY} & \opt{RKWAY} & \opt{ND} & Partition, local GeMSLR. \\
+\addlinespace
+\multicolumn{6}{@{}l}{\textit{Incomplete factorizations}} \\*
+\opt{ilu\_\allowbreak{}droptol\_\allowbreak{}b} & 16 & real & \opt{1e-03} & \opt{1e-02} & Drop tolerance of the $B$ blocks. \\
+\opt{ilu\_\allowbreak{}droptol\_\allowbreak{}ef} & 16 & real & \opt{1e-03} & \opt{1e-02} & Drop tolerance of $\widetilde E$ and $\widetilde F$, \opt{ESCHUR}. \\
+\opt{ilu\_\allowbreak{}droptol\_\allowbreak{}s} & 16 & real & \opt{1e-03} & \opt{1e-03} & Drop tolerance of $S_{\mathrm{loc}}$, \opt{ESCHUR}. \\
+\opt{ilu\_\allowbreak{}droptol\_\allowbreak{}c} & 16 & real & \opt{1e-03} & \opt{1e-03} & Drop tolerance of the last level. \opt{ilu\_droptol} sets all four. \\
+\opt{ilu\_\allowbreak{}max\_\allowbreak{}row\_\allowbreak{}nnz\_\allowbreak{}b} & 17 & integer & \opt{200} & \opt{100} & Maximum number of off-diagonal entries per row of each factor, $B$ blocks. \\
+\opt{ilu\_\allowbreak{}max\_\allowbreak{}row\_\allowbreak{}nnz\_\allowbreak{}s} & 17 & integer & \opt{200} & \opt{200} & The same for $S_{\mathrm{loc}}$, \opt{ESCHUR}. \\
+\opt{ilu\_\allowbreak{}max\_\allowbreak{}row\_\allowbreak{}nnz\_\allowbreak{}c} & 17 & integer & \opt{200} & \opt{200} & The same for the last level. \opt{ilu\_max\_row\_nnz} sets all three. \\
+\opt{ilu\_\allowbreak{}lfil\_\allowbreak{}b} & 18 & integer & \opt{2} & \opt{0} & Level of fill of \opt{ILUK}, $B$ blocks. \\
+\opt{ilu\_\allowbreak{}lfil\_\allowbreak{}c} & 18 & integer & \opt{2} & \opt{0} & Level of fill of \opt{ILUK}, last level. \opt{ilu\_lfil} sets both. The line has three values, and the second is not used. \\
+\opt{ilu\_\allowbreak{}perm\_\allowbreak{}option} & 19 & \opt{NO}, \opt{RCM}, \opt{AMD}, \opt{ND}, \opt{DDPQ} & \opt{RCM} & \opt{AMD} & Ordering of the local ILUs (Sections~\ref{sec:orderings} and~\ref{sec:ddpq}). \\
+\opt{ilu\_\allowbreak{}supernodal} & 36 & \opt{DEFAULT}, \opt{AUTO}, \opt{NEVER}, \opt{ALWAYS} & \opt{DEFAULT} & \opt{DEFAULT} & Supernodal ILU (Section~\ref{sec:supernodal}); \opt{DEFAULT} is \opt{AUTO} or the value of the environment variable. \\
+\opt{ilu\_\allowbreak{}supernodal\_\allowbreak{}tol} & 36 & real & \opt{-1} & \opt{-1} & \opt{AUTO}: use it below this drop tolerance; a negative value means $10^{-4}$. \\
+\opt{ilu\_\allowbreak{}supernodal\_\allowbreak{}ratio} & 36 & real & \opt{-1} & \opt{-1} & \opt{AUTO}: ratio $\rho$; negative means 0.6, zero ignores \opt{ilu\_max\_row\_nnz}. \\
+\opt{ilu\_\allowbreak{}supernodal\_\allowbreak{}fallback} & 36 & \opt{0}, \opt{1} &  & \opt{-1} & \opt{AUTO}: test the fill again after the ordering; negative means 0. \\
+\opt{diag\_\allowbreak{}shift} & 31 & \opt{0}, \opt{1} & \opt{0} & \opt{0} & Complex shift (Section~\ref{sec:shift}). \\
+\addlinespace
+\multicolumn{6}{@{}l}{\textit{Low-rank correction}} \\*
+\opt{lr\_\allowbreak{}arnoldi\_\allowbreak{}option1} & 20 & \opt{STD}, \opt{TR}, \opt{SUB} & \opt{TR} & \opt{TR} & Algorithm, level 0. \\
+\opt{lr\_\allowbreak{}arnoldi\_\allowbreak{}option2} & 21 & \opt{STD}, \opt{TR}, \opt{SUB} & \opt{TR} & \opt{TR} & Algorithm, other levels. \\
+\opt{lr\_\allowbreak{}arnoldi\_\allowbreak{}option\_\allowbreak{}a} & 22 & \opt{STD}, \opt{TR}, \opt{SUB} & \opt{TR} & \opt{STD} & Algorithm, correction for $A$. \\
+\opt{lr\_\allowbreak{}rank1} & 23 & integer & \opt{32} & \opt{100} & Rank $k$, level 0. \\
+\opt{lr\_\allowbreak{}rank2} & 23 & integer & \opt{32} & \opt{50} & Rank $k$, other levels. \\
+\opt{lr\_\allowbreak{}rank\_\allowbreak{}a} & 23 & integer & \opt{0} & \opt{0} & Rank $k$, correction for $A$. \opt{0} turns a correction off. \\
+\opt{lr\_\allowbreak{}tol\_\allowbreak{}eig1}, \opt{2}, \opt{\_\allowbreak{}a} & 24 & real & \opt{1e-03} & \opt{1e-09} & \opt{TR}: tolerance for the residual \eqref{eq:ritz}. \\
+\opt{lr\_\allowbreak{}rank\_\allowbreak{}factor1}, \opt{2}, \opt{\_\allowbreak{}a} & 25 & real & \opt{1.0} & \opt{1.0} & Factor $\rho$: computed over kept eigenvalues. \\
+\opt{lr\_\allowbreak{}arnoldi\_\allowbreak{}factor1}, \opt{2}, \opt{\_\allowbreak{}a} & 26 & real & \opt{2.0} & \opt{2.0} & Factor $\alpha$: Arnoldi steps in a cycle over computed eigenvalues. \\
+\opt{lr\_\allowbreak{}maxits1}, \opt{2}, \opt{\_\allowbreak{}a} & 27 & integer & \opt{10} & \opt{3} & Maximum number of cycles (\opt{TR}) or steps (\opt{SUB}). \\
+\opt{lr\_\allowbreak{}block\_\allowbreak{}size} &  & integer &  & \opt{0} & Block size $q$; \opt{0} and \opt{1} select the single-vector versions. \\
+\opt{gs\_\allowbreak{}option} &  & \opt{0}, \opt{1} &  & \opt{0} & \opt{0}: classical Gram--Schmidt, two passes; \opt{1}: modified. \\
+\opt{residual\_\allowbreak{}correction} &  & integer &  & \opt{1} & If larger than 1, the solves with $\MB_l$ in the low-rank setup use this many steps of iterative refinement. \\
+\addlinespace
+\multicolumn{6}{@{}l}{\textit{Inner iteration and output}} \\*
+\opt{inner\_\allowbreak{}iteration} & 28 & \opt{0}, \opt{1} & \opt{1} & \opt{1} & Solve the Schur complement system of level 0 with FGMRES (Section~\ref{sec:inner}). \\
+\opt{inner\_\allowbreak{}iter\_\allowbreak{}tol} & 29 & real & \opt{1e-12} & \opt{1e-02} & Relative tolerance of the inner FGMRES. \\
+\opt{inner\_\allowbreak{}iter\_\allowbreak{}maxits} & 30 & integer & \opt{5} & \opt{5} & Maximum number of inner steps. \\
+\opt{print\_\allowbreak{}level} & 35 & \opt{0}, \opt{1}, \opt{2} & \opt{1} & \opt{1} & \opt{0}: summary; \opt{1}: levels, iterations and timers; \opt{2}: also plots. The interfaces start with 0. \\
+\end{longtable}}
+
+Lines 33 and 34 hold the numbers of processes \code{npx npy npz} and of subdomains
+\code{ndx ndy ndz} in each direction of the grid drivers, \code{1 1 2} and \code{4 4 2} in the file. If
+the first three do not fit the number of processes or the grid, the grid is split in one direction. The
+other three are read by the real driver and are multiples of the first three. The preconditioner does not
+depend on them.
+
+The option \opt{b\_smoother} of version~1.0 is accepted in the interfaces and has no effect.

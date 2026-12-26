@@ -24,8 +24,8 @@ you set an option that is not named here. To build and run, use the `use-pargems
 ## Then change one thing at a time
 
 Copy `ParGeMSLR/TESTS/parallel/inputs` and edit the values in front of the line number. The line
-number decides which option is read. With a line added or removed the driver prints one message and
-uses the library defaults from there on.
+number decides which option is read. With a line added or removed the driver stops at the first
+line that does not fit.
 
 | Symptom | Try, in this order |
 |---|---|
@@ -41,8 +41,8 @@ uses the library defaults from there on.
 - `matching` helps many matrices with a bad diagonal and makes a few worse. Read "Column matching" in
   `docs/options.md`, compare the iterations with and without it, and leave it off if the diagonal is
   good.
-- After `lr_block_size` check the iterations again. On a few difficult matrices the solver stops
-  converging with it.
+- After `lr_block_size` check the iterations again. A difficult matrix can stop converging
+  with it.
 - Iteration counts change with the number of ranks. Compare runs with the same number.
 
 ## Report

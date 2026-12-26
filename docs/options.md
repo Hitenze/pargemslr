@@ -4,6 +4,7 @@
 - [Where to start](#where-to-start)
 - [List of options](#list-of-options)
 - [Column matching](#column-matching)
+- [ddPQ ordering](#ddpq-ordering)
 - [Supernodal ILU](#supernodal-ilu)
 - [Low-rank setup with blocks of vectors](#low-rank-setup-with-blocks-of-vectors)
 
@@ -29,7 +30,7 @@ Start from [`TESTS/parallel/inputs`](../ParGeMSLR/TESTS/parallel/inputs): GeMSLR
 partition, drop tolerance `1e-3` and rank 32. The interfaces have other defaults, starting with
 block Jacobi, but they can read the same file.
 
-This table shows what a single change does. It has the FGMRES iterations for three
+The table has the FGMRES iterations after a single change to this file, for three
 convection-diffusion problems, with 4 ranks, tolerance `1e-8` and at most 200 iterations. The
 second and the third problem are indefinite. A dash means no convergence.
 
@@ -40,7 +41,7 @@ second and the third problem are indefinite. A dash means no convergence.
 | `global_precond ESCHUR` | 26 | 50 | – |
 | rank 0 | 19 | 89 | – |
 | rank 16 | 18 | 25 | – |
-| rank 64 | 18 | 24 | 33 |
+| rank 64 | 18 | 24 | 34 |
 | drop tolerance `1e-2` | 32 | 47 | – |
 | drop tolerance `1e-4` | 10 | 10 | 17 |
 | drop tolerance `1e-5` | 5 | 5 | 17 |
@@ -57,18 +58,19 @@ The problems are the lines `64 64 64 0.0 0.01 -0.01 0.0`, `32 32 32 0.1 0.01 -0.
    nonzeros in many rows, increase that limit too.
 2. Use `GEMSLR` with `use_global_partition 1` and a nonzero rank, and keep `inner_iteration 1`.
 3. Try a larger rank, and a larger `kdim`.
-4. Look at the diagonal of the matrix. The ILU factorizations do not pivot, so zeros or very small
-   diagonal entries often give a poor preconditioner, or Inf and NaN. Try
-   [`matching`](#column-matching) 2, with `GEMSLR`.
+4. Look at the diagonal of the matrix. The pivots of the ILU factorizations are the diagonal
+   entries, so zeros or very small diagonal entries often give a poor preconditioner, or Inf and NaN. Try
+   [`matching`](#column-matching) 2, with `GEMSLR`, and then also the [ddPQ ordering](#ddpq-ordering).
 
 **The setup is slow**
 
 1. Check the build: `CMAKE_BUILD_TYPE=Release` and `PARGEMSLR_ENABLE_BLAS=ON`.
 2. Look at the timing that the drivers print. The low-rank setup is often the largest part.
-3. Set `lr_block_size` to 8. In our tests it made the whole setup 1.2 to 2.2 times faster. On a few
-   difficult matrices the solver then no longer converged.
-4. On easy problems use a smaller rank, or rank 0. The table shows a problem that does not need the
-   correction and one that does.
+3. Set `lr_block_size` to 8. On the problems of Table 5.2 in the
+   [user's guide](../ParGeMSLR/DOCS/Documentation.pdf) the whole setup is 1.5 to 2.7 times faster. Of 136
+   test cases, 70 converged with single vectors and 69 with blocks.
+4. Try a smaller rank, or rank 0. In the table rank 0 costs one more iteration for the 64³ problem and 65
+   more for shift 0.1.
 
 **It uses too much memory**
 
@@ -87,11 +89,11 @@ several values on a line have one name per value, in the order of the line.
 |---|---|---|---|---|---|
 | `global_precond` | 1 | `BJ`, `ESCHUR`, `GEMSLR` | `GEMSLR` | `BJ` | [Preconditioner](methods.md#preconditioners). With one level all of them are block Jacobi. |
 | `use_global_partition` | 2 | `0`, `1` | `1` | `0` | `GEMSLR`: partition the whole matrix on the top level. With `0` the rows of each rank stay on it. |
-| `b_precond_top` | 3 | `ILUT`, `ILUK`, `GEMSLR` | `ILUT` | `ILUT` | Solver of the B blocks on the top levels. `GEMSLR` is a local GeMSLR on each rank. |
+| `b_precond_top` | 3 | `ILUT`, `ILUK`, `GEMSLR` | `ILUT` | `ILUT` | Solver of the B blocks on the top levels. `GEMSLR` is a local GeMSLR on each rank. With `BJ` this is the solver of the block of each rank, with the drop tolerance and limits of the last level. |
 | `b_precond_top_levels` | 4 | integer | `1` | `1` | Number of levels that use `b_precond_top`. |
 | `b_precond_lower` | 5 | `ILUT`, `ILUK`, `GEMSLR` | `ILUT` | `ILUT` | Solver of the B blocks on the other levels. |
-| `c_precond` | 6 | `ILUT`, `ILUK`, `BJILUT`, `BJILUK`, `BJILUT2`, `BJILUK2` | `BJILUT` | `ILUT` | Solver of the last level: one ILU of the whole level on one rank (`ILUT`, `ILUK`), block Jacobi (`BJ...`), or block Jacobi with power iterations and a low-rank correction (`BJ...2`). |
-| `c_iter` | 7 | integer | `1` | `3` | Number of these power iterations. |
+| `c_precond` | 6 | `ILUT`, `ILUK`, `BJILUT`, `BJILUK`, `BJILUT2`, `BJILUK2` | `BJILUT` | `ILUT` | Solver of the last level: one ILU of the whole level on one rank (`ILUT`, `ILUK`), block Jacobi (`BJILUT`, `BJILUK`), or block Jacobi iterations with a low-rank correction, in place of the correction of the level above (`BJILUT2`, `BJILUK2`). Not used with `BJ`. |
+| `c_iter` | 7 | integer | `1` | `3` | Number of additional block Jacobi iterations with `BJILUT2` and `BJILUK2`. |
 | `matching` | | `0`, `1`, `2` | | `0` | [Column matching](#column-matching): put large entries on the diagonal first. It is not in the `inputs` files. |
 | `global_solve` | 32 | `LU`, `U`, `MUL` | `LU` | `LU` | `LU` is the block LU solve, `U` skips the block L solve, `MUL` is a multiplicative solve. |
 | `diag_shift` | 31 | `0`, `1` | `0` | `0` | Complex shift in the ILUT, for complex matrices. |
@@ -122,8 +124,8 @@ These belong to the drivers and `FlexGmresClass`. The interfaces use the solver 
 |---|---|---|---|---|---|
 | `ilu_droptol_b`, `_ef`, `_s`, `_c` | 16 | real | `1e-03` each | `1e-02`, `1e-02`, `1e-03`, `1e-03` | ILUT drop tolerance of the B blocks, the E and F blocks and the Schur complement (`ESCHUR`), and the last level. `ilu_droptol` sets all four. |
 | `ilu_max_row_nnz_b`, `_s`, `_c` | 17 | integer | `200` each | `100`, `200`, `200` | Maximum number of nonzeros per row of each ILUT factor. `ilu_max_row_nnz` sets all three. |
-| `ilu_lfil_b`, `_c` | 18 | integer | `2`, `2` | `0`, `0` | Level of fill of `ILUK`. The line has three values and the second one is not used. |
-| `ilu_perm_option` | 19 | `NO`, `RCM`, `AMD`, `ND` | `RCM` | `AMD` | Ordering of the local ILUs. The supernodal ILU chooses its own. |
+| `ilu_lfil_b`, `_c` | 18 | integer | `2`, `2` | `0`, `0` | Level of fill of `ILUK`. `ilu_lfil` sets both. The line has three values and the second one is not used. |
+| `ilu_perm_option` | 19 | `NO`, `RCM`, `AMD`, `ND`, `DDPQ` | `RCM` | `AMD` | Ordering of the local ILUs. The supernodal ILU chooses its own. `DDPQ` is the [ddPQ ordering](#ddpq-ordering). |
 | `ilu_supernodal`, `_tol`, `_ratio`, `_fallback` | 36 | see [below](#supernodal-ilu) | `DEFAULT -1 -1` | `DEFAULT -1 -1 -1` | Supernodal ILU for small drop tolerances. |
 
 ### Low-rank correction
@@ -152,18 +154,18 @@ These belong to the drivers and `FlexGmresClass`. The interfaces use the solver 
 
 | Name | Line | Values | File | Default | Meaning |
 |---|---|---|---|---|---|
-| `npx, npy, npz` | 33 | integers | `1 1 2` | | Grid drivers: ranks in each direction. If the product is not the number of ranks, `1 np 1` is used. |
-| `ndx, ndy, ndz` | 34 | integers | `4 4 2` | | Grid drivers: subdomains in each direction, for `use_global_partition 0`. |
+| `npx, npy, npz` | 33 | integers | `1 1 2` | | Grid drivers: ranks in each direction. If they do not fit the number of ranks or the grid, the grid is split in one direction. |
+| `ndx, ndy, ndz` | 34 | integers | `4 4 2` | | Real grid driver: multiples of `npx, npy, npz`. The preconditioner does not depend on them. |
 | `print_level` | 35 | `0`, `1`, `2` | `1` | `1` | `1` prints the levels and every iteration, `2` also writes plots with gnuplot. The interfaces start with `0`. |
 
 The C interface has three more names, which are lines 28 to 30 of `TESTS/hypre/inputs`:
 `residual_correction`, `gs_option` and `b_smoother`. `global_precond` also accepts `PSLR`, which is
-the same as `GEMSLR` for now.
+the same as `GEMSLR`.
 
 ## Column matching
 
-The ILU factorizations do not pivot, so matrices with zero or tiny diagonal entries can break them.
-Examples are circuits, chemical processes and LP bases. With `matching` the parallel GeMSLR first
+The pivots of the ILU factorizations are the diagonal entries, so zero or tiny diagonal entries can
+break them. Examples are circuits, chemical processes and LP bases. With `matching` the parallel GeMSLR first
 permutes the columns of the whole matrix so that the product of the diagonal entries is as large as
 possible. It works with every `global_precond`, and the solution is that of the original matrix.
 
@@ -173,16 +175,14 @@ possible. It works with every `global_precond`, and the solution is that of the 
 | `1` | Permute the columns. |
 | `2` | Permute, and scale the rows and columns by powers of 2, so that the diagonal is about 1 and no entry is larger than about 1. |
 
-Try `2` first. It helps many difficult matrices and makes a few worse, so compare the iterations
-with and without it:
+Try `2` first, and compare the iterations with and without it:
 
-- Zero diagonal blocks (Stokes, mixed methods, KKT) usually gain a lot with `GEMSLR`. With `BJ` or
-  `ESCHUR` on more than one rank they can get worse.
+- Use it with `GEMSLR` for matrices with zero diagonal blocks (Stokes, mixed methods, KKT).
 - Keep it off if the diagonal is already good.
 - Use `1`, not `2`, for symmetric positive definite problems with large jumps in the coefficients.
   The scaling can cost many iterations there.
-- Structurally singular matrices can get worse. With `print_level` 1 the setup prints how many rows
-  were matched.
+- With `print_level` 1 the setup prints how many rows were matched. In a structurally singular matrix some
+  are not.
 
 How to set it: `-matching 0|1|2` for the parallel drivers, `matching` in the interfaces, and in C++
 `SetMatchingOption(kMatchingNo | kMatchingPermute | kMatchingScale)` or
@@ -190,6 +190,25 @@ How to set it: `-matching 0|1|2` for the parallel drivers, `matching` in the int
 
 Rank 0 computes the matching and needs the pattern and the absolute values of the whole matrix. The
 sequential GeMSLR and CUDA builds do not have the option.
+
+## ddPQ ordering
+
+`ilu_perm_option` `DDPQ` is for matrices with zero or tiny diagonal entries. Each local ILU then
+chooses different orders for its rows and columns, so that large entries become the pivots. The
+factorization is an ILUT that works level by level, see [Methods](methods.md#ilu-factorizations).
+
+- Try [`matching`](#column-matching) 2 first. It looks for large entries in the whole matrix, ddPQ only
+  inside one local block. With `GEMSLR` ddPQ alone does not help matrices with a zero diagonal block
+  (Stokes, KKT).
+- Then try `DDPQ` together with `matching` 2. For circuits, chemical processes, optimal control and LP
+  bases it often needs fewer iterations and less fill than `matching` 2 with `RCM`.
+- Keep `RCM` if the diagonal is good. ddPQ then needs more iterations, most of all for one-dimensional
+  problems.
+- For drop tolerances below `1e-4` the supernodal ILU usually has less fill.
+
+It works with `GEMSLR` and `BJ`, and with the ILUT values of `b_precond_top`, `b_precond_lower` and
+`c_precond`. `ILUK`, `ESCHUR`, `ilu_supernodal` `ALWAYS` and `diag_shift` for complex matrices return an
+error. With `ilu_supernodal` `AUTO` the row-based ILUT is used for every drop tolerance.
 
 ## Supernodal ILU
 
@@ -225,11 +244,11 @@ Modified ILU and a permutation given by the user always use the row-based ILUT.
 
 By default the low-rank setup works with one vector at a time. With `lr_block_size` p > 1 the
 parallel GeMSLR works with p vectors at a time, so the triangular solves have several right-hand
-sides. The low-rank space, and so the number of iterations, can differ from the default.
+sides. The number of iterations is about the same.
 
 - Start with 8. `0` and `1` are the default.
 - Command line `-lr_block_size p`, C++ `SetLowRankBlockSize(p)` or `PARGEMSLR_IO_LR_BLOCK_SIZE` in
   the parameter array, and `lr_block_size` in the interfaces.
 - Prefer `TR` for nonsymmetric matrices. The block version of `STD` keeps eigenvalues that have
   not converged.
-- Levels with too few unknowns, the sequential GeMSLR and solves on the GPU ignore the option.
+- The option is for the parallel GeMSLR on the CPU.
