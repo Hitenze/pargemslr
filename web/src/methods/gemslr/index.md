@@ -1,8 +1,8 @@
 # GeMSLR
 
-The parallel GeMSLR preconditioner is `ParallelGemslrClass` with `global_precond GEMSLR`. This page
-describes how the levels are built and how the preconditioner is applied. The [low-rank
-correction](/methods/low-rank/) and the [ILU factorizations](/methods/ilu/) have their own pages.
+The parallel GeMSLR preconditioner is `ParallelGemslrClass` with `global_precond GEMSLR`. It combines
+[ILU factorizations](/methods/ilu/) of the subdomains with [low-rank corrections](/methods/low-rank/) for
+the interfaces between them, on several levels.
 
 ## Levels
 
@@ -119,14 +119,13 @@ $$
 
 ## Inner iteration
 
-With `inner_iteration 1` the solve on the top level does not apply the approximate inverse of the
-Schur complement once. It runs at most `inner_iter_maxits` steps of FGMRES on $S_0\, y = h$,
-preconditioned with the low-rank correction and level 1. A product with $S_0$ needs one solve with
+With `inner_iteration 1` the solve on the top level runs at most `inner_iter_maxits` steps of FGMRES on
+$S_0\, y = h$, preconditioned with the low-rank correction and level 1. A product with $S_0$ needs one solve with
 $\tilde B_0$ and products with $C_0$, $E_0$ and $F_0$. The inner iteration is only used in the solve
 phase.
 
-It makes one application of the preconditioner more expensive and usually reduces the outer
-iterations. The problem above with shift 0.1 needs 24 iterations with 5 inner steps and 39 without.
+Each application of the preconditioner costs more, but fewer outer iterations are needed. The problem
+above with shift 0.1 takes 24 with 5 inner steps and 39 without.
 The preconditioner is then different in every application, so the outer solver must be [flexible
 GMRES](/methods/fgmres/).
 

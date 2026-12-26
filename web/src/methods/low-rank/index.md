@@ -2,7 +2,7 @@
 
 GeMSLR solves with the interface matrix $C_l$ in place of the Schur complement
 $S_l = C_l - E_l B_l^{-1} F_l$. The low-rank correction repairs the part of the error that slows
-down FGMRES most. This page explains which matrix is approximated and how the setup computes it.
+down FGMRES most.
 
 ## The operator
 

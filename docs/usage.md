@@ -201,9 +201,8 @@ error 0, 5 iterations, relative residual 8.05e-09
 On macOS add `-DCMAKE_PREFIX_PATH="$(brew --prefix openblas)"` to the first `cmake` command.
 
 - `float`, `double`, `complexs` and `complexd` matrices are supported.
-- Call `SetWithParameterArray` before the setters of single options, because it sets every option.
-- The setters also work without the parameter array. The other options then have the defaults of the
-  array.
+- `SetWithParameterArray` sets every option, so call it before the setters of single options. Without it the
+  other options have the defaults of the array.
 - Set the options before the setup. To change them later, call `Clear` and set the matrix and the options
   again.
 - The defaults of the array are not the values of the `inputs` file. [Options](options.md#list-of-options)

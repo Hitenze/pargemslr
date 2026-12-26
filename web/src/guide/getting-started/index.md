@@ -1,11 +1,10 @@
 # Getting started
 
-This page builds the library, solves a problem with a driver and explains its output. Then it
-changes the options and solves a matrix from a file.
-
 <!--@include: ../../../../README.md#installation-->
 
 ### Test the build
+
+This and the following commands start in the root of the repository.
 
 ```bash
 cd build && ctest --output-on-failure
@@ -39,7 +38,7 @@ have a shift, which makes them indefinite and harder to solve. `inputs` has the 
 line.
 
 The driver prints a table of the GeMSLR levels, every FGMRES iteration, the solution info and
-timings. The first things to look at are
+timings:
 
 - `Number of iterations` and `Final rel res`: FGMRES stops when the relative residual is below the
   tolerance, here `1e-6`.

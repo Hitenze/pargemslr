@@ -30,7 +30,7 @@ Start from [`TESTS/parallel/inputs`](../ParGeMSLR/TESTS/parallel/inputs): GeMSLR
 partition, drop tolerance `1e-3` and rank 32. The interfaces have other defaults, starting with
 block Jacobi, but they can read the same file.
 
-This table shows what a single change does. It has the FGMRES iterations for three
+The table has the FGMRES iterations after a single change to this file, for three
 convection-diffusion problems, with 4 ranks, tolerance `1e-8` and at most 200 iterations. The
 second and the third problem are indefinite. A dash means no convergence.
 
@@ -67,10 +67,10 @@ The problems are the lines `64 64 64 0.0 0.01 -0.01 0.0`, `32 32 32 0.1 0.01 -0.
 1. Check the build: `CMAKE_BUILD_TYPE=Release` and `PARGEMSLR_ENABLE_BLAS=ON`.
 2. Look at the timing that the drivers print. The low-rank setup is often the largest part.
 3. Set `lr_block_size` to 8. On the problems of Table 5.2 in the
-   [user's guide](../ParGeMSLR/DOCS/Documentation.pdf) the whole setup is 1.5 to 2.7 times faster. In a
-   comparison, 1 of 136 cases no longer converged with it.
-4. On easy problems use a smaller rank, or rank 0. The table shows a problem that does not need the
-   correction and one that does.
+   [user's guide](../ParGeMSLR/DOCS/Documentation.pdf) the whole setup is 1.5 to 2.7 times faster. Of 136
+   test cases, 70 converged with single vectors and 69 with blocks.
+4. Try a smaller rank, or rank 0. In the table rank 0 costs one more iteration for the 64³ problem and 65
+   more for shift 0.1.
 
 **It uses too much memory**
 
@@ -177,8 +177,7 @@ possible. It works with every `global_precond`, and the solution is that of the 
 
 Try `2` first, and compare the iterations with and without it:
 
-- Use it with `GEMSLR` for matrices with zero diagonal blocks (Stokes, mixed methods, KKT). They usually
-  gain a lot.
+- Use it with `GEMSLR` for matrices with zero diagonal blocks (Stokes, mixed methods, KKT).
 - Keep it off if the diagonal is already good.
 - Use `1`, not `2`, for symmetric positive definite problems with large jumps in the coefficients.
   The scaling can cost many iterations there.

@@ -11,8 +11,8 @@ flexible GMRES and multilevel Schur complement low-rank (GeMSLR) preconditioners
 It only needs the matrix, real or complex, symmetric or nonsymmetric, and it can also
 precondition the solvers of hypre, MFEM and PETSc.
 
-Generative AI was used in developing version 2.0. For the version described in the paper, written
-without generative AI, see [version 1.0.0](https://github.com/Hitenze/pargemslr/releases/tag/v1.0.0).
+Version 2.0 was developed with generative AI. The paper describes
+[version 1.0.0](https://github.com/Hitenze/pargemslr/releases/tag/v1.0.0), written without it.
 
 [Usage](docs/usage.md) · [Options](docs/options.md) · [Methods](docs/methods.md) · [Interfaces](ParGeMSLR/INTERFACES/README.md) · [Building](BUILDING.md) · [Tests](ParGeMSLR/TESTS/README.md) · [Related papers](#related-papers)
 
@@ -53,7 +53,7 @@ mpirun -np 2 ../../../build/ParGeMSLR/TESTS/parallel/driver_laplacian_gemslr_par
 ```
 
 The driver reads the problems from `lapfile_real` and the [options](docs/options.md)
-from `inputs`. For the first problem it prints, among other things:
+from `inputs`. For the first problem it prints:
 
 <!-- output: 1e-6 -->
 ```text

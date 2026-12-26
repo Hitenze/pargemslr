@@ -41,10 +41,10 @@ rank 64 & 18 & 24 & 34 \\
 
 The drop tolerance controls the errors $B_l-\MB_l$, which no correction repairs. The rank
 controls the quality of the approximate inverses of the Schur complements. For the first
-problem rank~0 needs only one iteration more than rank~32, and the count is determined by the
-drop tolerance. The two indefinite problems need the correction
-(Figure~\ref{fig:rank}). Rank~16 is enough for $s=0.1$ and rank~32 is needed for $s=0.2$. Beyond
-that, a smaller drop tolerance has more effect than a larger rank.
+problem rank~0 takes one iteration more than rank~32. For $s=0.1$ the count drops from 89 with rank~0 to
+25 with rank~16 and 24 with rank~32 (Figure~\ref{fig:rank}). For $s=0.2$ FGMRES does not converge in 200
+iterations with rank~16, and takes 35 with rank~32 and 34 with rank~64. With rank~32 and drop
+tolerances $10^{-4}$ it takes 17.
 
 \begin{figure}[htb]
 \centering
@@ -58,8 +58,8 @@ that, a smaller drop tolerance has more effect than a larger rank.
 \addplot[thick,cB] table {data-rank32.txt}; \addlegendentry{rank 32}
 \end{semilogyaxis}
 \end{tikzpicture}
-\caption{Residuals for the $32^3$ problem with $s=0.1$ of Table~\ref{tab:effect} and
-three ranks.}
+\caption{Residuals for the $32^3$ problem with $s=0.1$ of Table~\ref{tab:effect} with
+ranks 0, 8 and 32.}
 \label{fig:rank}
 \end{figure}
 
@@ -109,10 +109,8 @@ than 32.
 
 \subsection{Number of processes and subdomains}
 
-With the global partition, \opt{ncomp\_global} fixes the structure of the
-preconditioner, and the number of processes only distributes it. Choose
-\opt{ncomp\_global} as a multiple of the number of processes. The iteration count
-still depends on $P$, because the parallel partitioner gives different
-partitions, and because \opt{BJILUT} on the last level has one block per process. For
+With the global partition, choose \opt{ncomp\_global} as a multiple of the number of processes~$P$.
+The iteration count depends on $P$, because the partition does and because \opt{BJILUT} on the last
+level has one block per process. For
 \opt{BJ}, \opt{ESCHUR} and \opt{use\_global\_partition 0}, the number of blocks on level~0 is
 $P$, and the convergence depends on $P$ and on the distribution of the rows.
