@@ -14,7 +14,7 @@ precondition the solvers of hypre, MFEM and PETSc.
 Version 2.0 was developed with generative AI. The paper describes
 [version 1.0.0](https://github.com/Hitenze/pargemslr/releases/tag/v1.0.0), written without it.
 
-[Usage](docs/usage.md) · [Options](docs/options.md) · [Methods](docs/methods.md) · [Interfaces](ParGeMSLR/INTERFACES/README.md) · [Building](BUILDING.md) · [Tests](ParGeMSLR/TESTS/README.md) · [Related papers](#related-papers)
+[Website](https://tianshixu.com/pargemslr/) · [Usage](docs/usage.md) · [Options](docs/options.md) · [Methods](docs/methods.md) · [Interfaces](ParGeMSLR/INTERFACES/README.md) · [Building](BUILDING.md) · [Tests](ParGeMSLR/TESTS/README.md) · [Related papers](#related-papers)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/figures/gemslr-dark.svg">
