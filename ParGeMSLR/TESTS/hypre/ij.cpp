@@ -38,7 +38,7 @@
 
 #include "HYPRE_lobpcg.h"
 
-#if defined(HYPRE_RELEASE_NUMBER) && (HYPRE_RELEASE_NUMBER >= 30100)
+#if defined(HYPRE_RELEASE_NUMBER) && (HYPRE_RELEASE_NUMBER >= 30000)
 #include "_hypre_lobpcg.h"
 #if defined(HYPRE_USING_GPU)
 #define hypre_CSRMatrixGpuSpMVAnalysis hypre_CSRMatrixSpMVAnalysisDevice
