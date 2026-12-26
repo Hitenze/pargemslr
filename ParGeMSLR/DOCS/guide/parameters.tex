@@ -88,9 +88,9 @@ which small pivots cause.
 The low-rank setup is the longest part of the setup phase in Table~\ref{tab:block}, and
 \opt{lr\_block\_size 8} reduces it by a factor between 1.6 and 3.2. In a comparison
 on 136 cases with model problems and matrices from applications (tolerance $10^{-8}$, at most
-200 steps), 68 converged with single vectors and with blocks, and their mean iteration counts
-differ by about 1\%. Three cases converged only with single vectors: a strongly convective problem,
-and two that needed 99 and 188 iterations. One converged only with blocks. A smaller rank reduces the setup time and the memory. For the first
+200 steps), 69 converged with single vectors and with blocks, and with blocks the iteration counts are
+about 2\% lower on average. One case, a strongly convective problem, converged only with single vectors.
+A smaller rank reduces the setup time and the memory. For the first
 problem of Table~\ref{tab:effect}, setup and solve together took 1.7~s with rank~0, 3.1~s with
 rank~16, 4.3~s with rank~32 and 5.4~s with rank~64.
 

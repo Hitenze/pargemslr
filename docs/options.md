@@ -67,8 +67,8 @@ The problems are the lines `64 64 64 0.0 0.01 -0.01 0.0`, `32 32 32 0.1 0.01 -0.
 1. Check the build: `CMAKE_BUILD_TYPE=Release` and `PARGEMSLR_ENABLE_BLAS=ON`.
 2. Look at the timing that the drivers print. The low-rank setup is often the largest part.
 3. Set `lr_block_size` to 8. On the problems of Table 5.2 in the
-   [user's guide](../ParGeMSLR/DOCS/Documentation.pdf) the whole setup is 1.5 to 2.7 times faster. A few
-   difficult matrices no longer converge with it.
+   [user's guide](../ParGeMSLR/DOCS/Documentation.pdf) the whole setup is 1.5 to 2.7 times faster. In a
+   comparison, 1 of 136 cases no longer converged with it.
 4. On easy problems use a smaller rank, or rank 0. The table shows a problem that does not need the
    correction and one that does.
 

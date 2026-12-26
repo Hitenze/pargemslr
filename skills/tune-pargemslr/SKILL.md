@@ -41,8 +41,8 @@ line that does not fit.
 - `matching` helps many matrices with a bad diagonal and makes a few worse. Read "Column matching" in
   `docs/options.md`, compare the iterations with and without it, and leave it off if the diagonal is
   good.
-- After `lr_block_size` check the iterations again. On a few difficult matrices the solver stops
-  converging with it.
+- After `lr_block_size` check the iterations again. A difficult matrix can stop converging
+  with it.
 - Iteration counts change with the number of ranks. Compare runs with the same number.
 
 ## Report
