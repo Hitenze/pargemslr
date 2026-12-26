@@ -85,7 +85,8 @@ def close_count(expected, got):
 
 def same_line(expected, got, tol):
     """The same text and other integers, close real numbers and counts, residuals up to tol."""
-    if NUMBER.sub("#", " ".join(expected.split())) != NUMBER.sub("#", " ".join(got.split())):
+    expected, got = " ".join(expected.split()), " ".join(got.split())
+    if NUMBER.sub("#", expected) != NUMBER.sub("#", got):
         return False
     counts = {match.start(group) for match in COUNT.finditer(expected)
               for group in (1, 2, 3) if match[group]}
@@ -133,6 +134,7 @@ def check_checker():
         (line, "error 1, 5 iterations, relative residual 8.05e-09", False),
         (line, "error 0, 9 iterations, relative residual 8.05e-09", False),
         (line, "error 0, 5 iterations, relative residual 2.10e-08", False),
+        ("Final rel res: 8.05e-09", "Final rel res:\t2.10e-08", False),
         ("solution00000.sol00001", "solution00000.sol00002", False),
         ("8 ranks, 40 iterations, fill 6.0", "8 ranks, 41 iterations, fill 6.1", True),
         ("8 ranks, 40 iterations, fill 6.0", "7 ranks, 40 iterations, fill 6.0", False),
