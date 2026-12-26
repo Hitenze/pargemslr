@@ -90,7 +90,7 @@ preconditioner to $b$ on level $l$ is
 
 ```text
 solve(l, b):
-    if l is the last level: return the block Jacobi or ILU solve with b
+    if l is the last level: return the solve with its own preconditioner (c_precond)
     (f, g) = interior and interface part of b
     z = B̃(l)⁻¹ f
     h = g − E(l) z

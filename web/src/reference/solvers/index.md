@@ -24,7 +24,11 @@ virtual int Clear();
   distribution.
 - `Solve` of a preconditioner computes $x = M^{-1} \mathrm{rhs}$.
 - `SetPrintOption(-1)` turns the output off, 0 prints little and 1 the levels and the iterations.
-- `Clear` frees the result of the setup. Then the options can be changed and `Setup` called again.
+- `Clear` frees the result of the setup and drops the matrix and the preconditioner. A preconditioner
+  also gets its default options back. [Setting up again](/reference/gemslr/#setting-up-again) shows
+  the calls that follow.
+- `SetMatrix` with another matrix frees the setup too and keeps the options. A solver then also needs
+  `SetPreconditioner` again.
 
 ## FlexGmresClass
 
@@ -73,7 +77,8 @@ int SolveMultiRhs( int nrhs, DataType *x, int ldx, DataType *rhs, int ldrhs);
 - `GetL()`, `GetD()` and `GetU()` return the factors: the strictly lower part, the inverse of the
   diagonal, and the strictly upper part. The permutations are in `GetRowPermutationVector()` and
   `GetColPermutationVector()`.
-- `SetModified(true)` adds the dropped entries to the diagonal.
+- `SetModified(true)` adds the dropped entries to the diagonal. It does not work with
+  `kIluReorderingDdpq`.
 - `SolveMultiRhs` solves with `nrhs` right-hand sides, stored by columns with the leading dimensions
   `ldx` and `ldrhs`.
 

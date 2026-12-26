@@ -56,7 +56,8 @@ Iterations 30, residual norm 1.465e-09
 Iterations 9, residual norm 8.388e-11
 ```
 
-The first run uses block Jacobi, the default.
+The first run uses block Jacobi, the default. `build-interfaces` is the build of
+[Interfaces](/interfaces/#build).
 
 ::: details example_petsc.cpp
 <<< @/ParGeMSLR/INTERFACES/petsc/example_petsc.cpp
@@ -71,8 +72,8 @@ PETSC_EXTERN PetscErrorCode PCParGeMSLRSetOption(PC pc, const char name[], const
 PETSC_EXTERN PetscErrorCode PCParGeMSLRSetOptionsFromFile(PC pc, const char filename[]);
 ```
 
-- The matrix is the second argument of `KSPSetOperators`. AIJ matrices are used directly, other
-  types are converted.
+- The preconditioner is built from the third argument of `KSPSetOperators`, `Pmat`. AIJ matrices are
+  used directly, other types are converted.
 - When the matrix changes, PETSc builds the preconditioner again with the same options.
 - If the preconditioner has Inf or NaN, `KSPSolve` ends with `KSP_DIVERGED_PC_FAILED`. With
   `-ksp_error_if_not_converged` the program stops.

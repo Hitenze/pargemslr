@@ -154,7 +154,7 @@ These belong to the drivers and `FlexGmresClass`. The interfaces use the solver 
 
 | Name | Line | Values | File | Default | Meaning |
 |---|---|---|---|---|---|
-| `npx, npy, npz` | 33 | integers | `1 1 2` | | Grid drivers: ranks in each direction. If the product is not the number of ranks, the real driver uses `1 np 1` and the complex one `1 1 np`. |
+| `npx, npy, npz` | 33 | integers | `1 1 2` | | Grid drivers: ranks in each direction. If the product is not the number of ranks, the real driver uses `1 np 1` and the complex one `1 1 np`. If the grid has too few points for this, it is split in the first of the directions y, z and x that has at least `np` points, and without one the driver stops. |
 | `ndx, ndy, ndz` | 34 | integers | `4 4 2` | | Read by the real grid driver, without effect on the preconditioner. They must be multiples of `npx, npy, npz` and at most `nx, ny, nz`, otherwise the grid is split as `1 np 1`. |
 | `print_level` | 35 | `0`, `1`, `2` | `1` | `1` | `1` prints the levels and every iteration, `2` also writes plots with gnuplot. The interfaces start with `0`. |
 
@@ -209,8 +209,8 @@ factorization is an ILUT that works level by level, see [Methods](methods.md#ilu
 - For drop tolerances below `1e-4` the supernodal ILU usually has less fill.
 
 It works with `GEMSLR` and `BJ`, and with the ILUT values of `b_precond_top`, `b_precond_lower` and
-`c_precond`. `ILUK`, `ESCHUR`, `ilu_supernodal` `ALWAYS` and `diag_shift` for complex
-matrices return an error. With `ilu_supernodal` `AUTO` the row-based ILUT is used for every drop tolerance.
+`c_precond`. `ILUK`, `ESCHUR`, `ilu_supernodal` `ALWAYS`, `diag_shift` for complex matrices and modified
+ILU return an error. With `ilu_supernodal` `AUTO` the row-based ILUT is used for every drop tolerance.
 
 ## Supernodal ILU
 

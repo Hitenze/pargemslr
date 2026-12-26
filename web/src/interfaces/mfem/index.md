@@ -49,6 +49,8 @@ mpirun -np 4 ./example_mfem -n 16 -p 2 -i ../../../../ParGeMSLR/TESTS/parallel/i
 Unknowns 35937, iterations 5, fill 1.61751
 ```
 
+`build-interfaces` is the build of [Interfaces](/interfaces/#build).
+
 ::: details example_mfem.cpp
 <<< @/ParGeMSLR/INTERFACES/mfem/example_mfem.cpp
 :::

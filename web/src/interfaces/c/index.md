@@ -119,8 +119,9 @@ Install the library, write a `CMakeLists.txt` next to the program, and build it:
 cmake_minimum_required(VERSION 3.18)
 project(richardson C CXX)
 find_package(ParGeMSLR REQUIRED)
+find_package(MPI REQUIRED COMPONENTS C)
 add_executable(richardson richardson.c)
-target_link_libraries(richardson PRIVATE ParGeMSLR::pargemslr m)
+target_link_libraries(richardson PRIVATE ParGeMSLR::pargemslr MPI::MPI_C m)
 set_target_properties(richardson PROPERTIES LINKER_LANGUAGE CXX)
 ```
 
@@ -198,7 +199,7 @@ const char* PargemslrSolverGetErrorMessage(PargemslrSolver solver);
 ```
 
 - `PargemslrSolverSetup`, `Apply`, `Reset` and `Destroy` are collective on the communicator of the
-  matrix. The others are local. Set the same options on all ranks.
+  matrix. The other functions of this list are local. Set the same options on all ranks.
 - `PargemslrSolverSetup` can be called again with another matrix. `PargemslrSolverReset` frees the
   preconditioner and keeps the options.
 - `PargemslrSolverApply` computes $x = M^{-1} b$. `b` and `x` can be the same array in host memory.
@@ -213,7 +214,8 @@ int PargemslrOptionGetDescription(int index, const char **name, const char **val
 ```
 
 `PargemslrLibraryInit` is optional. It sets the number of OpenMP and BLAS threads of the process and
-selects a GPU in CUDA builds. `PargemslrOptionGetDescription` gives the name, the accepted values
+selects a GPU in CUDA builds. Call it on all ranks of `comm`, and `PargemslrLibraryFinalize` on the same
+ranks before `MPI_Finalize`. `PargemslrOptionGetDescription` gives the name, the accepted values
 and a help text of each option, so a program can list them or define its own command-line options
 from them. The names and defaults are in [Options](/guide/options/#list-of-options).
 

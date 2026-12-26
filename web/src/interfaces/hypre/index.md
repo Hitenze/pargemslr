@@ -50,7 +50,7 @@ Iterations 35, relative residual 6.437e-09
 Iterations 12, relative residual 2.196e-09
 ```
 
-`build-interfaces` is a build with the options of [Interfaces](/interfaces/#build).
+`build-interfaces` is the build of [Interfaces](/interfaces/#build).
 
 ::: details example_hypre.c
 <<< @/ParGeMSLR/INTERFACES/hypre/example_hypre.c

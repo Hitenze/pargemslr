@@ -25,9 +25,23 @@ precond.SetIluDropTolB(1e-3);
 
 - `SetWithParameterArray` sets every option, so call it before the setters. Without it the options
   have the [defaults](/guide/options/#list-of-options).
-- All options must be set before the setup. Afterwards the setters return an error until `Clear` or
-  `SetMatrix` is called.
+- All options must be set before the setup. Afterwards the setters return an error.
 - All ranks must use the same options.
+
+### Setting up again
+
+To set up a preconditioner again with other options, clear it and give it the matrix and all options:
+
+```cpp
+params[PARGEMSLR_IO_ILU_DROPTOL_B_GLOBAL] = 1e-4;
+precond.Clear();
+precond.SetMatrix(A);
+precond.SetWithParameterArray(params);
+solver.Setup(x, b);
+```
+
+`solver` is the `FlexGmresClass` object that uses `precond`. It keeps its matrix and preconditioner, and
+its own options can be changed at any time.
 
 ## Information about the setup
 

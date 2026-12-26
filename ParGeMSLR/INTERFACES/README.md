@@ -19,12 +19,12 @@ preconditioner and same number of FGMRES iterations.
 ## Build
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+cmake -S . -B build-interfaces -DCMAKE_BUILD_TYPE=Release \
   -DPARGEMSLR_ENABLE_HYPRE=ON -DPARGEMSLR_HYPRE_PROVIDER=system -DHYPRE_DIR=<hypre>/lib/cmake/HYPRE \
   -DPARGEMSLR_ENABLE_MFEM=ON -DMFEM_DIR=<mfem>/lib/cmake/mfem \
   -DPARGEMSLR_ENABLE_PETSC=ON
-cmake --build build --parallel
-cmake --install build --prefix <prefix>
+cmake --build build-interfaces --parallel
+cmake --install build-interfaces --prefix <prefix>
 ```
 
 - Each library can be enabled alone, but MFEM needs hypre. MFEM and PETSc must use the same hypre as ParGeMSLR.

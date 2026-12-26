@@ -55,9 +55,9 @@ An options file may end early. The options of the missing lines keep the library
 
 In the grid problem files, the first line is again the number of problems. Each problem is
 `nx ny nz s ax ay az`: the grid, the shift and the convection in each direction. A positive
-shift is subtracted from the diagonal. The problem is indefinite when the shift is larger than the
-smallest eigenvalue. The complex files have
-the real and imaginary parts of `s ax ay az`.
+shift is subtracted from the diagonal. Without convection the problem is indefinite when the shift lies
+between the smallest and the largest eigenvalue of the unshifted matrix. The complex files have the real
+and imaginary parts of `s ax ay az`.
 
 ### Command line
 
@@ -205,8 +205,9 @@ On macOS add `-DCMAKE_PREFIX_PATH="$(brew --prefix openblas)"` to the first `cma
 - Call `SetWithParameterArray` before the setters of single options, because it sets every option.
 - The setters also work without the parameter array. The other options then have the defaults of the
   array.
-- Set the options before the setup. To change them later, first call `Clear`, or `SetMatrix` with another
-  matrix. Without that they stay as they are and an error is returned.
+- Set the options before the setup. Later the setters return an error and change nothing. To change the
+  options, call `Clear`, then `SetMatrix` and the setters again, because `Clear` also drops the matrix and
+  the options.
 - The defaults of the array are not the values of the `inputs` file. [Options](options.md#list-of-options)
   has both, and the table below has the entries to set first.
 - `PargemslrInit` calls `MPI_Init`. In a program that has already done so, use

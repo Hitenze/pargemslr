@@ -126,8 +126,9 @@ mpirun -np 4 ./program -dll_append <prefix>/lib/libpargemslr_petsc.so \
 The options of the preconditioner in Section~\ref{sec:options} have the prefix
 \code{-pc\_pargemslr\_}, and \code{-help} lists them. In a program, \code{PCParGeMSLRSetOption} and
 \code{PCParGeMSLRSetOptionsFromFile} set them. The outer FGMRES has the options of PETSc:
-\code{-ksp\_rtol}, \code{-ksp\_atol}, \code{-ksp\_max\_it} and \code{-ksp\_gmres\_restart}. AIJ matrices are used directly and other
-types are converted. Real and complex builds of PETSc work, with 32-bit and 64-bit
+\code{-ksp\_rtol}, \code{-ksp\_atol}, \code{-ksp\_max\_it} and \code{-ksp\_gmres\_restart}. The preconditioner is
+built from the third argument of \code{KSPSetOperators}. AIJ matrices are used directly and other types
+are converted. Real and complex builds of PETSc work, with 32-bit and 64-bit
 indices. If the factors overflow, \code{KSPSolve} ends with
 \code{KSP\_DIVERGED\_PC\_FAILED}. A complete program is
 \code{ParGeMSLR/INTERFACES/petsc/example\_petsc.cpp}.
