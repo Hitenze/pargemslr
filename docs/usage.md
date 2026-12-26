@@ -74,7 +74,7 @@ and imaginary parts of `s ax ay az`.
 | `-rhsone`, `-rhsrand` | right-hand side of ones, or a random one |
 | `-initzero`, `-initone`, `-initrand` | initial guess, zero by default |
 | `-zerobase` | general matrices: the indices in the files start from 0 |
-| `-rand_perturb` | grid problems: change the diagonal by random numbers, no effect in the parallel complex driver |
+| `-rand_perturb` | grid problems: subtract \|s\| times a random number between 0 and 1 from each diagonal entry |
 | `-nthreads <n>` | OpenMP threads per rank |
 | `-gpu` | run on the GPU, needs a CUDA build |
 | `-help` | print most of these options |
