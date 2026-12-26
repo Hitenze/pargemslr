@@ -284,6 +284,24 @@ if(BUILD_TESTING)
       TIMEOUT 300)
   endforeach()
 
+  # two ranks fit the grid of ranks in inputs, three do not
+  foreach(driver IN ITEMS laplacian_gemslr laplacian_gemslrz)
+    foreach(ranks IN ITEMS 2 3)
+      add_test(NAME rand_perturb_${driver}_r${ranks}
+        COMMAND
+          "${CMAKE_CURRENT_SOURCE_DIR}/check_rand_perturb.sh"
+          "${CMAKE_CURRENT_SOURCE_DIR}/parallel/inputs" --
+          ${MPIEXEC_EXECUTABLE}
+          ${MPIEXEC_NUMPROC_FLAG} ${ranks}
+          ${MPIEXEC_PREFLAGS}
+          $<TARGET_FILE:driver_${driver}_par>)
+      set_tests_properties(rand_perturb_${driver}_r${ranks} PROPERTIES
+        ENVIRONMENT "OMP_NUM_THREADS=1;MKL_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1"
+        PROCESSORS ${ranks}
+        TIMEOUT 300)
+    endforeach()
+  endforeach()
+
   pargemslr_add_mpi_test(inputs_seq 1 inputs_seq_check
     "${CMAKE_CURRENT_SOURCE_DIR}/sequential/inputs"
     "${CMAKE_CURRENT_SOURCE_DIR}/sequential/inputs_ilut")
