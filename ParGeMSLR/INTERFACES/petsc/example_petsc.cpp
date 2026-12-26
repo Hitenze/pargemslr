@@ -32,7 +32,8 @@ int main(int argc, char **argv)
    PetscCall(DMSetUp(da));
    PetscCall(DMCreateMatrix(da, &A));
    PetscCall(DMDAGetLocalInfo(da, &info));
-   const PetscReal h = 1.0 / (n + 1), c = 0.5 * wind * h;
+   const PetscReal   h = 1.0 / (n + 1), c = 0.5 * wind * h;
+   const PetscScalar lower = -1.0 - c, upper = -1.0 + c;
    for(PetscInt k = info.zs ; k < info.zs + info.zm ; k ++)
    {
       for(PetscInt j = info.ys ; j < info.ys + info.ym ; j ++)
@@ -42,7 +43,7 @@ int main(int argc, char **argv)
             MatStencil  row = {k, j, i, 0};
             MatStencil  cols[7] = {{k, j, i, 0}, {k, j, i-1, 0}, {k, j, i+1, 0}, {k, j-1, i, 0},
                                    {k, j+1, i, 0}, {k-1, j, i, 0}, {k+1, j, i, 0}};
-            PetscScalar vals[7] = {6.0, -1.0-c, -1.0+c, -1.0-c, -1.0+c, -1.0-c, -1.0+c};
+            PetscScalar vals[7] = {6.0, lower, upper, lower, upper, lower, upper};
             /* neighbors outside of the grid are ignored */
             for(int m = 1 ; m < 7 ; m ++)
             {
