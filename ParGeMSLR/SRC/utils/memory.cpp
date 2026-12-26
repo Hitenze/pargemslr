@@ -93,7 +93,7 @@ namespace pargemslr
       PARGEMSLR_CUDA_CALL( cudaMalloc( &ptr, size) );
 #else
       cout<<"Error: attempt to allocate device memory with the host-only version."<<endl;
-      exit(0);
+      exit(EXIT_FAILURE);
 #endif
       return ptr;
    }
@@ -116,7 +116,7 @@ namespace pargemslr
       PARGEMSLR_CUDA_CALL( cudaMemset( ptr, 0, size) );
 #else
       cout<<"Error: attempt to allocate device memory with the host-only version."<<endl;
-      exit(0);
+      exit(EXIT_FAILURE);
 #endif
       return ptr;
    }
@@ -133,7 +133,7 @@ namespace pargemslr
       PARGEMSLR_CUDA_CALL( cudaFree( ptr) );
 #else
       cout<<"Error: attempt to free device memory with the host-only version."<<endl;
-      exit(0);
+      exit(EXIT_FAILURE);
 #endif
    }
 
@@ -150,7 +150,7 @@ namespace pargemslr
       PARGEMSLR_CUDA_CALL( cudaMallocManaged( &ptr, size) );
 #else
       cout<<"Error: attempt to allocate unified memory with the host-only version."<<endl;
-      exit(0);
+      exit(EXIT_FAILURE);
 #endif
       return ptr;
    }
@@ -172,7 +172,7 @@ namespace pargemslr
       PARGEMSLR_CUDA_CALL( cudaMemset( ptr, 0, size) );
 #else
       cout<<"Error: attempt to allocate unified memory with the host-only version."<<endl;
-      exit(0);
+      exit(EXIT_FAILURE);
 #endif
       return ptr;
    }
@@ -189,7 +189,7 @@ namespace pargemslr
       PARGEMSLR_CUDA_CALL( cudaFree( ptr) );
 #else
       cout<<"Error: attempt to free unified memory with the host-only version."<<endl;
-      exit(0);
+      exit(EXIT_FAILURE);
 #endif
    }
 
@@ -206,7 +206,7 @@ namespace pargemslr
       PARGEMSLR_CUDA_CALL( cudaMallocHost( &ptr, size) );
 #else
       cout<<"Error: attempt to allocate page-locked memory with the host-only version."<<endl;
-      exit(0);
+      exit(EXIT_FAILURE);
 #endif
       return ptr;
    }
@@ -228,7 +228,7 @@ namespace pargemslr
       PARGEMSLR_CUDA_CALL( cudaMemset( ptr, 0, size) );
 #else
       cout<<"Error: attempt to allocate page-locked memory with the host-only version."<<endl;
-      exit(0);
+      exit(EXIT_FAILURE);
 #endif
       return ptr;
    }
@@ -245,7 +245,7 @@ namespace pargemslr
       PARGEMSLR_CUDA_CALL( cudaFreeHost( ptr) );
 #else
       cout<<"Error: attempt to free page-locked memory with the host-only version."<<endl;
-      exit(0);
+      exit(EXIT_FAILURE);
 #endif
    }
 
@@ -296,14 +296,14 @@ namespace pargemslr
          default:
          {
             cout<<"Error: invalied memory location."<<endl;
-            exit(0);
+            exit(EXIT_FAILURE);
          }
       }
 
       if (!ptr)
       {
          cout<<"Error: memory allocation failed."<<endl;
-         exit(0);
+         exit(EXIT_FAILURE);
       }
 
       return ptr;
@@ -361,14 +361,14 @@ namespace pargemslr
          default:
          {
             cout<<"Error: invalied memory location."<<endl;
-            exit(0);
+            exit(EXIT_FAILURE);
          }
       }
 
       if (!ptr)
       {
          cout<<"Error: memory allocation failed."<<endl;
-         exit(0);
+         exit(EXIT_FAILURE);
       }
 
       return ptr;
@@ -406,7 +406,7 @@ namespace pargemslr
                   cudaMemcpy( ptr_to, ptr_from, size, cudaMemcpyDeviceToHost);
 #else
                   cout<<"Error: accessing device memory with the host-only version."<<endl;
-                  exit(0);
+                  exit(EXIT_FAILURE);
 #endif
                   break;
                }
@@ -421,7 +421,7 @@ namespace pargemslr
                default:
                {
                   cout<<"Error: invalied memory location."<<endl;
-                  exit(0);
+                  exit(EXIT_FAILURE);
                }
             }
             break;
@@ -437,7 +437,7 @@ namespace pargemslr
                   cudaMemcpy( ptr_to, ptr_from, size, cudaMemcpyDeviceToDevice);
 #else
                   cout<<"Error: accessing device memory with the host-only version."<<endl;
-                  exit(0);
+                  exit(EXIT_FAILURE);
 #endif
                   break;
                }
@@ -449,14 +449,14 @@ namespace pargemslr
                   cudaMemcpy( ptr_to, ptr_from, size, cudaMemcpyHostToDevice);
 #else
                   cout<<"Error: accessing device memory with the host-only version."<<endl;
-                  exit(0);
+                  exit(EXIT_FAILURE);
 #endif
                   break;
                }
                default:
                {
                   cout<<"Error: invalied memory location."<<endl;
-                  exit(0);
+                  exit(EXIT_FAILURE);
                }
             }
             break;
@@ -473,7 +473,7 @@ namespace pargemslr
                   cudaMemcpy( ptr_to, ptr_from, size, cudaMemcpyDeviceToDevice);
 #else
                   cout<<"Error: accessing device memory with the host-only version."<<endl;
-                  exit(0);
+                  exit(EXIT_FAILURE);
 #endif
                   break;
                }
@@ -487,7 +487,7 @@ namespace pargemslr
                default:
                {
                   cout<<"Error: invalied memory location."<<endl;
-                  exit(0);
+                  exit(EXIT_FAILURE);
                }
             }
             break;
@@ -503,7 +503,7 @@ namespace pargemslr
                   cudaMemcpy( ptr_to, ptr_from, size, cudaMemcpyDeviceToHost);
 #else
                   cout<<"Error: accessing device memory with the host-only version."<<endl;
-                  exit(0);
+                  exit(EXIT_FAILURE);
 #endif
                   break;
                }
@@ -518,7 +518,7 @@ namespace pargemslr
                default :
                {
                   cout<<"Error: invalied memory location."<<endl;
-                  exit(0);
+                  exit(EXIT_FAILURE);
                }
             }
             break;
@@ -526,7 +526,7 @@ namespace pargemslr
          default:
          {
             cout<<"Error: invalied memory location."<<endl;
-            exit(0);
+            exit(EXIT_FAILURE);
          }
       }
    }
@@ -577,7 +577,7 @@ namespace pargemslr
          default :
          {
             cout<<"Error: invalied memory location."<<endl;
-            exit(0);
+            exit(EXIT_FAILURE);
          }
       }
    }
@@ -632,14 +632,14 @@ namespace pargemslr
          default:
          {
             cout<<"Error: invalied memory location."<<endl;
-            exit(0);
+            exit(EXIT_FAILURE);
          }
       }
 
       if (!ptr)
       {
          cout<<"Error: memory allocation failed."<<endl;
-         exit(0);
+         exit(EXIT_FAILURE);
       }
 
       return ptr;

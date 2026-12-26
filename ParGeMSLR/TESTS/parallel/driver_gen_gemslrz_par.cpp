@@ -94,11 +94,12 @@ int main (int argc, char *argv[])
       }
       input_err = read_inputs_from_file( "inputs", params);
    }
-   if(ranks_differ(input_err))
+   input_err = any_rank_failed(input_err);
+   if(input_err != PARGEMSLR_SUCCESS)
    {
       if(myid == 0)
       {
-         PARGEMSLR_PRINT("Setup file error, not the same on all MPI ranks\n");
+         PARGEMSLR_PRINT("Reading setup file failed with error code %d\n", input_err);
       }
       PargemslrFinalize();
       return -1;

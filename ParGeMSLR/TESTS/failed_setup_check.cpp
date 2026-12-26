@@ -101,14 +101,14 @@ static void CheckType(const char *type)
       Check(ilu.Setup(lx, lb) != PARGEMSLR_SUCCESS && Refused(ilu.Solve(lx, lb)), type, "ILU without a matrix");
       Check(Refused(ilu.SolveMultiRhs(1, lx.GetData(), n, lb.GetData(), n)), type, "ILU with multiple right-hand sides without a matrix");
       ilu.SetMatrix(D);
-      ilu.SetPermutationOption(kIluReorderingDdpq);
+      ilu.SetOption(99);
       Check(ilu.Setup(lx, lb) != PARGEMSLR_SUCCESS && Refused(ilu.Solve(lx, lb)), type, "ILU after a failed setup");
       Check(Refused(ilu.SolveMultiRhs(1, lx.GetData(), n, lb.GetData(), n)), type, "ILU with multiple right-hand sides after a failed setup");
       BlockJacobi precond;
       precond.SetMatrix(A);
       precond.SetLocalPreconditioner(ilu);
       Check(precond.Setup(x, b) != PARGEMSLR_SUCCESS && Refused(precond.Solve(x, b)), type, "block Jacobi after a failed setup");
-      ilu.SetPermutationOption(kIluReorderingNo);
+      ilu.SetOption(kIluOptionILUT);
       Check(precond.Setup(x, b) == PARGEMSLR_SUCCESS && Solved(precond.Solve(x, b)), type, "block Jacobi after a new setup");
       Check(Solved(ilu.SolveMultiRhs(1, lx.GetData(), n, lb.GetData(), n)), type, "ILU with multiple right-hand sides after a setup");
    }
@@ -116,7 +116,7 @@ static void CheckType(const char *type)
       /* only the last rank fails, all ranks return the error */
       const bool last = parallel_log::_grank == parallel_log::_gsize - 1;
       Ilu ilu;
-      ilu.SetPermutationOption(last ? kIluReorderingDdpq : kIluReorderingNo);
+      ilu.SetOption(last ? 99 : kIluOptionILUT);
       BlockJacobi precond;
       precond.SetMatrix(A);
       precond.SetLocalPreconditioner(ilu);
@@ -126,7 +126,7 @@ static void CheckType(const char *type)
       solver.SetPreconditioner(precond);
       Check(precond.Setup(x, b) != PARGEMSLR_SUCCESS && Refused(precond.Solve(x, b)), type, "block Jacobi, the setup fails on one rank");
       Check(solver.Setup(x, b) != PARGEMSLR_SUCCESS && Refused(solver.Solve(x, b)), type, "FGMRES, the setup fails on one rank");
-      if(last) ilu.SetPermutationOption(kIluReorderingNo);
+      if(last) ilu.SetOption(kIluOptionILUT);
       Check(solver.Setup(x, b) == PARGEMSLR_SUCCESS && Solved(solver.Solve(x, b)), type, "FGMRES with block Jacobi after a new setup");
       if(last) ilu.Clear();
       solver.SetMaxNumberIterations(3);

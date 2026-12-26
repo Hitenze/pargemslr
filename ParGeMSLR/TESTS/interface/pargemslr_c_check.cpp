@@ -138,6 +138,7 @@ static const Setting kGemslrBlock[] = {{"global_precond", "GEMSLR"}, {"use_globa
 static const Setting kBjMatching[] = {{"global_precond", "BJ"}, {"ilu_droptol", "1e-3"}, {"matching", "1"}, {NULL, NULL}};
 static const Setting kGemslrMatching[] = {{"global_precond", "GEMSLR"}, {"use_global_partition", "1"}, {"nlev_global", "3"},
                                    {"ncomp_global", "8"}, {"lr_rank1", "8"}, {"lr_rank2", "8"}, {"matching", "2"}, {NULL, NULL}};
+static const Setting kBjDdpq[]  = {{"global_precond", "BJ"}, {"ilu_droptol", "1e-3"}, {"ilu_perm_option", "DDPQ"}, {NULL, NULL}};
 
 /* the C++ classes, called like in the parallel drivers */
 template <typename T>
@@ -171,6 +172,11 @@ static std::vector<T> NativeApply(const TestMatrix<T> &A, const Setting *setting
       {
          BOTH(PARGEMSLR_IO_ILU_DROPTOL_B); BOTH(PARGEMSLR_IO_ILU_DROPTOL_EF);
          BOTH(PARGEMSLR_IO_ILU_DROPTOL_S); BOTH(PARGEMSLR_IO_ILU_DROPTOL_C);
+      }
+      else if(name == "ilu_perm_option")
+      {
+         number = kIluReorderingDdpq;
+         BOTH(PARGEMSLR_IO_ILU_PERM_OPTION);
       }
       else if(name == "ilu_supernodal")
       {
@@ -231,7 +237,7 @@ static void TestSameAsNative(MPI_Comm comm, const char *type)
    struct { const char *name; const Setting *settings; bool shifted; } cases[] = {
       {"BJ", kBj, false}, {"BJ-ILUK", kBjIluk, false}, {"GEMSLR", kGemslr, false}, {"GEMSLR-local", kGemslrLocal, false},
       {"ESCHUR", kEschur, false}, {"ND-supernodal", kNdSupernodal, false},
-      {"GEMSLR-block", kGemslrBlock, false},
+      {"GEMSLR-block", kGemslrBlock, false}, {"BJ-ddPQ", kBjDdpq, true},
 #ifndef PARGEMSLR_CUDA
       /* CUDA builds do not use the matching */
       {"BJ-matching", kBjMatching, true}, {"GEMSLR-matching", kGemslrMatching, true},

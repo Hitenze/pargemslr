@@ -47,8 +47,10 @@ cmake -S . -B build-mkl -DCMAKE_BUILD_TYPE=Release \
   -DPARGEMSLR_ENABLE_OPENMP=ON
 ```
 
-MKL and OpenBLAS are mutually exclusive. MKL must be 2025.3 or older, version 2026.0
-removed the `mkl_dcsrmv` functions that ParGeMSLR calls.
+MKL and OpenBLAS are mutually exclusive. With MKL 2026 ParGeMSLR turns on the reproducible
+mode of MKL for the whole program, because all ranks need the same bits in the low-rank
+setup. If your program loads ParGeMSLR at run time after it has used MKL, set
+`MKL_CBWR=AUTO` in the environment.
 
 ### macOS
 
@@ -60,6 +62,16 @@ path:
 cmake -S . -B build -DPARGEMSLR_ENABLE_BLAS=ON \
   -DPARGEMSLR_ENABLE_OPENMP=ON -DOpenMP_ROOT="$(brew --prefix libomp)"
 ```
+
+To use the OpenBLAS of Homebrew instead, add its path:
+
+```bash
+cmake -S . -B build -DPARGEMSLR_ENABLE_OPENBLAS=ON -DPARGEMSLR_ENABLE_BLAS=ON \
+  -DCMAKE_PREFIX_PATH="$(brew --prefix openblas)"
+```
+
+This OpenBLAS is multithreaded. `PargemslrInit` and the drivers set it to one thread. In a
+program that uses one of the interfaces, set `OPENBLAS_NUM_THREADS=1`.
 
 ### ParMETIS
 

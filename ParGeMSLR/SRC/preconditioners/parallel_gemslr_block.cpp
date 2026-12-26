@@ -33,13 +33,14 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::SolveBMultiRhs( int nrhs, DataType *x, int ldx, DataType *rhs, int ldrhs, int level)
    {
+      int err = PARGEMSLR_SUCCESS;
       typedef IluClass<CsrMatrixClass<DataType>, SequentialVectorClass<DataType>, DataType> LocalIluType;
       
       ParallelGemslrLevelClass< MatrixType, VectorType, DataType> &level_str = this->_levs_v[level];
       int i, ncomp = level_str._ncomps, n_start = this->_lev_ptr_v[level];
       
 #ifdef PARGEMSLR_OPENMP
-#pragma omp parallel for private(i) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
+#pragma omp parallel for private(i) reduction(max:err) PARGEMSLR_OPENMP_SCHEDULE_DEFAULT
 #endif
       for(i = 0 ; i < ncomp ; i ++)
       {
@@ -51,7 +52,7 @@ namespace pargemslr
          LocalIluType *ilup = dynamic_cast<LocalIluType*>(solver);
          if(ilup != NULL)
          {
-            ilup->SolveMultiRhs( nrhs, x + n1, ldx, rhs + n1, ldrhs);
+            err = PargemslrMax( err, ilup->SolveMultiRhs( nrhs, x + n1, ldx, rhs + n1, ldrhs));
          }
          else
          {
@@ -60,12 +61,12 @@ namespace pargemslr
                SequentialVectorClass<DataType> xi, rhsi;
                xi.SetupPtr( x + n1 + (size_t)k*ldx, n2 - n1, this->_location);
                rhsi.SetupPtr( rhs + n1 + (size_t)k*ldrhs, n2 - n1, this->_location);
-               solver->Solve( xi, rhsi);
+               err = PargemslrMax( err, solver->Solve( xi, rhsi));
             }
          }
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    
    /* CommunicationHelperClass::DataTransfer (or DataTransferReverse) on nrhs columns, one message per neighbor */
@@ -138,9 +139,11 @@ namespace pargemslr
    
    /* Y = alpha*A*X + beta*Y */
    template <typename DataType>
-   static void ParCsrMatMat( ParallelCsrMatrixClass<DataType> &A, int nrhs, const DataType &alpha, DataType *x, int nx, int ldx,
-                              const DataType &beta, DataType *y, int ny, int ldy)
+   static int ParCsrMatMat( ParallelCsrMatrixClass<DataType> &A, int nrhs, const DataType &alpha, DataType *x, int nx, int ldx,
+                             const DataType &beta, DataType *y, int ny, int ldy)
    {
+      int err = PARGEMSLR_SUCCESS;
+      
       if( !(A._comm_helper._is_ready) )
       {
          A.SetupMatvec();
@@ -155,13 +158,15 @@ namespace pargemslr
          SequentialVectorClass<DataType> xk, hk, yk;
          xk.SetupPtr( x + (size_t)k*ldx, nx, kMemoryHost);
          yk.SetupPtr( y + (size_t)k*ldy, ny, kMemoryHost);
-         A.GetDiagMat().MatVec( 'N', alpha, xk, beta, yk);
+         err = PargemslrMax( err, A.GetDiagMat().MatVec( 'N', alpha, xk, beta, yk));
          if(nh > 0)
          {
             hk.SetupPtr( halo.data() + (size_t)k*nh, nh, kMemoryHost);
-            A.GetOffdMat().MatVec( 'N', alpha, hk, DataType(1.0), yk);
+            err = PargemslrMax( err, A.GetOffdMat().MatVec( 'N', alpha, hk, DataType(1.0), yk));
          }
       }
+      
+      return err;
    }
    
    /* y := y + x */
@@ -182,6 +187,7 @@ namespace pargemslr
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::SolveLevelGemslrMultiRhs( int nrhs, DataType *x_out, int nx, int ldx, DataType *rhs_in, int ldrhs, int level)
    {
+      int err = PARGEMSLR_SUCCESS;
       /* same steps as SolveLevelGemslr in the setup phase */
       int                                                          n, nu, nl, ldx_out = ldx;
       DataType                                                     zero(0.0), mone(-1.0);
@@ -210,7 +216,7 @@ namespace pargemslr
       
       if(level == this->_nlev_used - 1)
       {
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, this->SolveBMultiRhs( nrhs, x, ldx, rhs, ldrhs, level));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU_L, err = PargemslrMax( err, this->SolveBMultiRhs( nrhs, x, ldx, rhs, ldrhs, level)));
       }
       else
       {
@@ -222,22 +228,22 @@ namespace pargemslr
          DataType                *zu = z_buff.data(), *zl = zu + nu;
          
          /* z_l = rhs_l - E*(B\rhs_u) */
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, this->SolveBMultiRhs( nrhs, zu, ldz, rhs, ldrhs, level));
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, ParCsrMatMat( level_str._E_mat, nrhs, mone, zu, nu, ldz, zero, zl, nl, ldz));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, err = PargemslrMax( err, this->SolveBMultiRhs( nrhs, zu, ldz, rhs, ldrhs, level)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, err = PargemslrMax( err, ParCsrMatMat( level_str._E_mat, nrhs, mone, zu, nu, ldz, zero, zl, nl, ldz)));
          BlockAdd( nl, nrhs, rhs + nu, ldrhs, zl, ldz);
          
          /* low-rank correction, z_l = z_l + W*H*W'*z_l */
          if(level_str._lrc > 0)
          {
-            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, this->ApplyLowRankMultiRhs( nrhs, zl, nl, ldz, level));
+            PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELR, err = PargemslrMax( err, this->ApplyLowRankMultiRhs( nrhs, zl, nl, ldz, level)));
          }
          
-         this->SolveLevelGemslrMultiRhs( nrhs, x + nu, nl, ldx, zl, ldz, level+1);
+         err = PargemslrMax( err, this->SolveLevelGemslrMultiRhs( nrhs, x + nu, nl, ldx, zl, ldz, level+1));
          
          /* x_u = B\(rhs_u - F*x_l) */
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, ParCsrMatMat( level_str._F_mat, nrhs, mone, x + nu, nl, ldx, zero, zu, nu, ldz));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, err = PargemslrMax( err, ParCsrMatMat( level_str._F_mat, nrhs, mone, x + nu, nl, ldx, zero, zu, nu, ldz)));
          BlockAdd( nu, nrhs, rhs, ldrhs, zu, ldz);
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, this->SolveBMultiRhs( nrhs, x, ldx, zu, ldz, level));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, err = PargemslrMax( err, this->SolveBMultiRhs( nrhs, x, ldx, zu, ldz, level)));
       }
       
       if(apply_perm)
@@ -245,12 +251,13 @@ namespace pargemslr
          BlockTransfer( level_str._comm_helper, nrhs, sol_buff.data(), n, x_out, ldx_out, true);
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::ApplyLowRankMultiRhs( int nrhs, DataType *z, int n, int ldz, int level)
    {
+      int err = PARGEMSLR_SUCCESS;
       ParallelGemslrLevelClass< MatrixType, VectorType, DataType> &level_str = this->_levs_v[level];
       
       MPI_Comm                      comm;
@@ -266,7 +273,7 @@ namespace pargemslr
       if(n > 0)
       {
          Z.SetupPtr( z, n, nrhs, ldz, kMemoryHost);
-         DenseMatrixMatMat( one, level_str._Wk, 'C', Z, 'N', zero, S);
+         err = PargemslrMax( err, DenseMatrixMatMat( one, level_str._Wk, 'C', Z, 'N', zero, S));
       }
       if(np > 1)
       {
@@ -274,19 +281,20 @@ namespace pargemslr
       }
       if(n > 0)
       {
-         DenseMatrixMatMat( one, level_str._WHk, 'N', S, 'N', one, Z);
+         err = PargemslrMax( err, DenseMatrixMatMat( one, level_str._WHk, 'N', S, 'N', one, Z));
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::CMatVecMultiRhs( int level, int nrhs, const DataType &alpha, DataType *x, int nx, int ldx, DataType *y, int ldy)
    {
+      int err = PARGEMSLR_SUCCESS;
       /* Y = alpha*C*X, see CMatVec; C is the whole matrix [B F; E C] of the next level */
       if(level == this->_nlev_used - 1)
       {
-         return PARGEMSLR_SUCCESS;
+         return err;
       }
       
       int                                                         i, k, n = nx, ldy_out = ldy;
@@ -314,7 +322,7 @@ namespace pargemslr
       
       if(level == this->_nlev_used - 2)
       {
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_CMV, ParCsrMatMat( leveld_str._C_mat, nrhs, alpha, x, n, ldx, zero, y, n, ldy));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_CMV, err = PargemslrMax( err, ParCsrMatMat( leveld_str._C_mat, nrhs, alpha, x, n, ldx, zero, y, n, ldy)));
       }
       else
       {
@@ -322,9 +330,9 @@ namespace pargemslr
          int                     n_start = this->_lev_ptr_v[level+1];
          std::vector<DataType>   w((size_t)nl*nrhs);
          
-         this->CMatVecMultiRhs( level+1, nrhs, alpha, x + nu, nl, ldx, w.data(), nl);
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, ParCsrMatMat( leveld_str._F_mat, nrhs, alpha, x + nu, nl, ldx, zero, y, nu, ldy));
-         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, ParCsrMatMat( leveld_str._E_mat, nrhs, alpha, x, nu, ldx, zero, y + nu, nl, ldy));
+         err = PargemslrMax( err, this->CMatVecMultiRhs( level+1, nrhs, alpha, x + nu, nl, ldx, w.data(), nl));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, err = PargemslrMax( err, ParCsrMatMat( leveld_str._F_mat, nrhs, alpha, x + nu, nl, ldx, zero, y, nu, ldy)));
+         PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, err = PargemslrMax( err, ParCsrMatMat( leveld_str._E_mat, nrhs, alpha, x, nu, ldx, zero, y + nu, nl, ldy)));
          BlockAdd( nl, nrhs, w.data(), nl, y + nu, ldy);
          for(i = 0 ; i < leveld_str._ncomps ; i ++)
          {
@@ -335,7 +343,7 @@ namespace pargemslr
                SequentialVectorClass<DataType> xi, yi;
                xi.SetupPtr( x + n1 + (size_t)k*ldx, n2 - n1, kMemoryHost);
                yi.SetupPtr( y + n1 + (size_t)k*ldy, n2 - n1, kMemoryHost);
-               leveld_str._B_mat_v[i].MatVec( 'N', alpha, xi, one, yi);
+               err = PargemslrMax( err, leveld_str._B_mat_v[i].MatVec( 'N', alpha, xi, one, yi));
             }
          }
       }
@@ -345,12 +353,13 @@ namespace pargemslr
          BlockTransfer( leveld_str._comm_helper, nrhs, y, ldy, y_out, ldy_out, true);
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrClass<MatrixType, VectorType, DataType>::EBFCMatMat( int level, int nrhs, DataType *x, int ldx, DataType *y, int ldy)
    {
+      int err = PARGEMSLR_SUCCESS;
       /* Y = X - C_i*Z + E*(B\(F*Z)) with Z = C\X, see EBFCMatVec */
       ParallelGemslrLevelClass< MatrixType, VectorType, DataType> &level_str = this->_levs_v[level];
       int                     nu = level_str._F_mat.GetNumRowsLocal(), nl = level_str._E_mat.GetNumRowsLocal();
@@ -362,26 +371,29 @@ namespace pargemslr
       this->_matrix->GetMpiInfo(np, myid, comm);
 #endif
       
-      this->SolveLevelGemslrMultiRhs( nrhs, zl.data(), nl, nl, x, ldx, level+1);
+      err = PargemslrMax( err, this->SolveLevelGemslrMultiRhs( nrhs, zl.data(), nl, nl, x, ldx, level+1));
       
-      this->CMatVecMultiRhs( level, nrhs, mone, zl.data(), nl, nl, y, ldy);
+      err = PargemslrMax( err, this->CMatVecMultiRhs( level, nrhs, mone, zl.data(), nl, nl, y, ldy));
       BlockAdd( nl, nrhs, x, ldx, y, ldy);
       
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, ParCsrMatMat( level_str._F_mat, nrhs, one, zl.data(), nl, nl, zero, zu.data(), nu, nu));
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, this->SolveBMultiRhs( nrhs, yu.data(), nu, zu.data(), nu, level));
-      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, ParCsrMatMat( level_str._E_mat, nrhs, one, yu.data(), nu, nu, one, y, nl, ldy));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_FMV, err = PargemslrMax( err, ParCsrMatMat( level_str._F_mat, nrhs, one, zl.data(), nl, nl, zero, zu.data(), nu, nu)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_SOLVELU, err = PargemslrMax( err, this->SolveBMultiRhs( nrhs, yu.data(), nu, zu.data(), nu, level)));
+      PARGEMSLR_TIME_CALL( comm, PARGEMSLR_BUILDTIME_EMV, err = PargemslrMax( err, ParCsrMatMat( level_str._E_mat, nrhs, one, yu.data(), nu, nu, one, y, nl, ldy)));
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    
    template <class MatrixType, class VectorType, typename DataType>
    int ParallelGemslrEBFCMatrixClass<MatrixType, VectorType, DataType>::MatMat( int nrhs, DataType *x, int ldx, DataType *y, int ldy)
    {
       PARGEMSLR_CHKERR(this->_gemslr == NULL);
+      int err = PARGEMSLR_SUCCESS;
       
       if(this->_option == kGemslrGlobalPrecondGeMSLR && this->_gemslr->IsBlockEBFCSupported())
       {
-         return this->_gemslr->EBFCMatMat( this->_level, nrhs, x, ldx, y, ldy);
+         err = this->_gemslr->EBFCMatMat( this->_level, nrhs, x, ldx, y, ldy);
+         this->_err = PargemslrMax( this->_err, err);
+         return err;
       }
       
       /* one by one */
@@ -392,13 +404,9 @@ namespace pargemslr
       {
          xk.UpdatePtr( x + (size_t)k*ldx, this->GetDataLocation());
          yk.UpdatePtr( y + (size_t)k*ldy, this->GetDataLocation());
-         int err = this->MatVec( 'N', DataType(1.0), xk, DataType(0.0), yk);
-         if(err != PARGEMSLR_SUCCESS)
-         {
-            return err;
-         }
+         err = PargemslrMax( err, this->MatVec( 'N', DataType(1.0), xk, DataType(0.0), yk));
       }
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int precond_gemslrebfc_csr_par_float::MatMat( int nrhs, float *x, int ldx, float *y, int ldy);
    template int precond_gemslrebfc_csr_par_double::MatMat( int nrhs, double *x, int ldx, double *y, int ldy);

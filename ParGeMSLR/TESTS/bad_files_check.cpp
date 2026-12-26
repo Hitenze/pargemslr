@@ -101,9 +101,25 @@ static void CheckAll(const std::string &text, const char *what, bool vector, boo
    Check(NextDescriptor() == fd, "double", "mmio", what);
 }
 
+/* the caller owns the string of a type */
+static void CheckTypeString()
+{
+   MM_typecode real = {'M', 'C', 'R', 'G'}, pattern = {'M', 'A', 'P', 'S'}, unknown = {'M', 'C', ' ', 'G'};
+   char *s1 = mm_typecode_to_str(real), *s2 = mm_typecode_to_str(pattern);
+   Check(s1 && s2 && std::string(s1) == "matrix coordinate real general" && std::string(s2) == "matrix array pattern symmetric",
+         "mmio", "mm_typecode_to_str", "two strings");
+   free(s1);
+   free(s2);
+   Check(mm_typecode_to_str(unknown) == NULL, "mmio", "mm_typecode_to_str", "unknown type");
+   Check(mm_write_banner(stdout, unknown) == MM_UNSUPPORTED_TYPE, "mmio", "mm_write_banner", "unknown type");
+   mm_print_unsupported(stdout, pattern);
+   mm_print_unsupported(stdout, unknown);
+}
+
 int main(int argc, char **argv)
 {
    PargemslrInit(&argc, &argv);
+   CheckTypeString();
    {
       parallel_log parlog;
       const int np = parallel_log::_gsize;
@@ -128,6 +144,8 @@ int main(int argc, char **argv)
       CheckAll(banner + "real general\n", "no size", true, false, parlog);
       CheckAll(banner + "real general\n" + size + "2\n1 1 1\n", "missing entry", true, false, parlog);
       CheckAll(banner + "real general\n" + size + "1\n99 1 1\n", "index out of range", true, false, parlog);
+      snprintf(size, sizeof(size), "%d 2 ", 3 * np);
+      CheckAll(banner + "real general\n" + size + "2\n1 1 1\n1 2 3\n", "two columns", true, false, parlog);
 
       MPI_Barrier(MPI_COMM_WORLD);
       if(parallel_log::_grank == 0) remove(name);

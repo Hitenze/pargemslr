@@ -46,8 +46,12 @@ pargemslr_add_test_executable(vector_norm_check parallel
   vector_norm_check.cpp)
 pargemslr_add_test_executable(parallel_matrix_ops_check parallel
   parallel_matrix_ops_check.cpp)
+pargemslr_add_test_executable(csr_matvec_check parallel
+  csr_matvec_check.cpp)
 pargemslr_add_test_executable(column_matching_check parallel
   column_matching_check.cpp)
+pargemslr_add_test_executable(ddpq_check parallel
+  ddpq_check.cpp)
 pargemslr_add_test_executable(ilu_multi_rhs_check parallel
   ilu_multi_rhs_check.cpp)
 pargemslr_add_test_executable(parallel_gemslr_block_check parallel
@@ -82,6 +86,12 @@ pargemslr_add_test_executable(init_mpi_check parallel
   init_mpi_check.cpp)
 pargemslr_add_test_executable(failed_setup_check parallel
   failed_setup_check.cpp)
+pargemslr_add_test_executable(grid_check parallel
+  grid_check.cpp)
+pargemslr_add_test_executable(matvec_error_check parallel
+  matvec_error_check.cpp)
+pargemslr_add_test_executable(last_level_check parallel
+  last_level_check.cpp)
 pargemslr_add_test_executable(dense_size_check parallel
   dense_size_check.cpp)
 pargemslr_add_test_executable(bad_files_check parallel
@@ -186,8 +196,11 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(vector_norm_r1 1 vector_norm_check)
   pargemslr_add_mpi_test(vector_norm_r3 3 vector_norm_check)
   pargemslr_add_mpi_test(parallel_matrix_ops 2 parallel_matrix_ops_check)
+  pargemslr_add_mpi_test(csr_matvec 1 csr_matvec_check)
   pargemslr_add_mpi_test(column_matching_r1 1 column_matching_check)
   pargemslr_add_mpi_test(column_matching_r4 4 column_matching_check)
+  pargemslr_add_mpi_test(ddpq_r1 1 ddpq_check)
+  pargemslr_add_mpi_test(ddpq_r4 4 ddpq_check)
   pargemslr_add_mpi_test(ilu_multi_rhs 1 ilu_multi_rhs_check)
   pargemslr_add_mpi_test(parallel_gemslr_block_r1 1 parallel_gemslr_block_check)
   pargemslr_add_mpi_test(parallel_gemslr_block_r4 4 parallel_gemslr_block_check)
@@ -206,10 +219,7 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(copy_move_r3 3 copy_move_check)
   pargemslr_add_mpi_test(gemslr_edge_cases_r1 1 gemslr_edge_cases_check)
   pargemslr_add_mpi_test(gemslr_edge_cases_r3 3 gemslr_edge_cases_check)
-  # METIS stops with a division by zero in the nested dissection of a few nodes on 4 ranks
-  if(NOT PARGEMSLR_ENABLE_PARMETIS)
-    pargemslr_add_mpi_test(gemslr_edge_cases_r4 4 gemslr_edge_cases_check)
-  endif()
+  pargemslr_add_mpi_test(gemslr_edge_cases_r4 4 gemslr_edge_cases_check)
   pargemslr_add_mpi_test(repeated_setup_r1 1 repeated_setup_check)
   pargemslr_add_mpi_test(repeated_setup_r4 4 repeated_setup_check)
   pargemslr_add_mpi_test(solver_setup_r1 1 solver_setup_check)
@@ -217,6 +227,13 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(sub_communicator_r3 3 sub_communicator_check)
   pargemslr_add_mpi_test(sub_communicator_r4 4 sub_communicator_check)
   pargemslr_add_mpi_test(init_mpi_r2 2 init_mpi_check)
+  pargemslr_add_mpi_test(grid_r1 1 grid_check)
+  pargemslr_add_mpi_test(grid_r4 4 grid_check)
+  pargemslr_add_mpi_test(matvec_error_r1 1 matvec_error_check)
+  pargemslr_add_mpi_test(matvec_error_r3 3 matvec_error_check)
+  pargemslr_add_mpi_test(last_level_r1 1 last_level_check)
+  pargemslr_add_mpi_test(last_level_r2 2 last_level_check)
+  pargemslr_add_mpi_test(last_level_r4 4 last_level_check)
 
   if(NOT PARGEMSLR_ENABLE_DEBUG_CHECKS)
     function(pargemslr_add_driver_error_test name ranks target dir)

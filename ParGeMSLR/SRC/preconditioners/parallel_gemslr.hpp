@@ -57,6 +57,12 @@ namespace pargemslr
       
       ParallelGemslrClass<MatrixType, VectorType, DataType>       *_gemslr;
       
+      /**
+       * @brief   The error of the products since the setup, only of this MPI rank.
+       * @details The error of the products since the setup, only of this MPI rank.
+       */
+      int                                                         _err = PARGEMSLR_SUCCESS;
+      
    public:
       
       /**
@@ -122,6 +128,16 @@ namespace pargemslr
          {
             this->Setup(this->_level, this->_option, gemslr);
          }
+      }
+      
+      /**
+       * @brief   Get the error of the products since the setup, only of this MPI rank.
+       * @details Get the error of the products since the setup, only of this MPI rank. The Arnoldi functions do not stop on it.
+       * @return  Return error message.
+       */
+      int      GetError() const
+      {
+         return this->_err;
       }
       
       /**
@@ -489,9 +505,7 @@ namespace pargemslr
             return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
          }
          
-         this->_matrix->Solve(x, rhs);
-         
-         return PARGEMSLR_SUCCESS;
+         return this->_matrix->Solve(x, rhs);
          
       }
       
@@ -1434,6 +1448,26 @@ namespace pargemslr
       int ACMatVec( int level, char trans, const DataType &alpha, VectorType &x, const DataType &beta, VectorType &y);
       
       /**
+       * @brief   Solve with the last level. With BJILUT2 and BJILUK2 use the power iterations and the low-rank correction.
+       * @details Solve with the last level. With BJILUT2 and BJILUK2 use the power iterations and the low-rank correction.
+       * @param   [out]    x The solution.
+       * @param   [in]     rhs The right-hand side.
+       * @param   [in]     level The last level.
+       * @return     Return error message.
+       */
+      int SolveLastLevel( VectorType &x, VectorType &rhs, int level);
+      
+      /**
+       * @brief   y = (EB^{-1}F - C_offd)x on the last level, the part of the Schur complement outside the diagonal blocks.
+       * @details y = (EB^{-1}F - C_offd)x on the last level, the part of the Schur complement outside the diagonal blocks.
+       * @param   [in]     x The input vector.
+       * @param   [out]    y The output vector.
+       * @param   [in]     level The last level.
+       * @return     Return error message.
+       */
+      int LastLevelOffdMatVec( VectorType &x, VectorType &y, int level);
+      
+      /**
        * @brief   The matvec function y = (EsC^{-1})^m*x. Note that alpha and beta are untouched.
        * @details The matvec function y = (EsC^{-1})^m*x. Note that alpha and beta are untouched.
        * @param [in]       trans Whether or not transpose matrix A.
@@ -1874,8 +1908,8 @@ namespace pargemslr
       }
       
       /** 
-       * @brief   Set the global permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
-       * @details Set the global permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
+       * @brief   Set the global permutation option. 0: No; 1: RCM; 2: AMD; 3: ND; 4: ddPQ, ILUT only.
+       * @details Set the global permutation option. 0: No; 1: RCM; 2: AMD; 3: ND; 4: ddPQ, ILUT only.
        * @param   [in]   option The new option.
        * @return     Return error message.
        */
@@ -1883,14 +1917,14 @@ namespace pargemslr
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
          PARGEMSLR_FIRM_CHKERR(option < 0);
-         PARGEMSLR_FIRM_CHKERR(option > kIluReorderingNd);
+         PARGEMSLR_FIRM_CHKERR(option > kIluReorderingDdpq);
          this->_gemslr_setups._perm_option_setup = option;
          return PARGEMSLR_SUCCESS;
       }
       
       /** 
-       * @brief   Set the B part permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
-       * @details Set the B part permutation option. 0: No; 1: RCM; 2: AMD; 3: ND.
+       * @brief   Set the B part permutation option. 0: No; 1: RCM; 2: AMD; 3: ND; 4: ddPQ, ILUT only.
+       * @details Set the B part permutation option. 0: No; 1: RCM; 2: AMD; 3: ND; 4: ddPQ, ILUT only.
        * @param   [in]   option The new option.
        * @return     Return error message.
        */
@@ -1898,7 +1932,7 @@ namespace pargemslr
       {
          PARGEMSLR_FIRM_CHKERR(this->CheckReadySetups("ParallelGemslrSets"));
          PARGEMSLR_FIRM_CHKERR(option < 0);
-         PARGEMSLR_FIRM_CHKERR(option > kIluReorderingNd);
+         PARGEMSLR_FIRM_CHKERR(option > kIluReorderingDdpq);
          this->_gemslr_setups._perm_option_B_setup = option;
          return PARGEMSLR_SUCCESS;
       }

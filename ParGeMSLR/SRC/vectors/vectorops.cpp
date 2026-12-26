@@ -214,7 +214,11 @@ namespace pargemslr
 #endif
 #ifdef PARGEMSLR_BLAS
          int one = 1;
+#if defined(__APPLE__) && !defined(PARGEMSLR_MKL)
+         t = cblas_sdot( n, x_data, one, y_data, one);
+#else
          t = PARGEMSLR_BLASLAPACK_SDOT( &n, x_data, &one, y_data, &one);
+#endif
 #else
          VectorPDotTemplate(n, x_data, y_data, t);
 #endif
@@ -377,8 +381,10 @@ namespace pargemslr
          ccomplexs t1;
          t1.real = 0.0;
          t1.imag = 0.0;
-#if defined(__APPLE__) || defined(PARGEMSLR_MKL)
+#if defined(PARGEMSLR_MKL)
          PARGEMSLR_BLASLAPACK_CDOTC( &t1, &n, PARGEMSLR_CAST( ccomplexs*, x_data), &one, PARGEMSLR_CAST( ccomplexs*, y_data), &one);
+#elif defined(__APPLE__)
+         cblas_cdotc_sub( n, x_data, one, y_data, one, &t1);
 #else
          t1 = PARGEMSLR_BLASLAPACK_CDOTC( &n, PARGEMSLR_CAST( ccomplexs*, x_data), &one, PARGEMSLR_CAST( ccomplexs*, y_data), &one);
 #endif
@@ -465,8 +471,10 @@ namespace pargemslr
          ccomplexd t1;
          t1.real = 0.0;
          t1.imag = 0.0;
-#if defined(__APPLE__) || defined(PARGEMSLR_MKL)
+#if defined(PARGEMSLR_MKL)
          PARGEMSLR_BLASLAPACK_ZDOTC( &t1, &n, PARGEMSLR_CAST( ccomplexd*, x_data), &one, PARGEMSLR_CAST( ccomplexd*, y_data), &one);
+#elif defined(__APPLE__)
+         cblas_zdotc_sub( n, x_data, one, y_data, one, &t1);
 #else
          t1 = PARGEMSLR_BLASLAPACK_ZDOTC( &n, PARGEMSLR_CAST( ccomplexd*, x_data), &one, PARGEMSLR_CAST( ccomplexd*, y_data), &one);
 #endif
@@ -1078,15 +1086,14 @@ namespace pargemslr
             !mm_is_matrix(matcode) || 
             !mm_is_coordinate(matcode))
       {
-         printf("Sorry, this application does not support ");
-         printf("Market Market type: [%s]\n", mm_typecode_to_str(matcode));
+         mm_print_unsupported(stdout, matcode);
          PARGEMSLR_ERROR("Error reading MM file.");
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 
       /* find out size of sparse matrix .... */
 
-      if ((ret_code = mm_read_mtx_crd_size(f, &M, &N, &nz)) !=0)
+      if ((ret_code = mm_read_mtx_crd_size(f, &M, &N, &nz)) !=0 || N != 1)
       {
          printf("Invalid Size.\n");
          return PARGEMSLR_ERROR_IO_ERROR;
@@ -1148,15 +1155,14 @@ namespace pargemslr
             !mm_is_matrix(matcode) || 
             !mm_is_coordinate(matcode))
       {
-         printf("Sorry, this application does not support ");
-         printf("Market Market type: [%s]\n", mm_typecode_to_str(matcode));
+         mm_print_unsupported(stdout, matcode);
          PARGEMSLR_ERROR("Error reading MM file.");
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 
       /* find out size of sparse matrix .... */
 
-      if ((ret_code = mm_read_mtx_crd_size(f, &M, &N, &nz)) !=0)
+      if ((ret_code = mm_read_mtx_crd_size(f, &M, &N, &nz)) !=0 || N != 1)
       {
          printf("Invalid Size.\n");
          return PARGEMSLR_ERROR_IO_ERROR;
@@ -1216,8 +1222,7 @@ namespace pargemslr
       if ( !(mm_is_real(matcode) || mm_is_integer(matcode) || mm_is_complex(matcode)) ||  
             !mm_is_matrix(matcode) || !mm_is_coordinate(matcode) )
       {
-         printf("Sorry, this application does not support ");
-         printf("Market Market type: [%s]\n", mm_typecode_to_str(matcode));
+         mm_print_unsupported(stdout, matcode);
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 
@@ -1303,8 +1308,7 @@ namespace pargemslr
       if ( !(mm_is_real(matcode) || mm_is_integer(matcode) || mm_is_complex(matcode)) || 
             !mm_is_matrix(matcode) || !mm_is_coordinate(matcode) )
       {
-         printf("Sorry, this application does not support ");
-         printf("Market Market type: [%s]\n", mm_typecode_to_str(matcode));
+         mm_print_unsupported(stdout, matcode);
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 

@@ -114,9 +114,9 @@ namespace pargemslr
       int                                                _print_option;
       
       /**
-       * @brief   Return error is the preconditioner is ready.
-       * @details Return error is the preconditioner is ready.
-       * @return     Return true if the solver is ready.
+       * @brief   Return an error if the preconditioner is ready.
+       * @details Return an error if the preconditioner is ready.
+       * @return     Return error message.
        */
       int CheckReadySetups(const char *str) const
       {
