@@ -42,9 +42,7 @@ int mm_read_unsymmetric_sparse(const char *fname, int *M_, int *N_, int *nz_,
             mm_is_sparse(matcode)))
     {
         fclose(f);
-        fprintf(stderr, "Sorry, this application does not support ");
-        fprintf(stderr, "Market Market type: [%s]\n",
-                mm_typecode_to_str(matcode));
+        mm_print_unsupported(stderr, matcode);
         return -1;
     }
  
@@ -436,7 +434,10 @@ int mm_write_banner(FILE *f, MM_typecode matcode)
     char *str = mm_typecode_to_str(matcode);
     int ret_code;
 
+    if (str == NULL)
+        return MM_UNSUPPORTED_TYPE;
     ret_code = fprintf(f, "%s %s\n", MatrixMarketBanner, str);
+    free(str);
     if (ret_code !=2 )
         return MM_COULD_NOT_WRITE_FILE;
     else
@@ -448,16 +449,23 @@ int mm_write_mtx_crd(char fname[], int M, int N, int nz, int I[], int J[],
 {
     FILE *f;
     int i;
+    char *str = mm_typecode_to_str(matcode);
 
+    if (str == NULL)
+        return MM_UNSUPPORTED_TYPE;
     if (strcmp(fname, "stdout") == 0) 
         f = stdout;
     else
     if ((f = fopen(fname, "w")) == NULL)
+    {
+        free(str);
         return MM_COULD_NOT_WRITE_FILE;
+    }
     
     /* print banner followed by typecode */
     fprintf(f, "%s ", MatrixMarketBanner);
-    fprintf(f, "%s\n", mm_typecode_to_str(matcode));
+    fprintf(f, "%s\n", str);
+    free(str);
 
     /* print matrix sizes and nonzeros */
     fprintf(f, "%d %d %d\n", M, N, nz);
@@ -487,10 +495,24 @@ int mm_write_mtx_crd(char fname[], int M, int N, int nz, int I[], int J[],
 }
   
 
+/**
+*  Create a new copy of a string s.  mm_strdup() is a common routine, but
+*  not part of ANSI C, so it is included here.  Used by mm_typecode_to_str().
+*
+*/
+char *mm_strdup(const char *s)
+{
+	int len = strlen(s);
+	char *s2 = (char *) malloc((len+1)*sizeof(char));
+	return strcpy(s2, s);
+}
+
+/* the caller frees the string */
 char  *mm_typecode_to_str(MM_typecode matcode)
 {
-   static char buffer[MM_MAX_LINE_LENGTH];
+   char buffer[MM_MAX_LINE_LENGTH];
    char *types[4];
+   char *mm_strdup(const char *);
 
    /* check for MTX type */
    if (mm_is_matrix(matcode)) 
@@ -537,6 +559,13 @@ char  *mm_typecode_to_str(MM_typecode matcode)
       return NULL;
 
    sprintf(buffer,"%s %s %s %s", types[0], types[1], types[2], types[3]);
-   return buffer;
+   return mm_strdup(buffer);
 
+}
+
+void mm_print_unsupported(FILE *f, MM_typecode matcode)
+{
+   char *str = mm_typecode_to_str(matcode);
+   fprintf(f, "Sorry, this application does not support Market Market type: [%s]\n", str ? str : "unknown");
+   free(str);
 }
