@@ -12,6 +12,7 @@
 
 #include "mfem.hpp"
 #include "HYPRE_pargemslr.h"
+#include <type_traits>
 
 #ifndef MFEM_USE_MPI
 #error "The ParGeMSLR interface needs an MPI build of MFEM"
@@ -41,6 +42,14 @@ namespace pargemslr
          char buffer[64];
          snprintf(buffer, sizeof(buffer), "%.17g", value);
          this->SetOption(name, buffer);
+      }
+
+      // A literal 0 can also convert to const char*.
+      template<typename T>
+      typename std::enable_if<std::is_integral<T>::value>::type
+      SetOption(const char *name, T value)
+      {
+         this->SetOption(name, static_cast<double>(value));
       }
 
       /** Set the options in a file, in the format of TESTS/parallel/inputs. */
