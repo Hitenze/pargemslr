@@ -96,6 +96,10 @@ pargemslr_add_test_executable(dense_size_check parallel
   dense_size_check.cpp)
 pargemslr_add_test_executable(bad_files_check parallel
   bad_files_check.cpp)
+pargemslr_add_test_executable(graph_partition_check parallel
+  graph_partition_check.cpp)
+pargemslr_add_test_executable(sequential_gemslr_check sequential
+  sequential_gemslr_check.cpp)
 
 pargemslr_add_test_executable(inputs_seq_check sequential
   inputs_check.cpp
@@ -164,7 +168,7 @@ if(BUILD_TESTING)
       ENVIRONMENT
         "OMP_NUM_THREADS=1;OMP_DYNAMIC=FALSE;MKL_DYNAMIC=FALSE;MKL_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1"
       PROCESSORS ${ranks}
-      TIMEOUT 120)
+      TIMEOUT 300)
   endfunction()
 
   function(pargemslr_add_solver_test name ranks threads target working_dir)
@@ -188,7 +192,7 @@ if(BUILD_TESTING)
       ENVIRONMENT
         "OMP_NUM_THREADS=${threads};OMP_DYNAMIC=FALSE;MKL_DYNAMIC=FALSE;MKL_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1"
       PROCESSORS ${processors}
-      TIMEOUT 180
+      TIMEOUT 300
       WORKING_DIRECTORY "${working_dir}")
   endfunction()
 
@@ -234,6 +238,10 @@ if(BUILD_TESTING)
   pargemslr_add_mpi_test(last_level_r1 1 last_level_check)
   pargemslr_add_mpi_test(last_level_r2 2 last_level_check)
   pargemslr_add_mpi_test(last_level_r4 4 last_level_check)
+  foreach(ranks IN ITEMS 1 3 4)
+    pargemslr_add_mpi_test(graph_partition_r${ranks} ${ranks} graph_partition_check)
+  endforeach()
+  pargemslr_add_mpi_test(sequential_gemslr 1 sequential_gemslr_check)
 
   if(NOT PARGEMSLR_ENABLE_DEBUG_CHECKS)
     function(pargemslr_add_driver_error_test name ranks target dir)
@@ -273,7 +281,7 @@ if(BUILD_TESTING)
     set_tests_properties(driver_inputs_${driver} PROPERTIES
       ENVIRONMENT "OMP_NUM_THREADS=1;MKL_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1"
       PROCESSORS 3
-      TIMEOUT 120)
+      TIMEOUT 300)
   endforeach()
 
   pargemslr_add_mpi_test(inputs_seq 1 inputs_seq_check
@@ -317,6 +325,32 @@ if(BUILD_TESTING)
         -ksp_error_if_not_converged)
     endif()
   endforeach()
+
+  # the other builds need the paths of more libraries, absolute install directories and .. leave the prefix
+  if(NOT (PARGEMSLR_ENABLE_MKL OR PARGEMSLR_ENABLE_CUDA OR PARGEMSLR_ENABLE_PARMETIS OR
+          PARGEMSLR_ENABLE_HYPRE OR PARGEMSLR_ENABLE_PETSC OR
+          IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}" OR IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}" OR
+          "/${CMAKE_INSTALL_LIBDIR}/" MATCHES "/[.][.]/" OR
+          "/${CMAKE_INSTALL_INCLUDEDIR}/" MATCHES "/[.][.]/"))
+    add_test(NAME installed_package
+      COMMAND
+        "${CMAKE_CURRENT_SOURCE_DIR}/check_installed_package.sh"
+        "${CMAKE_COMMAND}" "${PROJECT_BINARY_DIR}" "$<CONFIG>"
+        -G "${CMAKE_GENERATOR}"
+        "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
+        "-DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS}"
+        "-DCMAKE_PREFIX_PATH=${CMAKE_PREFIX_PATH}"
+        "-DMPI_CXX_COMPILER=${MPI_CXX_COMPILER}"
+        "-DMPIEXEC_EXECUTABLE=${MPIEXEC_EXECUTABLE}"
+        "-DOpenMP_ROOT=${OpenMP_ROOT}" --
+        ${MPIEXEC_EXECUTABLE}
+        ${MPIEXEC_NUMPROC_FLAG} 2
+        ${MPIEXEC_PREFLAGS})
+    set_tests_properties(installed_package PROPERTIES
+      ENVIRONMENT "OMP_NUM_THREADS=1;MKL_NUM_THREADS=1;OPENBLAS_NUM_THREADS=1"
+      PROCESSORS 2
+      TIMEOUT 300)
+  endif()
 
   if(NOT PARGEMSLR_ENABLE_DEBUG_CHECKS)
     pargemslr_add_mpi_test(parallel_gemslr_release_errors 2

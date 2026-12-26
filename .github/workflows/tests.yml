@@ -1,0 +1,112 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  OMP_NUM_THREADS: 1
+  OPENBLAS_NUM_THREADS: 1
+  VECLIB_MAXIMUM_THREADS: 1
+  # some tests have more ranks or threads than the runner has cores
+  OMP_WAIT_POLICY: passive
+  OMPI_MCA_mpi_yield_when_idle: 1
+
+jobs:
+  # The names of the jobs are the required checks of main.
+  linux:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+            options: -DPARGEMSLR_ENABLE_BLAS=ON
+          - name: linux-openmp
+            options: -DPARGEMSLR_ENABLE_BLAS=ON -DPARGEMSLR_ENABLE_OPENMP=ON
+          - name: linux-noblas
+            options: -DPARGEMSLR_ENABLE_BLAS=OFF
+          - name: linux-debug
+            options: >-
+              -DPARGEMSLR_ENABLE_BLAS=ON -DPARGEMSLR_ENABLE_DEBUG_CHECKS=ON
+              -DPARGEMSLR_ENABLE_DEBUG_MEMORY=ON
+          - name: linux-sanitizers
+            options: >-
+              -DPARGEMSLR_ENABLE_BLAS=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
+              -DCMAKE_CXX_COMPILER=clang++
+              -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer'
+    env:
+      # MPI does not free everything
+      ASAN_OPTIONS: detect_leaks=0
+      # tests that run at the same time must not share a core
+      OMPI_MCA_hwloc_base_binding_policy: none
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install MPI and OpenBLAS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libopenmpi-dev openmpi-bin libopenblas-serial-dev
+
+      - name: Build
+        run: |
+          cmake -S . -B build -DPARGEMSLR_ENABLE_OPENBLAS=ON \
+            -DMPIEXEC_PREFLAGS=--oversubscribe ${{ matrix.options }}
+          cmake --build build --parallel 4
+
+      - name: Check that OpenBLAS is the serial one
+        run: |
+          lib=$(ldd build/ParGeMSLR/TESTS/parallel/vector_norm_check.ex | awk '/libopenblas/ {print $3}')
+          readlink -f "$lib" | grep openblas-serial
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --no-tests=error --parallel 4
+
+  macos:
+    name: ${{ matrix.name }}
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos-accelerate
+            packages: open-mpi
+            options: ''
+            library: Accelerate.framework
+          - name: macos-openblas
+            packages: open-mpi openblas
+            options: -DPARGEMSLR_ENABLE_OPENBLAS=ON -DCMAKE_PREFIX_PATH=/opt/homebrew/opt/openblas
+            library: libopenblas
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install MPI and BLAS
+        run: brew install ${{ matrix.packages }}
+
+      - name: Build
+        run: |
+          cmake -S . -B build -DPARGEMSLR_ENABLE_BLAS=ON \
+            -DMPIEXEC_PREFLAGS=--oversubscribe ${{ matrix.options }}
+          cmake --build build --parallel 4
+
+      - name: Check the BLAS library
+        run: otool -L build/ParGeMSLR/TESTS/parallel/vector_norm_check.ex | grep ${{ matrix.library }}
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --no-tests=error --parallel 3

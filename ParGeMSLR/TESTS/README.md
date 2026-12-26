@@ -17,6 +17,9 @@ of one rank and one thread to `1e-10`, with at most one iteration more or less.
 - Before a release also run the tests of a build with `-DPARGEMSLR_ENABLE_DEBUG_CHECKS=ON` and
   `-DPARGEMSLR_ENABLE_DEBUG_MEMORY=ON`.
 
+GitHub runs `ctest` for every pull request, on Linux and macOS with different build options, see
+[`tests.yml`](../../.github/workflows/tests.yml).
+
 The hypre `ij` driver has its own [README](hypre/README).
 
 ## Rules
