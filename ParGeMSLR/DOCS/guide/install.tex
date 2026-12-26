@@ -62,7 +62,8 @@ production build. With neither \code{PARGEMSLR\_ENABLE\_OPENBLAS} nor
 
 BLAS must be single-threaded, because each core already runs an MPI process or a
 thread of \ParGeMSLR{}. The package \code{libopenblas-serial-dev} is such a build.
-For a threaded OpenBLAS set \code{OPENBLAS\_NUM\_THREADS=1}.
+\code{PargemslrInit} and the drivers set a threaded OpenBLAS to one thread. With an interface, set
+\code{OPENBLAS\_NUM\_THREADS=1}.
 
 A build with MKL and OpenMP:
 \begin{lstlisting}[language=bash]
@@ -71,7 +72,8 @@ cmake -S . -B build-mkl -DCMAKE_BUILD_TYPE=Release \
   -DPARGEMSLR_ENABLE_BLAS=ON -DPARGEMSLR_ENABLE_OPENMP=ON
 \end{lstlisting}
 
-On macOS, leave out \code{PARGEMSLR\_ENABLE\_OPENBLAS} to use Accelerate. The
+On macOS, leave out \code{PARGEMSLR\_ENABLE\_OPENBLAS} to use Accelerate, or pass
+\code{-DCMAKE\_PREFIX\_PATH="\$(brew -{}-prefix openblas)"} for the OpenBLAS of Homebrew. The
 Apple compiler needs \code{libomp} for OpenMP, which is passed with
 \code{-DOpenMP\_ROOT="\$(brew -{}-prefix libomp)"}.
 

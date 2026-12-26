@@ -104,12 +104,10 @@ The file \code{ParGeMSLR/TESTS/parallel/inputs} has 36 lines, and its settings a
 in Section~\ref{sec:options}. The last line is optional. The sequential drivers have
 their own file with a different order of the lines, \code{ParGeMSLR/TESTS/sequential/inputs}.
 
-If the options file is not found, most drivers print \code{Can't open file.}\ and continue
-with the library defaults. An unknown keyword gives the message \code{Error in inputs format at
-line}~$i$, and line $i$ and the lines after it keep the library defaults. In both cases
-\code{driver\_laplacian\_gemslr\_par.ex} stops. A number that cannot be read keeps its library
-default, without a message, and the next lines are read. If the file ends early, the missing options
-keep the library defaults; \code{driver\_laplacian\_gemslr\_par.ex} needs the lines 33 and~34.
+If a process does not find the options file, it prints \code{Can't open file.} The message
+\code{Error in inputs format at line}~$i$ means that line~$i$ has an unknown keyword or no number. In
+both cases the driver stops with a nonzero exit code. The file may end early, and the options of the
+missing lines keep the library defaults.
 
 \needspace{16\baselineskip}
 \subsection{Output}

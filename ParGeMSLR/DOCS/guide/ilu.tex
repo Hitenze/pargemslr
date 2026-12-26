@@ -5,8 +5,8 @@ The diagonal blocks of all levels, and the diagonal blocks of block Jacobi, are
 factored as $B\approx\MB=LU$, with $L$ unit lower triangular and $U$ upper
 triangular. In this section $B=(b_{ij})$ is one such block of order $n$, already
 permuted by the ordering of Section~\ref{sec:orderings}. Only the ILUT with the ddPQ ordering
-pivots. In the others a pivot of modulus less than $10^{-6}$ is replaced by $10^{-6}$ with a warning. In ILUT and
-in the supernodal ILU a row without a nonzero entry gets the pivot~1.
+(Section~\ref{sec:ddpq}) pivots. In the other factorizations a pivot of modulus less than $10^{-6}$ is
+replaced by $10^{-6}$ with a warning. In ILUT and in the supernodal ILU a row without a nonzero entry gets the pivot~1.
 
 \subsection{ILUT}
 \label{sec:ilut}
@@ -101,7 +101,8 @@ The factorization follows ARMS~\cite{saad2002arms}. $B_{11}$ is ordered with AMD
 with ILUT, and the same steps are applied to the Schur complement
 $B_{22}-B_{21}B_{11}^{-1}B_{12}$. The recursion ends when the Schur complement has at most 50
 rows, when less than 5\% of its rows are accepted, or after 20 levels. This last
-matrix is factored by ILUT with column pivoting. The factors of all levels form one factorization
+matrix is factored by ILUT with column pivoting. A pivot that is tiny compared to the mean modulus of
+its row is replaced by this mean. The factors of all levels form one factorization
 $B(p,q)\approx LU$, and the solve is that of ILUT.
 
 On each level the ordering, the drop rule and the choice of pivots use the matrix with its columns
@@ -110,8 +111,8 @@ complement. A row of $L$ and a row of $U$ have at most $q$ entries, and a row of
 at most $2q$.
 
 The ordering needs \opt{ILUT} and \opt{GEMSLR} or \opt{BJ}. \opt{ILUK}, \opt{ESCHUR},
-\opt{ilu\_supernodal ALWAYS} and, for complex matrices, \opt{diag\_shift 1} give an error, and with \opt{ilu\_supernodal AUTO}
-the supernodal ILU is not used.
+\opt{ilu\_supernodal ALWAYS} and, for complex matrices, \opt{diag\_shift 1} give an error. With
+\opt{ilu\_supernodal AUTO} the supernodal ILU is not used.
 
 \subsection{Supernodal ILU}
 \label{sec:supernodal}
@@ -178,11 +179,11 @@ explicitly take precedence.
 \label{sec:shift}
 
 For complex matrices \opt{diag\_shift 1} adds an imaginary shift to the diagonal of
-each block before it is factored by ILUT or ILUK,
+each block before it is factored by ILUT, ILUK or the partial ILUT of ESCHUR,
 \begin{equation}
   b_{ii}\gets b_{ii}+\mathrm i\,\frac1n\sum_{j=1}^n\abs{b_{jj}} .
 \end{equation}
 The factors then belong to a shifted matrix, while FGMRES solves the original
 system. Shifts of this kind make the incomplete factorization of indefinite Helmholtz
-matrices more stable~\cite{osei2010}. The option has no effect on real matrices and on
-the partial ILUT of ESCHUR.
+matrices more stable~\cite{osei2010}. In ESCHUR only
+the interior unknowns are shifted. The option has no effect on real matrices.

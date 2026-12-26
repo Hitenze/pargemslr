@@ -126,6 +126,8 @@ All functions return an error code, \code{PARGEMSLR\_SUCCESS} or one of
 \end{tabular}
 \end{center}
 The setup, the solve and the matrix input return the same code on all processes.
+When a matrix-vector product or the preconditioner fails, \code{Solve} stops and $x$ is the iterate of the
+last restart.
 \code{Solve} returns success when \opt{maxits} is reached without convergence.
 \code{GetFinalRelativeResidual()} is $\norm{b-Ax}/\norm{b}$. The iteration converged if it is at most
 \opt{tol}, or, with \opt{absolute\_tol 1}, if its product with $\norm{b}$ is.

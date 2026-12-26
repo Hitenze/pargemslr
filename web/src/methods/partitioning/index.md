@@ -17,7 +17,8 @@ The partitioner is a multilevel method.
    neighboring part if this reduces the cut and keeps the parts balanced.
 
 Each rank has a part of the vertices, and coarsening and refinement run in parallel. Only the
-coarsest graph is copied to all ranks.
+coarsest graph is copied to all ranks. If the copy is larger than 256 MB, a warning suggests a
+build with ParMETIS.
 
 The result depends on the graph, the number of parts and the distribution of the rows. It is the same
 in every run.

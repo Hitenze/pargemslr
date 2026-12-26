@@ -161,9 +161,7 @@ $H_my=\theta y$, $\norm{y}=1$, the residual is
   \norm{G_lV_my-\theta V_my}=\abs{h_{m+1,m}}\,\abs{e_m^\hT y},
   \label{eq:ritz}
 \end{equation}
-and the pair has converged when this number is less than \opt{lr\_tol\_eig}. In the test $y$ is
-scaled so that $\max_i(\abs{\operatorname{Re}y_i}+\abs{\operatorname{Im}y_i})=1$, instead of
-$\norm{y}=1$. Only
+and the pair has converged when this number is less than \opt{lr\_tol\_eig}. Only
 converged eigenvalues are used, so the rank of the correction can be smaller than
 \opt{lr\_rank}. For a real matrix a pair of complex conjugate eigenvalues is never
 split, and the rank can be one larger.
@@ -206,10 +204,8 @@ The three algorithms apply $G_l$ to one vector at a time. With
 $q$ vectors at a time. The triangular solves then have $q$ right-hand sides and make
 better use of the cache, and the messages of $q$ vectors are combined. \opt{TR} becomes
 a block Krylov--Schur method~\cite{zhou2008}, \opt{STD} a block Arnoldi process, and
-\opt{SUB} the same iteration with block products~\cite{halko2011}. The convergence
-test is relative, $\abs{\cdot}<\opt{lr\_tol\_eig}\cdot\norm{y}$ with the residual of
-\eqref{eq:ritz}. After the last cycle, Ritz pairs with a residual up to five times
-the tolerance are also accepted. The single-vector version is
+\opt{SUB} the same iteration with block products~\cite{halko2011}. After
+the last cycle, Ritz pairs with a residual up to five times the tolerance are also accepted. The single-vector version is
 used on a level with $n_{l+1}<m_{\max}+2q+1$. With \opt{global\_solve MUL}, with \opt{residual\_correction} larger than~1 and on
 level~0 of ESCHUR the products with $G_l$ are computed one at a time.
 
@@ -241,7 +237,7 @@ $64^3$ grid      & 4 & $10^{-3}$ & 1.52 & 0.92 & 1.78 & 1.19 & 18 & 18 \\
 $64^3$ grid      & 4 & $10^{-5}$ & 5.49 & 1.91 & 6.06 & 2.47 & 5 & 5 \\
 $64^3$ grid      & 1 & $10^{-3}$ & 6.44 & 3.26 & 7.44 & 4.25 & 18 & 18 \\
 $64^3$ grid      & 1 & $10^{-5}$ & 21.1 & 6.55 & 23.4 & 8.80 & 5 & 5 \\
-$1024^2$ grid    & 4 & $10^{-5}$ & 10.2 & 3.93 & 10.9 & 4.60 & 18 & 17 \\
+$1024^2$ grid    & 4 & $10^{-5}$ & 10.2 & 3.93 & 10.9 & 4.60 & 19 & 17 \\
 xenon1           & 4 & $10^{-3}$ & 0.69 & 0.34 & 0.81 & 0.46 & 21 & 20 \\
 \bottomrule
 \end{tabular}
@@ -298,10 +294,17 @@ enters the correction of level $L-2$ through \eqref{eq:G}. A last level with few
 unknowns, or with a single block as in \opt{ND}, is factored as with \opt{ILUT} and
 \opt{ILUK}.
 \item[\opt{BJILUT2}, \opt{BJILUK2}] The factorizations are those of \opt{BJILUT} and
-\opt{BJILUK}, and level $L-2$ has no correction. The setup computes a correction for the last
-level from powers of the iteration matrix of block Jacobi, with \opt{c\_iter} additional products. The
-solve does not use it. With two levels the iterations are therefore those of \opt{BJILUT} or
-\opt{BJILUK} with rank~0.
+\opt{BJILUK}. Level $L-2$ has no correction, and the last level solves with the Schur complement
+$\MS_{L-2}$ instead of $A_{L-1}$. Let $\Delta$ be the diagonal blocks of $A_{L-1}$,
+$\widetilde\Delta\approx\Delta$ the product of their factors, $R=\Delta-\MS_{L-2}$ and
+$m=\opt{c\_iter}$. If the error $\Delta-\widetilde\Delta$ is neglected,
+\begin{equation}
+  \MS_{L-2}^{-1}=\sum_{i=0}^m\bigl(\widetilde\Delta^{-1}R\bigr)^i\,\widetilde\Delta^{-1}(I-G)^{-1},
+  \qquad G=\bigl(R\widetilde\Delta^{-1}\bigr)^{m+1}.
+\end{equation}
+$(I-G)^{-1}$ is replaced by a correction \eqref{eq:smw}, computed with \opt{lr\_arnoldi\_option2} and
+\opt{lr\_rank2}. The sum takes $m+1$ solves with $\widetilde\Delta$ and $m$ products with $R$, each of
+which contains a solve with $\MB_{L-2}$.
 \end{description}
 
 \subsection{ESCHUR}
@@ -351,7 +354,9 @@ Jacobi.
 \begin{equation}
   \Mlev^{-1}=\operatorname{diag}\bigl(\widetilde A_{11}^{-1},\dots,\widetilde A_{PP}^{-1}\bigr).
 \end{equation}
-The option \opt{b\_precond\_top} selects the local solver. The solve needs no
+The option \opt{b\_precond\_top} selects the local solver, and \opt{c\_precond} is not used. The drop
+tolerance, the number of nonzeros per row and the level of fill are those of the last level,
+\opt{ilu\_droptol\_c}, \opt{ilu\_max\_row\_nnz\_c} and \opt{ilu\_lfil\_c}. The solve needs no
 communication. As $P$ grows, more entries of $A$ are neglected.
 
 \subsection{Local solvers of the diagonal blocks}

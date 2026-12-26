@@ -100,8 +100,8 @@ row-based ILUT is used.
 
 ## Pivots
 
-With the orderings `NO`, `RCM`, `AMD` and `ND` the pivots are the diagonal entries. A zero or tiny pivot gives large entries in the factors,
-and in the worst case Inf or NaN. [Column matching](/methods/matching/) moves large entries to the
+With the orderings `NO`, `RCM`, `AMD` and `ND` the pivots are the diagonal entries. A zero or tiny
+pivot gives large entries in the factors, and in the worst case Inf or NaN. [Column matching](/methods/matching/) moves large entries to the
 diagonal before the partition and the factorizations.
 
 ## ddPQ
@@ -112,18 +112,19 @@ entry $a_{ij}$ as a pivot. The rows are visited in the order of
 $$
 \frac{|a_{ij}|}{\|a_{i*}\|_1\, \mathrm{nnz}(a_{i*})},
 $$
-so rows with a dominant entry and few nonzeros come first. A row is accepted if its pivot column is free and the pivot
-still dominates the entries in the columns that are already taken. The accepted rows and columns
-come first:
+
+so rows with a dominant entry and few nonzeros come first. A row is accepted if its pivot column is
+free and the pivot still dominates the entries in the columns that are already taken. The accepted
+rows and columns come first:
 
 $$
 P A Q^T = \begin{pmatrix} B & F \\ E & C \end{pmatrix},
 $$
 
-and $B$ is close to diagonally dominant. ParGeMSLR orders $B$ with AMD, factors it with ILUT, and does the same
-with the Schur complement $C - E B^{-1} F$, as in ARMS (Saad and Suchomel, 2002). The Schur complement is dropped
-like the factors. When it is small, or when few rows are accepted, it is factored with
-column pivoting. All levels together are one factorization $A(p,q) \approx L U$.
+and $B$ is close to diagonally dominant. ParGeMSLR orders $B$ with AMD, factors it with ILUT, and
+does the same with the Schur complement $C - E B^{-1} F$, as in ARMS (Saad and Suchomel, 2002). Small
+fill-in of the Schur complement is dropped as in the factors. When the Schur complement is small, or
+when few rows are accepted, it is factored with column pivoting. All levels together are one factorization $A(p,q) \approx L U$.
 
 [Options](/guide/options/#ddpq-ordering) says when to use it.
 

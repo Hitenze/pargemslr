@@ -24,8 +24,8 @@ you set an option that is not named here. To build and run, use the `use-pargems
 ## Then change one thing at a time
 
 Copy `ParGeMSLR/TESTS/parallel/inputs` and edit the values in front of the line number. The line
-number decides which option is read. With a line added or removed the driver prints one message and
-uses the library defaults from there on.
+number decides which option is read. With a line added or removed the driver stops at the first
+line that does not fit.
 
 | Symptom | Try, in this order |
 |---|---|

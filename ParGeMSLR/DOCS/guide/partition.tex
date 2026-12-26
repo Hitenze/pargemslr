@@ -183,7 +183,8 @@ $\varepsilon=0.03$ with at least eight parts, and $0.001$ otherwise.
 The parallel version matches only vertices of the same process. When the graph is
 small enough, it is copied to all processes, each of them partitions it with a
 different random seed, and the best result is projected back and refined in
-parallel. The seeds are fixed, so the same matrix with the same distribution
+parallel. If this copy takes more than 256~MB on each process, a warning suggests a build with
+ParMETIS. The seeds are fixed, so the same matrix with the same distribution
 always gives the same partition.
 
 \subsection{Fill-reducing orderings}

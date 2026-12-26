@@ -30,7 +30,7 @@ drop tolerances $10^{-5}$ & 5 & 5 & 17 \\
 \addlinespace
 rank 0 & 19 & 89 & -- \\
 rank 16 & 18 & 25 & -- \\
-rank 64 & 18 & 24 & 33 \\
+rank 64 & 18 & 24 & 34 \\
 \addlinespace
 8 subdomains per level & 21 & 34 & 60 \\
 \opt{inner\_iteration 0} & 28 & 39 & 188 \\
@@ -78,7 +78,8 @@ converged; increase \opt{lr\_maxits1} and
 \opt{lr\_maxits2} or \opt{lr\_tol\_eig1} and \opt{lr\_tol\_eig2}.
 \item Increase \opt{kdim} if the residual stagnates after each restart.
 \item Look at the diagonal of $A$. With zeros or tiny entries, use \opt{matching 2}
-(Section~\ref{sec:matching}). Inf or NaN in the residual comes from an overflow in the factors,
+(Section~\ref{sec:matching}), and then also \opt{ilu\_perm\_option DDPQ}
+(Section~\ref{sec:ddpq}). Inf or NaN in the residual comes from an overflow in the factors,
 which small pivots cause.
 \end{enumerate}
 

@@ -41,7 +41,7 @@ second and the third problem are indefinite. A dash means no convergence.
 | `global_precond ESCHUR` | 26 | 50 | – |
 | rank 0 | 19 | 89 | – |
 | rank 16 | 18 | 25 | – |
-| rank 64 | 18 | 24 | 33 |
+| rank 64 | 18 | 24 | 34 |
 | drop tolerance `1e-2` | 32 | 47 | – |
 | drop tolerance `1e-4` | 10 | 10 | 17 |
 | drop tolerance `1e-5` | 5 | 5 | 17 |
@@ -58,8 +58,8 @@ The problems are the lines `64 64 64 0.0 0.01 -0.01 0.0`, `32 32 32 0.1 0.01 -0.
    nonzeros in many rows, increase that limit too.
 2. Use `GEMSLR` with `use_global_partition 1` and a nonzero rank, and keep `inner_iteration 1`.
 3. Try a larger rank, and a larger `kdim`.
-4. Look at the diagonal of the matrix. The ILU factorizations do not pivot, so zeros or very small
-   diagonal entries often give a poor preconditioner, or Inf and NaN. Try
+4. Look at the diagonal of the matrix. The pivots of the ILU factorizations are the diagonal
+   entries, so zeros or very small diagonal entries often give a poor preconditioner, or Inf and NaN. Try
    [`matching`](#column-matching) 2, with `GEMSLR`, and then also the [ddPQ ordering](#ddpq-ordering).
 
 **The setup is slow**
@@ -89,11 +89,11 @@ several values on a line have one name per value, in the order of the line.
 |---|---|---|---|---|---|
 | `global_precond` | 1 | `BJ`, `ESCHUR`, `GEMSLR` | `GEMSLR` | `BJ` | [Preconditioner](methods.md#preconditioners). With one level all of them are block Jacobi. |
 | `use_global_partition` | 2 | `0`, `1` | `1` | `0` | `GEMSLR`: partition the whole matrix on the top level. With `0` the rows of each rank stay on it. |
-| `b_precond_top` | 3 | `ILUT`, `ILUK`, `GEMSLR` | `ILUT` | `ILUT` | Solver of the B blocks on the top levels. `GEMSLR` is a local GeMSLR on each rank. |
+| `b_precond_top` | 3 | `ILUT`, `ILUK`, `GEMSLR` | `ILUT` | `ILUT` | Solver of the B blocks on the top levels. `GEMSLR` is a local GeMSLR on each rank. With `BJ` this is the solver of the block of each rank, with the drop tolerance and limits of the last level. |
 | `b_precond_top_levels` | 4 | integer | `1` | `1` | Number of levels that use `b_precond_top`. |
 | `b_precond_lower` | 5 | `ILUT`, `ILUK`, `GEMSLR` | `ILUT` | `ILUT` | Solver of the B blocks on the other levels. |
-| `c_precond` | 6 | `ILUT`, `ILUK`, `BJILUT`, `BJILUK`, `BJILUT2`, `BJILUK2` | `BJILUT` | `ILUT` | Solver of the last level: one ILU of the whole level on one rank (`ILUT`, `ILUK`), block Jacobi (`BJILUT`, `BJILUK`), or the same with a low-rank correction that the setup computes with power iterations and the solve does not use (`BJILUT2`, `BJILUK2`). |
-| `c_iter` | 7 | integer | `1` | `3` | Number of these power iterations, without effect on the solve. |
+| `c_precond` | 6 | `ILUT`, `ILUK`, `BJILUT`, `BJILUK`, `BJILUT2`, `BJILUK2` | `BJILUT` | `ILUT` | Solver of the last level: one ILU of the whole level on one rank (`ILUT`, `ILUK`), block Jacobi (`BJILUT`, `BJILUK`), or block Jacobi iterations with a low-rank correction, in place of the correction of the level above (`BJILUT2`, `BJILUK2`). Not used with `BJ`. |
+| `c_iter` | 7 | integer | `1` | `3` | Number of iterations with `BJILUT2` and `BJILUK2`. |
 | `matching` | | `0`, `1`, `2` | | `0` | [Column matching](#column-matching): put large entries on the diagonal first. It is not in the `inputs` files. |
 | `global_solve` | 32 | `LU`, `U`, `MUL` | `LU` | `LU` | `LU` is the block LU solve, `U` skips the block L solve, `MUL` is a multiplicative solve. |
 | `diag_shift` | 31 | `0`, `1` | `0` | `0` | Complex shift in the ILUT, for complex matrices. |
@@ -164,8 +164,8 @@ the same as `GEMSLR`.
 
 ## Column matching
 
-The ILU factorizations do not pivot, so matrices with zero or tiny diagonal entries can break them.
-Examples are circuits, chemical processes and LP bases. With `matching` the parallel GeMSLR first
+The pivots of the ILU factorizations are the diagonal entries, so zero or tiny diagonal entries can
+break them. Examples are circuits, chemical processes and LP bases. With `matching` the parallel GeMSLR first
 permutes the columns of the whole matrix so that the product of the diagonal entries is as large as
 possible. It works with every `global_precond`, and the solution is that of the original matrix.
 
@@ -202,14 +202,14 @@ factorization is an ILUT that works level by level, see [Methods](methods.md#ilu
 - Try [`matching`](#column-matching) 2 first. It looks for large entries in the whole matrix, ddPQ only
   inside one local block. With `GEMSLR` ddPQ alone does not help matrices with a zero diagonal block
   (Stokes, KKT).
-- Then try `DDPQ` together with `matching` 2. For circuits, chemical processes, optimal control and LP bases it
-  often needs fewer iterations and less fill than `matching` 2 with `RCM`.
+- Then try `DDPQ` together with `matching` 2. For circuits, chemical processes, optimal control and LP
+  bases it often needs fewer iterations and less fill than `matching` 2 with `RCM`.
 - Keep `RCM` if the diagonal is good. ddPQ then needs more iterations, most of all for one-dimensional
   problems.
 - For drop tolerances below `1e-4` the supernodal ILU usually has less fill.
 
 It works with `GEMSLR` and `BJ`, and with the ILUT values of `b_precond_top`, `b_precond_lower` and
-`c_precond` (`BJILUT` with `BJ`). `ILUK`, `ESCHUR`, `ilu_supernodal` `ALWAYS` and `diag_shift` for complex
+`c_precond`. `ILUK`, `ESCHUR`, `ilu_supernodal` `ALWAYS` and `diag_shift` for complex
 matrices return an error. With `ilu_supernodal` `AUTO` the row-based ILUT is used for every drop tolerance.
 
 ## Supernodal ILU

@@ -1,7 +1,7 @@
 \section{Column matching}
 \label{sec:matching}
 
-The factorizations of Section~\ref{sec:ilu} use the diagonal entries as pivots. Zero or
+The factorizations of Section~\ref{sec:ilu} use the diagonal entries as pivots, except with the ddPQ ordering. Zero or
 small diagonal entries, which are common in circuit and chemical process simulation, in
 saddle point problems and in optimization, lead to large factors or to a breakdown. The
 option \opt{matching} permutes the columns of $A$ before the partition, so that large
@@ -84,7 +84,7 @@ convergence in 500 iterations, NaN an overflow in the factorization.}
 Matrix & $P$ & \opt{matching 0} & \opt{matching 1} & \opt{matching 2} \\
 \midrule
 bayer10          & 1 & NaN & --  & 30 \\
-                 & 4 & NaN & --  & 26 \\
+                 & 4 & NaN & --  & 31 \\
 bp\_1200         & 1 & NaN & 15  & 16 \\
                  & 4 & --  & 21  & 17 \\
 hangGlider\_2    & 1 & --  & 18  & 10 \\
@@ -94,7 +94,7 @@ rajat19          & 1 & --  & 2   & 2 \\
 reorientation\_1 & 1 & --  & 85  & 20 \\
                  & 4 & --  & 294 & 90 \\
 watt\_2          & 1 & 25  & 66  & 2 \\
-                 & 4 & 23  & 26  & 2 \\
+                 & 4 & 23  & 19  & 2 \\
 \bottomrule
 \end{tabular}
 \end{table}

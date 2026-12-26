@@ -86,7 +86,7 @@ The correction matters most for indefinite problems. These are the FGMRES iterat
 | 8 | 8 | 27 | – | 0.51 |
 | 16 | 8 | 25 | – | 1.02 |
 | 32 | 8 | 24 | 35 | 2.04 |
-| 64 | 8 | 24 | 33 | 4.07 |
+| 64 | 8 | 24 | 34 | 4.07 |
 
 A dash means no convergence in 200 iterations. The fill is the size of the correction divided by the
 nonzeros of the matrix.

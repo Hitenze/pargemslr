@@ -26,7 +26,7 @@ Name & Line & Values & File & Default & Meaning \\
 \opt{b\_\allowbreak{}precond\_\allowbreak{}top\_\allowbreak{}levels} & 4 & integer & \opt{1} & \opt{1} & Number of upper levels. \\
 \opt{b\_\allowbreak{}precond\_\allowbreak{}lower} & 5 & \opt{ILUT}, \opt{ILUK}, \opt{GEMSLR} & \opt{ILUT} & \opt{ILUT} & Solver of the $B$ blocks on the other levels. \\
 \opt{c\_\allowbreak{}precond} & 6 & \opt{ILUT}, \opt{ILUK}, \opt{BJILUT}, \opt{BJILUK}, \opt{BJILUT2}, \opt{BJILUK2} & \opt{BJILUT} & \opt{ILUT} & Solver of the last level (Section~\ref{sec:last}). \\
-\opt{c\_\allowbreak{}iter} & 7 & integer & \opt{1} & \opt{3} & Additional products in the setup of \opt{BJILUT2} and \opt{BJILUK2}, without effect on the solve. \\
+\opt{c\_\allowbreak{}iter} & 7 & integer & \opt{1} & \opt{3} & Number $m$ of iterations on the last level with \opt{BJILUT2} and \opt{BJILUK2}. \\
 \opt{global\_\allowbreak{}solve} & 32 & \opt{LU}, \opt{U}, \opt{MUL} & \opt{LU} & \opt{LU} & Block solve. \\
 \opt{matching} &  & \opt{0}, \opt{1}, \opt{2} &  & \opt{0} & Column matching (Section~\ref{sec:matching}). \\
 \addlinespace
