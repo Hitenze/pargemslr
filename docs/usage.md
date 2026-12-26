@@ -74,7 +74,7 @@ and imaginary parts of `s ax ay az`.
 | `-rhsone`, `-rhsrand` | right-hand side of ones, or a random one |
 | `-initzero`, `-initone`, `-initrand` | initial guess, zero by default |
 | `-zerobase` | general matrices: the indices in the files start from 0 |
-| `-rand_perturb` | grid problems: add a random shift to the diagonal |
+| `-rand_perturb` | grid problems: change the diagonal by random numbers, no effect in the parallel complex driver |
 | `-nthreads <n>` | OpenMP threads per rank |
 | `-gpu` | run on the GPU, needs a CUDA build |
 | `-help` | print most of these options |
@@ -95,9 +95,9 @@ nonzeros of the ILU factors and of the low-rank correction. The fill level after
 size of the preconditioner divided by that of the matrix.
 
 The solution info at the end has the number of iterations and the relative residual. The grid
-drivers also compute the residual again from the solution (`True rel res`), and both numbers
-should agree. The drivers for general matrices print the residual with six decimals only, so look
-at the last line of the iteration history instead.
+drivers for real matrices also compute the residual again from the solution (`True rel res`), and both
+numbers should agree. The other drivers print the residual with six decimals only, so look at the last
+line of the iteration history instead.
 
 ## Calling the library from C++
 
@@ -205,9 +205,8 @@ On macOS add `-DCMAKE_PREFIX_PATH="$(brew --prefix openblas)"` to the first `cma
 - Call `SetWithParameterArray` before the setters of single options, because it sets every option.
 - The setters also work without the parameter array. The other options then have the defaults of the
   array.
-- Set the options before the setup. Later the setters return an error and change nothing. To change the
-  options, call `Clear`, then `SetMatrix` and the setters again, because `Clear` also drops the matrix and
-  the options.
+- Set the options of GeMSLR before the setup. Later the setters return an error and change nothing. To
+  change the options, call `Clear`, then `SetMatrix`, and set all options again.
 - The defaults of the array are not the values of the `inputs` file. [Options](options.md#list-of-options)
   has both, and the table below has the entries to set first.
 - `PargemslrInit` calls `MPI_Init`. In a program that has already done so, use

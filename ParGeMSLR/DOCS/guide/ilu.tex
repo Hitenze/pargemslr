@@ -86,7 +86,7 @@ diagonal entry and at most \opt{ilu\_max\_row\_nnz\_s} others. The option
 \subsection{ILUT with the ddPQ ordering}
 \label{sec:ddpq}
 
-With \opt{ilu\_perm\_option DDPQ} the pivots are not taken from the diagonal. The ddPQ
+With \opt{ilu\_perm\_option DDPQ} the pivots can lie off the diagonal. The ddPQ
 ordering~\cite{saad2005ddpq} finds permutations of the rows and columns such that
 \begin{equation}
   PBQ^\hT=\begin{pmatrix}B_{11}&B_{12}\\B_{21}&B_{22}\end{pmatrix}

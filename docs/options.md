@@ -93,7 +93,7 @@ several values on a line have one name per value, in the order of the line.
 | `b_precond_top_levels` | 4 | integer | `1` | `1` | Number of levels that use `b_precond_top`. |
 | `b_precond_lower` | 5 | `ILUT`, `ILUK`, `GEMSLR` | `ILUT` | `ILUT` | Solver of the B blocks on the other levels. |
 | `c_precond` | 6 | `ILUT`, `ILUK`, `BJILUT`, `BJILUK`, `BJILUT2`, `BJILUK2` | `BJILUT` | `ILUT` | Solver of the last level: one ILU of the whole level on one rank (`ILUT`, `ILUK`), block Jacobi (`BJILUT`, `BJILUK`), or block Jacobi iterations with a low-rank correction, in place of the correction of the level above (`BJILUT2`, `BJILUK2`). Not used with `BJ`. |
-| `c_iter` | 7 | integer | `1` | `3` | Number of iterations with `BJILUT2` and `BJILUK2`. |
+| `c_iter` | 7 | integer | `1` | `3` | Number of additional block Jacobi iterations with `BJILUT2` and `BJILUK2`. No effect if the correction of the last level has rank 0. |
 | `matching` | | `0`, `1`, `2` | | `0` | [Column matching](#column-matching): put large entries on the diagonal first. It is not in the `inputs` files. |
 | `global_solve` | 32 | `LU`, `U`, `MUL` | `LU` | `LU` | `LU` is the block LU solve, `U` skips the block L solve, `MUL` is a multiplicative solve. |
 | `diag_shift` | 31 | `0`, `1` | `0` | `0` | Complex shift in the ILUT, for complex matrices. |
@@ -155,7 +155,7 @@ These belong to the drivers and `FlexGmresClass`. The interfaces use the solver 
 | Name | Line | Values | File | Default | Meaning |
 |---|---|---|---|---|---|
 | `npx, npy, npz` | 33 | integers | `1 1 2` | | Grid drivers: ranks in each direction. If the product is not the number of ranks, the real driver uses `1 np 1` and the complex one `1 1 np`. If the grid has too few points for this, it is split in the first of the directions y, z and x that has at least `np` points, and without one the driver stops. |
-| `ndx, ndy, ndz` | 34 | integers | `4 4 2` | | Read by the real grid driver, without effect on the preconditioner. They must be multiples of `npx, npy, npz` and at most `nx, ny, nz`, otherwise the grid is split as `1 np 1`. |
+| `ndx, ndy, ndz` | 34 | integers | `4 4 2` | | Read by the real grid driver, without effect on the preconditioner. They must be multiples of `npx, npy, npz` and at most `nx, ny, nz`, otherwise the grid is split in one direction, by the rule for `npx, npy, npz`. |
 | `print_level` | 35 | `0`, `1`, `2` | `1` | `1` | `1` prints the levels and every iteration, `2` also writes plots with gnuplot. The interfaces start with `0`. |
 
 The C interface has three more names, which are lines 28 to 30 of `TESTS/hypre/inputs`:
@@ -253,4 +253,4 @@ sides. The low-rank space, and so the number of iterations, can differ from the 
   the parameter array, and `lr_block_size` in the interfaces.
 - Prefer `TR` for nonsymmetric matrices. The block version of `STD` keeps eigenvalues that have
   not converged.
-- Levels with too few unknowns, the sequential GeMSLR and solves on the GPU ignore the option.
+- Levels with too few unknowns (`TR`, `STD`), the sequential GeMSLR and solves on the GPU ignore the option.

@@ -104,8 +104,8 @@ An `inputs` file of 1.0 still works. New are:
   | FGMRES tolerance, iterations | `1e-8`, 200 | `1e-6`, 100 |
 
   The solver also prints its progress. `SetPrintOption(0)` turns that off, as in 1.0.
-- Options cannot be changed on an object that is set up. The setter returns an
-  error and the old value stays. `Clear` makes changes possible, but drops the matrix and the other options.
+- The options of GeMSLR cannot be changed after the setup. The setter returns an error and the old value
+  stays. After `Clear`, set the matrix and all options again.
 - A copied preconditioner has all options of the original. In 1.0 the ILU and low-rank options went back to
   the defaults.
 - A second `PargemslrInitMpi` returns an error and keeps the first communicator. In 1.0 it took the new one. Call

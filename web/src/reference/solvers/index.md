@@ -20,14 +20,14 @@ virtual int Clear();
 
 - The object keeps a pointer to the matrix and the preconditioner, so they must live as long as the
   solver.
-- `Setup` of a solver also sets up its preconditioner. The vectors are only used for their size and
-  distribution.
+- `Setup` of a solver also sets up its preconditioner. Only the size and the distribution of the vectors
+  matter, except for modified ILU in `IluClass`.
 - `Solve` of a preconditioner computes $x = M^{-1} \mathrm{rhs}$.
 - `SetPrintOption(-1)` turns the output off, 0 prints little and 1 the levels and the iterations.
-- `Clear` frees the result of the setup and drops the matrix and the preconditioner. A preconditioner
-  also gets its default options back. [Setting up again](/reference/gemslr/#setting-up-again) shows
-  the calls that follow.
-- `SetMatrix` with another matrix frees the setup too and keeps the options. A solver then also needs
+- `Clear` frees the result of the setup and drops the matrix and the preconditioner. Set all options of a
+  preconditioner again after it. `ParallelGemslrClass` goes back to the defaults, but `GemslrClass` and
+  `IluClass` keep some options. [Setting up again](/reference/gemslr/#setting-up-again) has an example.
+- After `SetMatrix` with another matrix a new `Setup` is needed. The options stay. A solver then also needs
   `SetPreconditioner` again.
 
 ## FlexGmresClass
@@ -77,8 +77,9 @@ int SolveMultiRhs( int nrhs, DataType *x, int ldx, DataType *rhs, int ldrhs);
 - `GetL()`, `GetD()` and `GetU()` return the factors: the strictly lower part, the inverse of the
   diagonal, and the strictly upper part. The permutations are in `GetRowPermutationVector()` and
   `GetColPermutationVector()`.
-- `SetModified(true)` adds the dropped entries to the diagonal. It does not work with
-  `kIluReorderingDdpq`.
+- `SetModified(true)` selects modified ILU. The dropped entries of a row are added to its diagonal entry,
+  weighted with the `x` that is given to `Setup`. Rows with $x_i = 0$ stay as they are, so a zero `x` gives
+  the ordinary ILU. It does not work with `kIluReorderingDdpq`.
 - `SolveMultiRhs` solves with `nrhs` right-hand sides, stored by columns with the leading dimensions
   `ldx` and `ldrhs`.
 

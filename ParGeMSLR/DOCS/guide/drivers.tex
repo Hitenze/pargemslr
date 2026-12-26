@@ -78,7 +78,7 @@ imaginary part for each of \code{s ax ay az}.
 \code{-rhsone}, \code{-rhsrand} & right-hand side of ones, or random \\
 \code{-initzero}, \code{-initone}, \code{-initrand} & initial guess, zero by default \\
 \code{-zerobase} & the indices in the matrix files start from 0 \\
-\code{-rand\_perturb} & grid problems: subtract $\abs s$ times a random number in $[0,1]$ from each diagonal entry \\
+\code{-rand\_perturb} & grid problems: subtract $\abs s$ times a random number in $[0,1]$ from each diagonal entry (no effect in the parallel complex driver) \\
 \code{-nthreads} \emph{n} & OpenMP threads of each process \\
 \code{-gpu} & solve on the GPU (CUDA builds) \\
 \code{-help} & list the options \\
@@ -135,7 +135,8 @@ fewer than \opt{lr\_rank} unknowns.
 
 The iteration history has the residual norm, the relative residual, and the quotient of two
 successive residual norms. The solution info at the end repeats the
-number of iterations and the final relative residual; the grid drivers also recompute the
-residual from the solution, and print the relative error when the exact solution is known.
+number of iterations and the final relative residual. The grid drivers for real matrices also recompute
+the residual from the solution, and print the relative error when the exact solution is known. The other
+drivers print the residual with six decimals, and the last line of the history has more digits.
 With \opt{print\_level 1} the timers of the setup and solve phases follow.
 \opt{print\_level 2} writes the plots of the partition with gnuplot.

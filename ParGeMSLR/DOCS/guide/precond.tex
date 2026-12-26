@@ -205,9 +205,9 @@ $q$ vectors at a time. The triangular solves then have $q$ right-hand sides and 
 better use of the cache, and the messages of $q$ vectors are combined. \opt{TR} becomes
 a block Krylov--Schur method~\cite{zhou2008}, \opt{STD} a block Arnoldi process, and
 \opt{SUB} the same iteration with block products~\cite{halko2011}. In \opt{TR} the residual
-\eqref{eq:ritz} becomes $\norm{H_By}$, where $H_B$ is the last block row of the projected matrix. After
-the last cycle, Ritz pairs with a residual up to five times the tolerance are also accepted. The single-vector version is
-used on a level with $n_{l+1}<m_{\max}+2q+1$. With \opt{global\_solve MUL}, with \opt{residual\_correction} larger than~1 and on
+\eqref{eq:ritz} becomes $\norm{H_By}$, where $H_B$ has the rows below $H_m$ in the block Arnoldi relation, at most $q$. After
+the last cycle, Ritz pairs with a residual up to five times the tolerance are also accepted. \opt{TR} uses
+the single-vector version on a level with $n_{l+1}<m_{\max}+2q+1$, and \opt{STD} with $n_{l+1}<m+2q+1$. With \opt{global\_solve MUL}, with \opt{residual\_correction} larger than~1 and on
 level~0 of ESCHUR the products with $G_l$ are computed one at a time.
 
 The product $K_l=G_lW_l$ is available from the block decomposition, and the block versions
@@ -305,7 +305,8 @@ $m=\opt{c\_iter}$. If the error $\Delta-\widetilde\Delta$ is neglected,
 \end{equation}
 $(I-G)^{-1}$ is replaced by a correction \eqref{eq:smw}, computed with \opt{lr\_arnoldi\_option2} and
 \opt{lr\_rank2}. The sum takes $m+1$ solves with $\widetilde\Delta$ and $m$ products with $R$, each of
-which contains a solve with $\MB_{L-2}$.
+which contains a solve with $\MB_{L-2}$. If the correction has rank 0, the solve is
+$\widetilde\Delta^{-1}$ alone and \opt{c\_iter} has no effect.
 \end{description}
 
 \subsection{ESCHUR}

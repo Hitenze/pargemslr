@@ -91,7 +91,7 @@ algorithms.
   [10] and relaxed supernodes [11]. [Options](options.md#supernodal-ilu) says when it is used.
 
 - **ILUT with the ddPQ ordering:** for matrices with small diagonal entries. The ddPQ ordering of
-  [16] permutes the rows and the columns so that the leading block is diagonally dominant. This
+  [16] permutes the rows and the columns so that the leading block is close to diagonally dominant. This
   block is factored with ILUT, and the same is done with its Schur complement, as in ARMS [17]. The
   last Schur complement is factored with column pivoting. The levels are put together in one L and
   one U, so that a solve costs the same as with ILUT of the same fill.

@@ -26,7 +26,7 @@ Name & Line & Values & File & Default & Meaning \\
 \opt{b\_\allowbreak{}precond\_\allowbreak{}top\_\allowbreak{}levels} & 4 & integer & \opt{1} & \opt{1} & Number of upper levels. \\
 \opt{b\_\allowbreak{}precond\_\allowbreak{}lower} & 5 & \opt{ILUT}, \opt{ILUK}, \opt{GEMSLR} & \opt{ILUT} & \opt{ILUT} & Solver of the $B$ blocks on the other levels. \\
 \opt{c\_\allowbreak{}precond} & 6 & \opt{ILUT}, \opt{ILUK}, \opt{BJILUT}, \opt{BJILUK}, \opt{BJILUT2}, \opt{BJILUK2} & \opt{BJILUT} & \opt{ILUT} & Solver of the last level (Section~\ref{sec:last}). \\
-\opt{c\_\allowbreak{}iter} & 7 & integer & \opt{1} & \opt{3} & Number $m$ of iterations on the last level with \opt{BJILUT2} and \opt{BJILUK2}. \\
+\opt{c\_\allowbreak{}iter} & 7 & integer & \opt{1} & \opt{3} & Number $m$ of additional iterations on the last level with \opt{BJILUT2} and \opt{BJILUK2}. \\
 \opt{global\_\allowbreak{}solve} & 32 & \opt{LU}, \opt{U}, \opt{MUL} & \opt{LU} & \opt{LU} & Block solve. \\
 \opt{matching} &  & \opt{0}, \opt{1}, \opt{2} &  & \opt{0} & Column matching (Section~\ref{sec:matching}). \\
 \addlinespace
@@ -90,6 +90,6 @@ in the $y$ direction and the complex one in the $z$ direction. If the grid has t
 is split in the first of the directions $y$, $z$ and $x$ that has at least $P$ points, and without one the
 driver stops. The other three are only read by the
 real driver and do not change the preconditioner. They must be multiples of the first three and at most
-\code{nx ny nz}; otherwise the grid is split in the $y$ direction.
+\code{nx ny nz}; otherwise the grid is split in one direction by the same rule.
 
 The option \opt{b\_smoother} of version~1.0 is accepted in the interfaces and has no effect.

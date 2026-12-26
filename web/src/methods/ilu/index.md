@@ -106,8 +106,10 @@ diagonal before the partition and the factorizations.
 
 ## ddPQ
 
-The ddPQ ordering (Saad, 2005) finds pivots away from the diagonal. Every row proposes its largest
-entry $a_{ij}$ as a pivot. The rows are visited in the order of
+With the ddPQ ordering (Saad, 2005) the pivots can lie off the diagonal. The columns are first scaled by
+powers of two. Then every row proposes its largest entry $a_{ij}$ as a pivot. Rows whose ratio
+$|a_{ij}|/\|a_{i*}\|_1$ is below a tenth of the largest one are left out, and the others are visited in the
+order of
 
 $$
 \frac{|a_{ij}|}{\|a_{i*}\|_1\, \mathrm{nnz}(a_{i*})},
@@ -121,7 +123,7 @@ $$
 P A Q^T = \begin{pmatrix} B & F \\ E & C \end{pmatrix},
 $$
 
-and $B$ is close to diagonally dominant. ParGeMSLR orders $B$ with AMD, factors it with ILUT, and
+and the scaled $B$ is close to diagonally dominant. ParGeMSLR orders $B$ with AMD, factors it with ILUT, and
 does the same with the Schur complement $C - E B^{-1} F$, as in ARMS (Saad and Suchomel, 2002). Small
 fill-in of the Schur complement is dropped as in the factors. When the Schur complement is small, or
 when few rows are accepted, it is factored with column pivoting. All levels together are one factorization $A(p,q) \approx L U$.
