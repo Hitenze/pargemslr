@@ -63,7 +63,7 @@ static void TestSolve(const char *inputs, bool all_on_last)
 
    pargemslr::MfemPreconditioner precond;
    precond.SetOptionsFromFile(inputs);
-   precond.SetOption("print_level", "0");
+   precond.SetOption("print_level", 0);
 
    /* MFEM solver */
    FGMRESSolver solver(MPI_COMM_WORLD);

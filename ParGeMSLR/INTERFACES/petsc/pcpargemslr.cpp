@@ -208,7 +208,11 @@ static PetscErrorCode PCParGeMSLRSetOptionsFromFile_ParGeMSLR(PC pc, const char 
    PetscFunctionReturn(PETSC_SUCCESS);
 }
 
+#if PETSC_VERSION_LT(3,23,0)
+static PetscErrorCode PCSetFromOptions_ParGeMSLR(PC pc, PetscOptionItems *PetscOptionsObject)
+#else
 static PetscErrorCode PCSetFromOptions_ParGeMSLR(PC pc, PetscOptionItems PetscOptionsObject)
+#endif
 {
    PargemslrSolver solver = ((PC_ParGeMSLR*)pc->data)->solver;
    char            option[128], text[256], current[64], value[64], filename[PETSC_MAX_PATH_LEN];

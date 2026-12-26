@@ -42,7 +42,7 @@ int main(int argc, char **argv)
             MatStencil  row = {k, j, i, 0};
             MatStencil  cols[7] = {{k, j, i, 0}, {k, j, i-1, 0}, {k, j, i+1, 0}, {k, j-1, i, 0},
                                    {k, j+1, i, 0}, {k-1, j, i, 0}, {k+1, j, i, 0}};
-            PetscScalar vals[7] = {6.0, -1.0-c, -1.0+c, -1.0-c, -1.0+c, -1.0-c, -1.0+c};
+            PetscScalar vals[7] = {6, -1-c, -1+c, -1-c, -1+c, -1-c, -1+c};
             /* neighbors outside of the grid are ignored */
             for(int m = 1 ; m < 7 ; m ++)
             {
