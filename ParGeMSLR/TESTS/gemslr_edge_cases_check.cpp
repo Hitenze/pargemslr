@@ -85,10 +85,11 @@ static void CheckAll(const char *type, double large, parallel_log &parlog)
    MPI_Comm_size(MPI_COMM_WORLD, &np);
    MPI_Comm_rank(MPI_COMM_WORLD, &myid);
 
-   for(int n : {1, 2, 3, 12, 40, 101})
+   for(int n : {0, 1, 2, 3, 12, 40, 101})
    {
       for(int block : {1, 10, (n + np - 1) / np, n, -n})
       {
+         if(block == 0) continue;
          const bool overflow = block < 0;
          Tridiagonal<T> t(0, n, n, std::abs(block), overflow ? large : 1.0);
          std::vector<int> i(t.i.begin(), t.i.end()), j(t.j.begin(), t.j.end());

@@ -46,13 +46,12 @@ mpirun -np 4 ../../../build/ParGeMSLR/TESTS/parallel/driver_gen_gemslr_par.ex \
 `inputs_bj_ilu` is a second example with block Jacobi.
 
 If a problem file, a matrix or a right-hand side cannot be read, the driver prints an error and stops
-with a nonzero exit code. The parallel drivers also stop when only some of the ranks can read the
-options file. When it is wrong on all ranks most drivers go on, only `driver_laplacian_gemslr_par.ex`
-stops:
+with a nonzero exit code. The same holds for the options file:
 
-- `Can't open file.`: the run goes on with the library defaults, which are block Jacobi and at most
-  100 iterations.
-- `Error in inputs format at line ...`: that line and all lines after it keep the library defaults.
+- `Can't open file.`: the options file is missing on this rank.
+- `Error in inputs format at line ...`: the line has a word that is not one of its options, or no number.
+
+An options file may end early. The options of the missing lines keep the library defaults.
 
 In the grid problem files, the first line is again the number of problems. Each problem is
 `nx ny nz s ax ay az`: the grid, the shift and the convection in each direction. A positive
@@ -194,6 +193,8 @@ mpirun -np 4 build/solve pargemslr/ParGeMSLR/TESTS/parallel/Matrices/gr_30_30.mt
 ```text
 error 0, 5 iterations, relative residual 8.05e-09
 ```
+
+On macOS add `-DCMAKE_PREFIX_PATH="$(brew --prefix openblas)"` to the first `cmake` command.
 
 - `float`, `double`, `complexs` and `complexd` matrices are supported.
 - Call `SetWithParameterArray` before the setters of single options, because it sets every option.

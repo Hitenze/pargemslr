@@ -198,8 +198,7 @@ namespace pargemslr
             !mm_is_matrix(matcode) ||
             !mm_is_coordinate(matcode))
       {
-         printf("Sorry, this application does not support ");
-         printf("Market Market type: [%s]\n", mm_typecode_to_str(matcode));
+         mm_print_unsupported(stdout, matcode);
          PARGEMSLR_ERROR("Error reading MM file.");
          return PARGEMSLR_ERROR_IO_ERROR;
       }
@@ -292,8 +291,7 @@ namespace pargemslr
             !mm_is_matrix(matcode) ||
             !mm_is_coordinate(matcode) )
       {
-         printf("Sorry, this application does not support ");
-         printf("Market Market type: [%s]\n", mm_typecode_to_str(matcode));
+         mm_print_unsupported(stdout, matcode);
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 
@@ -387,8 +385,7 @@ namespace pargemslr
       if ( !(mm_is_complex(matcode) || mm_is_real(matcode) || mm_is_integer(matcode)) ||
             !mm_is_matrix(matcode) || !mm_is_coordinate(matcode) )
       {
-         printf("Sorry, this application does not support ");
-         printf("Market Market type: [%s]\n", mm_typecode_to_str(matcode));
+         mm_print_unsupported(stdout, matcode);
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 
@@ -521,8 +518,7 @@ namespace pargemslr
       if ( !(mm_is_complex(matcode) || mm_is_real(matcode) || mm_is_integer(matcode)) ||
             !mm_is_matrix(matcode) || !mm_is_coordinate(matcode) )
       {
-         printf("Sorry, this application does not support ");
-         printf("Market Market type: [%s]\n", mm_typecode_to_str(matcode));
+         mm_print_unsupported(stdout, matcode);
          return PARGEMSLR_ERROR_IO_ERROR;
       }
 

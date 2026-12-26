@@ -49,7 +49,7 @@ static std::vector<T> MakeDense(int n, int nB, int shift)
 }
 
 template <typename T>
-static int CheckSchur(const char *type, int n, int nB, int shift, bool permute, double tol)
+static int CheckSchur(const char *type, int n, int nB, int shift, bool permute, double complex_shift, double tol)
 {
    int m = n - nB;
    std::vector<T> D = MakeDense<T>(n, nB, shift);
@@ -92,12 +92,18 @@ static int CheckSchur(const char *type, int n, int nB, int shift, bool permute, 
    ilu.SetMaxNnzPerRow(n + 1);
    ilu.SetMaxNnzPerRowSPart(n + 1);
    ilu.SetNB(nB);
+   ilu.SetIluComplexShift(complex_shift);
    int err = ilu.Setup(x, b);
    if(err != PARGEMSLR_SUCCESS)
    {
       std::fprintf(stderr, "%s nB %d shift %d: setup error %d\n", type, nB, shift, err);
       return 1;
    }
+
+   /* the shift is relative to the average diagonal entry of B, real matrices have none */
+   double diag = 0.0;
+   for(int k = 0; k < nB; k++) diag += PargemslrAbs(D[k * n + k]) / nB;
+   for(int k = 0; k < nB; k++) D[k * n + k] += Value<T>(0.0, complex_shift * diag);
 
    for(int k = 0; k < nB; k++)
    {
@@ -140,8 +146,9 @@ static int CheckType(const char *type, double tol)
    {
       for(int shift = 0; shift < 3; shift++)
       {
-         nfail += CheckSchur<T>(type, n, nB, shift, false, tol);
-         nfail += CheckSchur<T>(type, n, nB, shift, true, tol);
+         nfail += CheckSchur<T>(type, n, nB, shift, false, 0.0, tol);
+         nfail += CheckSchur<T>(type, n, nB, shift, true, 0.0, tol);
+         nfail += CheckSchur<T>(type, n, nB, shift, true, 0.5, tol);
       }
    }
    return nfail;

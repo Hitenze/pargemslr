@@ -73,7 +73,7 @@ static int CheckIlu(const char *type, double tol)
    const int sizes[] = {1, 2, 5, 40};
    const int options[] = {kIluOptionILUT, kIluOptionILUT, kIluOptionILUK};
    const char *names[] = {"ILUT", "supernodal", "ILUK"};
-   const int perms[] = {kIluReorderingNo, kIluReorderingRcm, kIluReorderingAmd, kIluReorderingNd};
+   const int perms[] = {kIluReorderingNo, kIluReorderingRcm, kIluReorderingAmd, kIluReorderingNd, kIluReorderingDdpq};
    for(int n : sizes)
    {
       std::vector<Entry> e = MakeEntries(n, 3);
@@ -81,6 +81,7 @@ static int CheckIlu(const char *type, double tol)
       {
          for(int perm : perms)
          {
+            if(perm == kIluReorderingDdpq && o != 0) continue; /* only the row-based ILUT */
             CsrMatrixClass<T> A;
             SequentialVectorClass<T> x, b, xt;
             IluClass<CsrMatrixClass<T>, SequentialVectorClass<T>, T> ilu;

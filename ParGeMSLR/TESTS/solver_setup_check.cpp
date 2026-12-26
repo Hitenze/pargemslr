@@ -81,7 +81,7 @@ static void CheckSetters(parallel_log &parlog)
    Precond precond;
    LocalPrecond local;
    bool ok = true;
-   for(int option = 0; option <= kIluReorderingNd; option++)
+   for(int option = 0; option <= kIluReorderingDdpq; option++)
    {
       ok = ok && !precond.SetPermutationOption(option) && !precond.SetBPermutationOption(option) && !local.SetPermutationOption(option) && !local.SetBPermutationOption(option);
    }

@@ -87,7 +87,9 @@ namespace pargemslr
    /**
     * @brief   The ilu reordering option.
     * @details The ilu reordering option.
-    * @note    kIluReorderingInput: use user input option
+    * @note    kIluReorderingInput: use user input option \n
+    *          kIluReorderingDdpq: different orders for rows and columns, for small or zero diagonal entries. Only for
+    *          the row-based ILUT, which then works level by level, see ilu_ddpq.hpp.
     */
    enum IluReorderingOptionEnum
    {
@@ -775,6 +777,15 @@ namespace pargemslr
       int SetupILUTSupernodal( VectorType &x, VectorType &rhs);
       
       /**
+       * @brief   Setup the multilevel ILUT with the ddPQ ordering, see ilu_ddpq.hpp.
+       * @details Same factor layout as SetupILUT, with different row and column permutations.
+       * @param   [in]   x The initial guess.
+       * @param   [in]   rhs The right-hand-side.
+       * @return     Return error message.
+       */
+      int SetupILUTDdpq( VectorType &x, VectorType &rhs);
+      
+      /**
        * @brief   Whether kIluOptionILUT should use the supernodal ILU with the current settings.
        * @details Whether kIluOptionILUT should use the supernodal ILU with the current settings.
        * @return     Return true if the supernodal ILU should be used.
@@ -1364,26 +1375,26 @@ namespace pargemslr
       CsrMatrixClass<DataType>& GetU();
       
       /**
-       * @brief   Get the U matrix of the ILU factorizaiton without diagonal.
-       * @details Get the U matrix of the ILU factorizaiton without diagonal.
+       * @brief   Get the E block of the partial ILUT.
+       * @details Get the E block of the partial ILUT.
        */
       CsrMatrixClass<DataType>& GetE();
       
       /**
-       * @brief   Get the U matrix of the ILU factorizaiton without diagonal.
-       * @details Get the U matrix of the ILU factorizaiton without diagonal.
+       * @brief   Get the F block of the partial ILUT.
+       * @details Get the F block of the partial ILUT.
        */
       CsrMatrixClass<DataType>& GetF();
       
       /**
-       * @brief   Get the U matrix of the ILU factorizaiton without diagonal.
-       * @details Get the U matrix of the ILU factorizaiton without diagonal.
+       * @brief   Get the approximate Schur complement of the partial ILUT.
+       * @details Get the approximate Schur complement of the partial ILUT.
        */
       CsrMatrixClass<DataType>& GetS();
       
       /**
-       * @brief   Get the U matrix of the ILU factorizaiton without diagonal.
-       * @details Get the U matrix of the ILU factorizaiton without diagonal.
+       * @brief   Get the size of the B block of the partial ILUT.
+       * @details Get the size of the B block of the partial ILUT.
        */
       int GetNB();
       

@@ -13,8 +13,7 @@ you set an option that is not named here. To build and run, use the `use-pargems
 ## First find out what runs
 
 1. Print the levels and the iterations: `print_level` 1 (line 35 of `inputs`). The output names the
-   preconditioner (`Setup Parallel GeMSLR`, `BJ` or `EsMSLR`). Look also for `Can't open
-   file.` and `Error in inputs format`: the run then goes on with library defaults.
+   preconditioner (`Setup Parallel GeMSLR`, `BJ` or `EsMSLR`). A wrong options file stops the driver.
 2. Note the iterations, the last relative residual, the fill of the ILU and of the low-rank
    correction, and the setup and solve times.
 3. With an interface, check that the options are not the defaults. The interfaces start with
@@ -31,7 +30,7 @@ uses the library defaults from there on.
 | Symptom | Try, in this order |
 |---|---|
 | Too many iterations, or stagnation | `GEMSLR` on line 1 with `1` on line 2, if not set; drop tolerances `1e-4`, then `1e-5`, on line 16; rank 64 on line 23; a larger `kdim` on line 8 if the run restarts |
-| Inf, NaN, or a residual that grows | look for zeros and tiny entries on the diagonal, the ILUs do not pivot; `-matching 2` (`matching` in the interfaces) with `GEMSLR`, then `-matching 1` |
+| Inf, NaN, or a residual that grows | look for zeros and tiny entries on the diagonal, the ILUs do not pivot; `-matching 2` (`matching` in the interfaces) with `GEMSLR`, then `-matching 1`; `DDPQ` on line 19 together with `-matching 2` |
 | Slow setup | `-lr_block_size 8` (`lr_block_size` in the interfaces); a smaller rank; rank 0 for easy problems |
 | Too much memory | larger drop tolerances; a smaller rank |
 | Preconditioner is not a fixed operator | `0` on line 28, or a flexible outer solver |

@@ -17,7 +17,7 @@
  200          17. ilu_max_row_nnz1        = PRECOND: maximum number of nonzeros per row of ILUT for the C block.
  1            18. ilu_lfil0               = PRECOND: level of fill of ILUK for the B block.
  1            19. ilu_lfil1               = PRECOND: level of fill of ILUK for the C block.
- RCM          20. ilu_perm_option         = PRECOND: permutation option for ILUT. (NO, RCM, AMD, ND).
+ RCM          20. ilu_perm_option         = PRECOND: permutation option for ILUT. (NO, RCM, AMD, ND, DDPQ).
  TR           21. lr_arnoldi_option0      = LOWRANK: the Low-rank Option in GEMSLR for the top level, standard Arnoldi, Thick-restart Arnoldi, or subspace iteration (STD, TR, SUB).
  TR           22. lr_arnoldi_option1      = LOWRANK: the Low-rank Option in GEMSLR for other levels, standard Arnoldi, Thick-restart Arnoldi, or subspace iteration (STD, TR, SUB).
  0            23. lr_rank0                = LOWRANK: the target size of the low-rank correction on the top level.

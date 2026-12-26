@@ -1747,6 +1747,9 @@ namespace pargemslr
       int                 upid, downid, sends, recvs, reqidx, sendrecv, sendidx, recvidx;
       vector_long         send_buff_long_v, recv_buff_long_v, offd_map_vec; 
       
+      /* one tag for each kind of message, only tags up to 32767 are portable */
+      enum {kTagRange, kTagSize, kTagIndices};
+      
       /* mpi info and copy the current MPI_Comm for the parallel matrix */
       MPI_Comm comm;
       int      myid, np;
@@ -1802,14 +1805,14 @@ namespace pargemslr
          for(i = 0 ; i < sends ; i ++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_buff_long_v.GetData(), 2, this->_comm_helper._send_to_v[i], 
-                              this->_comm_helper._send_to_v[i], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              kTagRange, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
             
          }
          
          for(i = 0 ; i < recvs ; i ++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( recv_buff_long_v.GetData()+2*i, 2, this->_comm_helper._recv_from_v[i],
-                              myid, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              kTagRange, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
          }
          
          /*------------------------------------------------
@@ -1855,13 +1858,13 @@ namespace pargemslr
          for(i = 0 ; i < sends ; i++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( recv_buff_long_v.GetData()+2*i, 1, this->_comm_helper._send_to_v[i],
-                              myid*this->_comm_helper._send_to_v[i], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              kTagSize, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
          } 
          if(j < recvs)
          {
             send_buff_long_v[0] = this->_comm_helper._idx_helper_v2[j].GetLengthLocal();
             PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_buff_long_v.GetData(), 1, this->_comm_helper._recv_from_v[j], 
-                              myid*this->_comm_helper._recv_from_v[j], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              kTagSize, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
             j++;
          }
          
@@ -1878,7 +1881,7 @@ namespace pargemslr
                {
                   send_buff_long_v[0] = this->_comm_helper._idx_helper_v2[j].GetLengthLocal();
                   PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_buff_long_v.GetData(), 1, this->_comm_helper._recv_from_v[j], 
-                              myid*this->_comm_helper._recv_from_v[j], comm, &(this->_comm_helper._requests_v[sends+j]) ) );
+                              kTagSize, comm, &(this->_comm_helper._requests_v[sends+j]) ) );
                   j++;
                }
             }
@@ -1893,12 +1896,12 @@ namespace pargemslr
          for(i = 0 ; i < recvs ; i++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIsend( this->_comm_helper._idx_helper_v2[i].GetData(), this->_comm_helper._idx_helper_v2[i].GetLengthLocal(), 
-                              this->_comm_helper._recv_from_v[i], myid*this->_comm_helper._recv_from_v[i], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              this->_comm_helper._recv_from_v[i], kTagIndices, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
          }
          for(i = 0 ; i < sends ; i++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( this->_comm_helper._send_idx_v2[i].GetData(), this->_comm_helper._send_idx_v2[i].GetLengthLocal(), 
-                              this->_comm_helper._send_to_v[i], myid*this->_comm_helper._send_to_v[i], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              this->_comm_helper._send_to_v[i], kTagIndices, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
          }
          
       }
@@ -1938,11 +1941,9 @@ namespace pargemslr
             /* send range to up, and get from down 
              * TODO: update this function to avoid the direct use of MPI_LONG
              */
-            PARGEMSLR_MPI_CALL( MPI_Sendrecv( send_buff_long_v.GetData(), 2, MPI_LONG, upid, myid*upid,
-                              recv_buff_long_v.GetData(), 2, MPI_LONG, downid, myid*downid,
+            PARGEMSLR_MPI_CALL( MPI_Sendrecv( send_buff_long_v.GetData(), 2, MPI_LONG, upid, kTagRange,
+                              recv_buff_long_v.GetData(), 2, MPI_LONG, downid, kTagRange,
                               comm, MPI_STATUS_IGNORE) );
-            //MPI_Isend(send_buff_long_v._data, 2, GEMSLR_MPI_LONG, upid, myid*upid, *(matvec_helper.mpi_comm), &(matvec_helper.requests[0]));
-            //MPI_Irecv(recv_buff_long_v._data, 2, GEMSLR_MPI_LONG, downid, myid*downid, *(matvec_helper.mpi_comm), &(matvec_helper.requests[1]));
             
             /* wait for communication to end */
             //MPI_Waitall( 2, matvec_helper.requests.data(), MPI_STATUSES_IGNORE);
@@ -1960,8 +1961,8 @@ namespace pargemslr
             recvsize = endidx - startidx;
             
             /* send range to up */
-            PARGEMSLR_MPI_CALL( PargemslrMpiIsend(&recvsize, 1, downid, myid*downid, comm, &(this->_comm_helper._requests_v[0])) );
-            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv(&sendsize, 1, upid, myid*upid, comm, &(this->_comm_helper._requests_v[1])) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIsend(&recvsize, 1, downid, kTagSize, comm, &(this->_comm_helper._requests_v[0])) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv(&sendsize, 1, upid, kTagSize, comm, &(this->_comm_helper._requests_v[1])) );
             if(recvsize > 0)
             {
                this->_comm_helper._recv_from_v[recvidx] = downid;
@@ -2003,13 +2004,13 @@ namespace pargemslr
          for(i = 0 ; i < recvs ; i++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIsend( this->_comm_helper._idx_helper_v2[i].GetData(), this->_comm_helper._idx_helper_v2[i].GetLengthLocal(), 
-                              this->_comm_helper._recv_from_v[i], myid*this->_comm_helper._recv_from_v[i], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              this->_comm_helper._recv_from_v[i], kTagIndices, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
          }
          
          for(i = 0 ; i < sends ; i++)
          {
             PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( this->_comm_helper._send_idx_v2[i].GetData(), this->_comm_helper._send_idx_v2[i].GetLengthLocal(), 
-                              this->_comm_helper._send_to_v[i], myid*this->_comm_helper._send_to_v[i], comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
+                              this->_comm_helper._send_to_v[i], kTagIndices, comm, &(this->_comm_helper._requests_v[reqidx++]) ) );
          }
          
       }
@@ -2089,6 +2090,7 @@ namespace pargemslr
    int ParallelCsrMatrixClass<T>::MatVec( char trans, const T &alpha, const VectorClass<T> &x, const T &beta, VectorClass<T> &y)
    {
       T one = 1.0;
+      int err = PARGEMSLR_SUCCESS;
       
       if(trans == 'N')
       {
@@ -2101,7 +2103,7 @@ namespace pargemslr
          this->_comm_helper.DataTransferStart(x, x.GetDataLocation());
          
          /* apply diagonal matvec while communicating */
-         this->_diag_mat.MatVec( 'N', alpha, x, beta, y);
+         err = this->_diag_mat.MatVec( 'N', alpha, x, beta, y);
          
          /* finishing up the communication */
          this->_comm_helper.DataTransferOver(this->_matvec_working_vec, this->_matvec_working_vec.GetDataLocation());
@@ -2109,7 +2111,7 @@ namespace pargemslr
          /* now apply offd matvec */
          if(this->_matvec_working_vec.GetLengthLocal() > 0)
          {
-            this->_offd_mat.MatVec( 'N', alpha, this->_matvec_working_vec, one, y);
+            err = PargemslrMax( err, this->_offd_mat.MatVec( 'N', alpha, this->_matvec_working_vec, one, y));
          }
          
          /* done */
@@ -2121,7 +2123,7 @@ namespace pargemslr
          return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int ParallelCsrMatrixClass<float>::MatVec( char trans, const float &alpha, const VectorClass<float> &x, const float &beta, VectorClass<float> &y);
    template int ParallelCsrMatrixClass<double>::MatVec( char trans, const double &alpha, const VectorClass<double> &x, const double &beta, VectorClass<double> &y);
@@ -2132,6 +2134,7 @@ namespace pargemslr
    int ParallelCsrMatrixClass<T>::MatVec( char trans, const T &alpha, const VectorClass<T> &x, const T &beta, const VectorClass<T> &y, VectorClass<T> &z)
    {
       T one = 1.0;
+      int err = PARGEMSLR_SUCCESS;
       T zero = T(0.0);
       
       z.Fill(zero);
@@ -2148,7 +2151,7 @@ namespace pargemslr
          this->_comm_helper.DataTransferStart(x, x.GetDataLocation());
          
          /* apply diagonal matvec while communicating */
-         this->_diag_mat.MatVec( 'N', alpha, x, beta, z);
+         err = this->_diag_mat.MatVec( 'N', alpha, x, beta, z);
          
          /* finishing up the communication */
          this->_comm_helper.DataTransferOver(this->_matvec_working_vec, this->_matvec_working_vec.GetDataLocation());
@@ -2156,7 +2159,7 @@ namespace pargemslr
          /* now apply offd matvec */
          if(this->_matvec_working_vec.GetLengthLocal() > 0)
          {
-            this->_offd_mat.MatVec( 'N', alpha, this->_matvec_working_vec, one, z);
+            err = PargemslrMax( err, this->_offd_mat.MatVec( 'N', alpha, this->_matvec_working_vec, one, z));
          }
          
          /* done */
@@ -2168,7 +2171,7 @@ namespace pargemslr
          return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int ParallelCsrMatrixClass<float>::MatVec( char trans, const float &alpha, const VectorClass<float> &x, const float &beta, const VectorClass<float> &y, VectorClass<float> &z);
    template int ParallelCsrMatrixClass<double>::MatVec( char trans, const double &alpha, const VectorClass<double> &x, const double &beta, const VectorClass<double> &y, VectorClass<double> &z);
@@ -2178,6 +2181,8 @@ namespace pargemslr
    template <typename T>
    int ParallelCsrMatrixClass<T>::MatVecOffd( char trans, const T &alpha, const VectorClass<T> &x, const T &beta, VectorClass<T> &y)
    {
+      int err = PARGEMSLR_SUCCESS;
+      
       if(trans == 'N')
       {
          if( !(this->_comm_helper._is_ready) )
@@ -2194,7 +2199,15 @@ namespace pargemslr
          /* now apply offd matvec */
          if(this->_matvec_working_vec.GetLengthLocal() > 0)
          {
-            this->_offd_mat.MatVec( 'N', alpha, this->_matvec_working_vec, beta, y);
+            err = this->_offd_mat.MatVec( 'N', alpha, this->_matvec_working_vec, beta, y);
+         }
+         else if(beta == T(0.0))
+         {
+            y.Fill(T(0.0));
+         }
+         else if(beta != T(1.0))
+         {
+            y.Scale(beta);
          }
          
          /* done */
@@ -2206,7 +2219,7 @@ namespace pargemslr
          return PARGEMSLR_ERROR_FUNCTION_CALL_ERR;
       }
       
-      return PARGEMSLR_SUCCESS;
+      return err;
    }
    template int ParallelCsrMatrixClass<float>::MatVecOffd( char trans, const float &alpha, const VectorClass<float> &x, const float &beta, VectorClass<float> &y);
    template int ParallelCsrMatrixClass<double>::MatVecOffd( char trans, const double &alpha, const VectorClass<double> &x, const double &beta, VectorClass<double> &y);
@@ -2499,6 +2512,30 @@ namespace pargemslr
    template int ParallelCsrMatrixClass<complexs>::Transpose(ParallelCsrMatrixClass<complexs> &AT);
    template int ParallelCsrMatrixClass<complexd>::Transpose(ParallelCsrMatrixClass<complexd> &AT);
    
+   /* use slabs when the ranks do not fit on the grid as dx x dy x dz, an error when there are more ranks than slabs */
+   static int CheckGridOfRanks( int nx, int ny, int nz, int &dx, int &dy, int &dz, int np, int myid)
+   {
+      if(dx >= 1 && dy >= 1 && dz >= 1 && np == dx * dy * dz && nx >= dx && ny >= dy && nz >= dz)
+      {
+         return PARGEMSLR_SUCCESS;
+      }
+      if(nx < np && ny < np && nz < np)
+      {
+         if(myid == 0)
+         {
+            PARGEMSLR_ERROR("The grid is too small for this number of MPI ranks.");
+         }
+         return PARGEMSLR_ERROR_INVALED_PARAM;
+      }
+      if(myid == 0)
+      {
+         PARGEMSLR_WARNING("Invalid decomposition of the grid. Switch to slabs.");
+      }
+      dx = dy = dz = 1;
+      (ny >= np ? dy : nz >= np ? dz : dx) = np;
+      return PARGEMSLR_SUCCESS;
+   }
+   
    template <typename T>
    int ParallelCsrMatrixClass<T>::Laplacian(int nx, int ny, int nz, int dx, int dy, int dz, T alphax, T alphay, T alphaz, T shift, parallel_log &parlog, bool rand_perturb)
    {
@@ -2509,10 +2546,7 @@ namespace pargemslr
       
       parlog.GetMpiInfo( np, myid, comm);
       
-      PARGEMSLR_CHKERR( np != dx * dy * dz );
-      PARGEMSLR_CHKERR(nx < dx);
-      PARGEMSLR_CHKERR(ny < dy);
-      PARGEMSLR_CHKERR(nz < dz);
+      PARGEMSLR_RETURN_ON_ERROR(CheckGridOfRanks( nx, ny, nz, dx, dy, dz, np, myid));
       
       typedef typename std::conditional<PargemslrIsDoublePrecision<T>::value, double, float>::type RealDataType;
       
@@ -3059,7 +3093,8 @@ namespace pargemslr
       parlog.GetMpiInfo( np, myid, comm);
       
       /* switch to default option if parameters incorrect */
-      if( (np != dx * dy * dz) || ((d2x % dx) != 0) || ((d2y % dy) != 0) || ((d2z % dz) != 0)
+      if( (np != dx * dy * dz) || dx < 1 || dy < 1 || dz < 1 || d2x < 1 || d2y < 1 || d2z < 1
+            || ((d2x % dx) != 0) || ((d2y % dy) != 0) || ((d2z % dz) != 0)
             || (nx < d2x) || (ny < d2y) || (nz < d2z) )
       {
          if(myid == 0)
@@ -3725,10 +3760,7 @@ namespace pargemslr
       
       parlog.GetMpiInfo( np, myid, comm);
       
-      PARGEMSLR_CHKERR( np != dx * dy * dz );
-      PARGEMSLR_CHKERR(n < dx);
-      PARGEMSLR_CHKERR(n < dy);
-      PARGEMSLR_CHKERR(n < dz);
+      PARGEMSLR_RETURN_ON_ERROR(CheckGridOfRanks( n, n, n, dx, dy, dz, np, myid));
       
       long int             idx;
       int                  i, j, k;
@@ -4327,7 +4359,8 @@ namespace pargemslr
       
       
       /* switch to default option if parameters incorrect */
-      if( (np != dx * dy * dz) || ((d2x % dx) != 0) || ((d2y % dy) != 0) || ((d2z % dz) != 0)
+      if( (np != dx * dy * dz) || dx < 1 || dy < 1 || dz < 1 || d2x < 1 || d2y < 1 || d2z < 1
+            || ((d2x % dx) != 0) || ((d2y % dy) != 0) || ((d2z % dz) != 0)
             || (n < d2x) || (n < d2y) || (n < d2z) )
       {
          if(myid == 0)

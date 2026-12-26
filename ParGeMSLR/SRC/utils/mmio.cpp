@@ -42,9 +42,7 @@ int mm_read_unsymmetric_sparse(const char *fname, int *M_, int *N_, int *nz_,
             mm_is_sparse(matcode)))
     {
         fclose(f);
-        fprintf(stderr, "Sorry, this application does not support ");
-        fprintf(stderr, "Market Market type: [%s]\n",
-                mm_typecode_to_str(matcode));
+        mm_print_unsupported(stderr, matcode);
         return -1;
     }
  
@@ -436,6 +434,8 @@ int mm_write_banner(FILE *f, MM_typecode matcode)
     char *str = mm_typecode_to_str(matcode);
     int ret_code;
 
+    if (str == NULL)
+        return MM_UNSUPPORTED_TYPE;
     ret_code = fprintf(f, "%s %s\n", MatrixMarketBanner, str);
     free(str);
     if (ret_code !=2 )
@@ -449,16 +449,23 @@ int mm_write_mtx_crd(char fname[], int M, int N, int nz, int I[], int J[],
 {
     FILE *f;
     int i;
+    char *str = mm_typecode_to_str(matcode);
 
+    if (str == NULL)
+        return MM_UNSUPPORTED_TYPE;
     if (strcmp(fname, "stdout") == 0) 
         f = stdout;
     else
     if ((f = fopen(fname, "w")) == NULL)
+    {
+        free(str);
         return MM_COULD_NOT_WRITE_FILE;
+    }
     
     /* print banner followed by typecode */
     fprintf(f, "%s ", MatrixMarketBanner);
-    fprintf(f, "%s\n", mm_typecode_to_str(matcode));
+    fprintf(f, "%s\n", str);
+    free(str);
 
     /* print matrix sizes and nonzeros */
     fprintf(f, "%d %d %d\n", M, N, nz);
@@ -500,6 +507,7 @@ char *mm_strdup(const char *s)
 	return strcpy(s2, s);
 }
 
+/* the caller frees the string */
 char  *mm_typecode_to_str(MM_typecode matcode)
 {
    char buffer[MM_MAX_LINE_LENGTH];
@@ -553,4 +561,11 @@ char  *mm_typecode_to_str(MM_typecode matcode)
    sprintf(buffer,"%s %s %s %s", types[0], types[1], types[2], types[3]);
    return mm_strdup(buffer);
 
+}
+
+void mm_print_unsupported(FILE *f, MM_typecode matcode)
+{
+   char *str = mm_typecode_to_str(matcode);
+   fprintf(f, "Sorry, this application does not support Market Market type: [%s]\n", str ? str : "unknown");
+   free(str);
 }

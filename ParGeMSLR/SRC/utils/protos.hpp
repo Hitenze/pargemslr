@@ -210,13 +210,15 @@ namespace pargemslr
       void PARGEMSLR_BLASLAPACK_CSCAL(int *n, const ccomplexs *alpha, ccomplexs *x, int *incx);
       void PARGEMSLR_BLASLAPACK_ZSCAL(int *n, const ccomplexd *alpha, ccomplexd *x, int *incx);
       
-      float PARGEMSLR_BLASLAPACK_SDOT(int *n, const float *x, int *incx, const float *y, int *incy);
       double PARGEMSLR_BLASLAPACK_DDOT(int *n, const double *x, int *incx, const double *y, int *incy);
       
 #ifdef __APPLE__
-      void PARGEMSLR_BLASLAPACK_CDOTC(ccomplexs *t, int *n, const ccomplexs *x, int *incx, const ccomplexs *y, int *incy);//x^H*y
-      void PARGEMSLR_BLASLAPACK_ZDOTC(ccomplexd *t, int *n, const ccomplexd *x, int *incx, const ccomplexd *y, int *incy);//x^H*y
+      /* sdot_, cdotc_ and zdotc_ return the result in different ways in Accelerate and OpenBLAS, the C functions do not */
+      float cblas_sdot(int n, const float *x, int incx, const float *y, int incy);
+      void cblas_cdotc_sub(int n, const void *x, int incx, const void *y, int incy, void *t);//x^H*y
+      void cblas_zdotc_sub(int n, const void *x, int incx, const void *y, int incy, void *t);//x^H*y
 #else
+      float PARGEMSLR_BLASLAPACK_SDOT(int *n, const float *x, int *incx, const float *y, int *incy);
       ccomplexs PARGEMSLR_BLASLAPACK_CDOTC( int *n, const ccomplexs *x, int *incx, const ccomplexs *y, int *incy);//x^H*y
       ccomplexd PARGEMSLR_BLASLAPACK_ZDOTC( int *n, const ccomplexd *x, int *incx, const ccomplexd *y, int *incy);//x^H*y
 #endif

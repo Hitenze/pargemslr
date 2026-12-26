@@ -134,11 +134,12 @@ int main (int argc, char *argv[])
       }
       input_err = read_inputs_from_file( "inputs", params);
    }
-   if(ranks_differ(input_err))
+   input_err = any_rank_failed(input_err);
+   if(input_err != PARGEMSLR_SUCCESS)
    {
       if(myid == 0)
       {
-         PARGEMSLR_PRINT("Setup file error, not the same on all MPI ranks\n");
+         PARGEMSLR_PRINT("Reading setup file failed with error code %d\n", input_err);
       }
       PargemslrFinalize();
       return -1;
@@ -239,6 +240,7 @@ int main (int argc, char *argv[])
       pargemslr_global::_mersenne_twister_engine.seed(0);
       
       complexd  one = 1.0, zero = 0.0;
+      int       err = PARGEMSLR_SUCCESS;
       
       /*---------------------------------
        * 4.1. Create test matrix
@@ -247,11 +249,20 @@ int main (int argc, char *argv[])
       /* create Laplacian */
       if(np == params[PARGEMSLR_IO_PARALLEL_NPROCX]*params[PARGEMSLR_IO_PARALLEL_NPROCY]*params[PARGEMSLR_IO_PARALLEL_NPROCZ])
       {
-         PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_GEN_MAT_TIME, (parcsr_mat->Laplacian( nx[i], ny[i], nz[i], params[PARGEMSLR_IO_PARALLEL_NPROCX], params[PARGEMSLR_IO_PARALLEL_NPROCY], params[PARGEMSLR_IO_PARALLEL_NPROCZ], alphax[i], alphay[i], alphaz[i], shift[i], parlog)));
+         PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_GEN_MAT_TIME, (err = parcsr_mat->Laplacian( nx[i], ny[i], nz[i], params[PARGEMSLR_IO_PARALLEL_NPROCX], params[PARGEMSLR_IO_PARALLEL_NPROCY], params[PARGEMSLR_IO_PARALLEL_NPROCZ], alphax[i], alphay[i], alphaz[i], shift[i], parlog)));
       }
       else
       {
-         PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_GEN_MAT_TIME, (parcsr_mat->Laplacian( nx[i], ny[i], nz[i], 1, 1, np, alphax[i], alphay[i], alphaz[i], shift[i], parlog)));
+         PARGEMSLR_GLOBAL_FIRM_TIME_CALL(PARGEMSLR_TOTAL_GEN_MAT_TIME, (err = parcsr_mat->Laplacian( nx[i], ny[i], nz[i], 1, 1, np, alphax[i], alphay[i], alphaz[i], shift[i], parlog)));
+      }
+      if(any_rank_failed(err))
+      {
+         if(myid == 0)
+         {
+            PARGEMSLR_PRINT("Error creating the grid problem %d\n", i+1);
+         }
+         PargemslrFinalize();
+         return -1;
       }
       if(myid == 0)
       {

@@ -965,12 +965,12 @@ namespace pargemslr
          j = 0;
          for(i = 0 ; i < nsend ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_size_v.GetData()+i, 1, send_to_v[i], send_to_v[i], comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_size_v.GetData()+i, 1, send_to_v[i], 0, comm, &(request_v[j++]) ) );
          }
 
          for(i = 0 ; i < nrecv ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( recv_size_v.GetData()+i, 1, recv_from_v[i], myid, comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( recv_size_v.GetData()+i, 1, recv_from_v[i], 0, comm, &(request_v[j++]) ) );
          }
 
          PARGEMSLR_MPI_CALL( MPI_Waitall( nsendrecv, request_v.data(), MPI_STATUSES_IGNORE) );
@@ -982,13 +982,13 @@ namespace pargemslr
          j = 0;
          for(i = 0 ; i < nsend ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_count_v2[i].GetData(), send_size_v[i], send_to_v[i], send_to_v[i], comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( send_count_v2[i].GetData(), send_size_v[i], send_to_v[i], 0, comm, &(request_v[j++]) ) );
          }
 
          for(i = 0 ; i < nrecv ; i ++)
          {
             recv_count_v2[i].Setup(recv_size_v[i]);
-            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( recv_count_v2[i].GetData(), recv_size_v[i], recv_from_v[i], myid, comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( recv_count_v2[i].GetData(), recv_size_v[i], recv_from_v[i], 0, comm, &(request_v[j++]) ) );
          }
 
          PARGEMSLR_MPI_CALL( MPI_Waitall( nsendrecv, request_v.data(), MPI_STATUSES_IGNORE) );
@@ -1028,14 +1028,14 @@ namespace pargemslr
          j1 = 0;
          for(i = 0 ; i < nsend ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( adjncy.GetData()+j1, send_size2_v[i], send_to_v[i], send_to_v[i], comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( adjncy.GetData()+j1, send_size2_v[i], send_to_v[i], 0, comm, &(request_v[j++]) ) );
             j1 += send_size2_v[i];
          }
 
          j1 = 0;
          for(i = 0 ; i < nrecv ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( adjncy2.GetData()+j1, recv_size2_v[i], recv_from_v[i], myid, comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( adjncy2.GetData()+j1, recv_size2_v[i], recv_from_v[i], 0, comm, &(request_v[j++]) ) );
             j1 += recv_size2_v[i];
          }
 
@@ -1082,14 +1082,14 @@ namespace pargemslr
          j1 = 0;
          for(i = 0 ; i < nrecv ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( map2.GetData()+j1, recv_size_v[i], recv_from_v[i], myid, comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIsend( map2.GetData()+j1, recv_size_v[i], recv_from_v[i], 0, comm, &(request_v[j++]) ) );
             j1 += recv_size_v[i];
          }
 
          j1 = 0;
          for(i = 0 ; i < nsend ; i ++)
          {
-            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( map.GetData()+j1, send_size_v[i], send_to_v[i], send_to_v[i], comm, &(request_v[j++]) ) );
+            PARGEMSLR_MPI_CALL( PargemslrMpiIrecv( map.GetData()+j1, send_size_v[i], send_to_v[i], 0, comm, &(request_v[j++]) ) );
             j1 += send_size_v[i];
          }
 
@@ -1211,14 +1211,21 @@ namespace pargemslr
       vector_long label;
       label.Setup(nrow);
       long int nd = 2*np-1, k;
+      bool parmetis = false;
 #ifdef PARGEMSLR_USE_PARMETIS
       if(np & (np - 1))
       {
          PARGEMSLR_ERROR("Nested dissection needs a power-of-two number of MPI ranks.");
          return PARGEMSLR_ERROR_INVALED_PARAM;
       }
-      ParMETIS_V3_NodeND(vtxdist.GetData(), xadj.GetData(), adjncy.GetData(), &numflag, &option[0], order.GetData(), sizes.GetData()+1, &comm);
+      /* ParMETIS divides by zero when a rank gets no vertex, which happens on small or dense graphs */
+      const long int nglobal = vtxdist[np];
+      long int nnz = xadj[nrow] - xadj[0];
+      PARGEMSLR_MPI_CALL( PargemslrMpiAllreduceInplace( &nnz, 1, MPI_SUM, comm) );
+      parmetis = (double)nglobal*nglobal > 4.0*np*((double)nglobal+nnz);
+      if(parmetis)
       {
+         ParMETIS_V3_NodeND(vtxdist.GetData(), xadj.GetData(), adjncy.GetData(), &numflag, &option[0], order.GetData(), sizes.GetData()+1, &comm);
          /* ParMETIS lists sizes[] level by level, but numbers order[] in post-order of the dissection tree
           * (leaf 0, leaf 1, separator of 0 and 1, leaf 2, leaf 3, ..., top separator). Walk the tree in
           * post-order to find which index range of order[] belongs to which domain. */
@@ -1253,13 +1260,13 @@ namespace pargemslr
          }
       }
 #else
-      if(gpart::ParNodeND(vtxdist.GetData(), xadj.GetData(), adjncy.GetData(), label.GetData(), comm) != 0)
+      (void)(numflag); (void)(option[0]);
+#endif
+      if(!parmetis && gpart::ParNodeND(vtxdist.GetData(), xadj.GetData(), adjncy.GetData(), label.GetData(), comm) != 0)
       {
          PARGEMSLR_ERROR("Nested dissection needs a power-of-two number of MPI ranks.");
          return PARGEMSLR_ERROR_INVALED_PARAM;
       }
-      (void)(numflag); (void)(option[0]);
-#endif
       {
          /* number the vertices contiguously domain by domain, in the order of the sizes array */
          vector_long cnt, before;

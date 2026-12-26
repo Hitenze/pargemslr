@@ -63,6 +63,16 @@ cmake -S . -B build -DPARGEMSLR_ENABLE_BLAS=ON \
   -DPARGEMSLR_ENABLE_OPENMP=ON -DOpenMP_ROOT="$(brew --prefix libomp)"
 ```
 
+To use the OpenBLAS of Homebrew instead, add its path:
+
+```bash
+cmake -S . -B build -DPARGEMSLR_ENABLE_OPENBLAS=ON -DPARGEMSLR_ENABLE_BLAS=ON \
+  -DCMAKE_PREFIX_PATH="$(brew --prefix openblas)"
+```
+
+This OpenBLAS is multithreaded. `PargemslrInit` and the drivers set it to one thread. In a
+program that uses one of the interfaces, set `OPENBLAS_NUM_THREADS=1`.
+
 ### ParMETIS
 
 `PARGEMSLR_ENABLE_PARMETIS=ON` replaces the built-in partitioner by METIS and
