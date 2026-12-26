@@ -17,7 +17,7 @@ const { entries } = defineProps<{ entries: string[] }>();
                 <ReferenceEntry :reference="getReference(id)" />
                 <a
                     class="bib-link"
-                    :href="withBase(`/reference/bibliography#${id}`)"
+                    :href="withBase(`/reference/bibliography/#${id}`)"
                     >↗</a
                 >
             </li>

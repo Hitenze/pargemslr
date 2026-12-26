@@ -440,7 +440,7 @@
   {
     "id": "hopcroft-karp-1973",
     "type": "article",
-    "title": "An n5/2 algorithm for maximum matchings in bipartite graphs",
+    "title": "An n^(5/2) algorithm for maximum matchings in bipartite graphs",
     "author": [
       { "family": "Hopcroft", "given": "John E." },
       { "family": "Karp", "given": "Richard M." }

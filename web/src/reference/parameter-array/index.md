@@ -27,7 +27,7 @@ are the [constants](/reference/gemslr/#values) of the class.
 <tr v-for="option in data.options" :key="option.name">
 <td><code>{{ option.name }}</code></td>
 <td>{{ option.help }}</td>
-<td><template v-for="(entry, i) in option.entries" :key="entry"><br v-if="i"><code>{{ entry }}</code></template></td>
+<td><template v-for="(entry, i) in option.entries" :key="entry"><br v-if="i"><code><template v-for="part in entry.match(/[^_]+_?/g)">{{ part }}<wbr></template></code></template></td>
 </tr>
 </tbody>
 </table>

@@ -2,7 +2,7 @@ import { type DefaultTheme, defineConfig } from "vitepress";
 import { configureMarkdown, root, slugify } from "./markdown";
 import { sharedPages } from "./pages";
 
-// GitHub Pages serves the site at https://hitenze.github.io/pargemslr/.
+// GitHub Pages serves the site below /pargemslr/.
 // Set PARGEMSLR_BASE=/ to preview it at the root.
 const base = `/${(process.env.PARGEMSLR_BASE ?? "pargemslr").replace(/^\/+|\/+$/g, "")}/`.replace(
     /^\/\/$/,

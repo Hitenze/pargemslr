@@ -38,7 +38,7 @@ html:not(.dark) .only-dark,
     overflow-y: hidden;
 }
 
-/* The long names of the API fit into the page. */
+/* Names in tables stay in one piece, and a wide table scrolls. */
 .vp-doc td code {
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
 }
