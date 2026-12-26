@@ -1,6 +1,7 @@
-/* a matrix-vector product that fails on one rank stops FGMRES and the setup with an error on all ranks */
+/* a matrix-vector product that fails on one rank, with or without rows, stops FGMRES and the setup with an error on all ranks */
 #include "pargemslr.hpp"
 #include <cstdio>
+#include <vector>
 
 using namespace pargemslr;
 
@@ -53,8 +54,30 @@ public:
    }
 };
 
+/* 5-point matrix without rows on the last rank, or only rows on the first one */
 template <typename T>
-static void CheckType(const char *type)
+static int SetupEmptyRanks(ParallelCsrMatrixClass<T> &A, bool only_first, parallel_log &parlog)
+{
+   const int np = parallel_log::_gsize, myid = parallel_log::_grank, s = 20, n = s * s, owners = only_first ? 1 : np - 1;
+   std::vector<long int> starts(np + 1), I(1, 0), J;
+   std::vector<T> V;
+   for(int p = 0; p <= np; p++) starts[p] = p < owners ? (long int)n * p / owners : n;
+   for(long int i = starts[myid]; i < starts[myid + 1]; i++)
+   {
+      const long int cols[5] = {i - s, i % s ? i - 1 : -1, i, i % s != s - 1 ? i + 1 : -1, i + s};
+      for(int k = 0; k < 5; k++)
+      {
+         if(cols[k] < 0 || cols[k] >= n) continue;
+         J.push_back(cols[k]);
+         V.push_back(T(k == 2 ? 4.1 : -1.0));
+      }
+      I.push_back((long int)J.size());
+   }
+   return A.ReadFromDistributedCSR(starts.data(), 0, I.data(), J.data(), V.data(), parlog);
+}
+
+template <typename T>
+static void CheckType(const char *type, int empty)
 {
    typedef ParallelCsrMatrixClass<T>            Matrix;
    typedef ParallelVectorClass<T>               Vector;
@@ -62,12 +85,20 @@ static void CheckType(const char *type)
 
    parallel_log parlog;
    FailingMatrix<T> A;
-   A.Laplacian(12, 12, 6, 1, 1, parallel_log::_gsize, 0.1, 0.1, 0.1, 0.0, parlog);
+   if(empty)
+   {
+      Check(SetupEmptyRanks(A, empty == 2, parlog) == PARGEMSLR_SUCCESS, type, "matrix with empty ranks", 0);
+   }
+   else
+   {
+      A.Laplacian(12, 12, 6, 1, 1, parallel_log::_gsize, 0.1, 0.1, 0.1, 0.0, parlog);
+   }
    Vector x, b;
    x.Setup(A.GetNumRowsLocal(), true, parlog);
    b.Setup(A.GetNumRowsLocal(), true, parlog);
    b.Fill(T(1.0));
 
+   const int kdim = 4;
    for(int precondition = 0; precondition < 2; precondition++)
    {
       Gemslr precond;
@@ -83,7 +114,7 @@ static void CheckType(const char *type)
       FlexGmresClass<Matrix, Vector, T> solver;
       solver.SetMatrix(A);
       solver.SetPrintOption(-1);
-      solver.SetKrylovSubspaceDimension(4);
+      solver.SetKrylovSubspaceDimension(kdim);
       solver.SetMaxNumberIterations(200);
       solver.SetTolerance(1e-05);
       if(precondition)
@@ -104,8 +135,8 @@ static void CheckType(const char *type)
          int err = solver.Solve(x, b);
          if(call <= ncalls)
          {
-            /* no more products after it */
-            Check(err != PARGEMSLR_SUCCESS && A._calls == call && solver.GetNumberIterations() <= maxits, type, name, call);
+            /* no more products after it, a rank without rows is noticed at the end of the cycle */
+            Check(err != PARGEMSLR_SUCCESS && A._calls <= call + (empty ? kdim + 1 : 0) && solver.GetNumberIterations() <= maxits, type, name, call);
             bool finite = true;
             for(int i = 0; i < x.GetLengthLocal(); i++) finite = finite && x[i] == x[i];
             Check(finite, type, "x after an error", call);
@@ -115,6 +146,17 @@ static void CheckType(const char *type)
             Check(err == PARGEMSLR_SUCCESS && solver.GetNumberIterations() == maxits, type, name, call);
          }
       }
+
+      /* the first guess is the solution */
+      Vector b1;
+      b1.Setup(A.GetNumRowsLocal(), true, parlog);
+      A.FailAt(0);
+      x.Fill(T(1.0));
+      A.MatVec('N', T(1.0), x, T(), b1);
+      A.FailAt(1);
+      Check(solver.Solve(x, b1) != PARGEMSLR_SUCCESS, type, "exact first guess", 1);
+      A.FailAt(0);
+      Check(solver.Solve(x, b1) == PARGEMSLR_SUCCESS && solver.GetNumberIterations() == 0, type, "exact first guess", 0);
    }
 
    for(int option = kGemslrLowrankNoRestart; option <= kGemslrLowrankSubspaceIteration; option++)
@@ -145,10 +187,13 @@ static void CheckType(const char *type)
 int main(int argc, char **argv)
 {
    PargemslrInit(&argc, &argv);
-   CheckType<float>("float");
-   CheckType<double>("double");
-   CheckType<complexs>("complexs");
-   CheckType<complexd>("complexd");
+   for(int empty = 0; empty < (parallel_log::_gsize > 1 ? 3 : 1); empty++)
+   {
+      CheckType<float>("float", empty);
+      CheckType<double>("double", empty);
+      CheckType<complexs>("complexs", empty);
+      CheckType<complexd>("complexd", empty);
+   }
    if(parallel_log::_grank == 0) printf("%s\n", nfail ? "matvec error checks failed" : "matvec error checks passed");
    PargemslrFinalize();
    return nfail != 0;

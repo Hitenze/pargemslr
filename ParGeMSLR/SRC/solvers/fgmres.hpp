@@ -102,6 +102,12 @@ namespace pargemslr
          {
             return false;
          }
+         return ReduceError( err, np, comm);
+      }
+      
+      /* also finds the error of a rank without rows, which has no entry to set to NaN */
+      static bool ReduceError( int &err, int np, MPI_Comm comm)
+      {
          if(np > 1)
          {
             PARGEMSLR_MPI_CALL( MPI_Allreduce( MPI_IN_PLACE, &err, 1, MPI_INT, MPI_MAX, comm) );
@@ -384,6 +390,10 @@ namespace pargemslr
          /* the solution is direct */
          if (std::isfinite(normb) && normr <= EPSILON * normb)
          {
+            if(this->ReduceError( err, np, comm))
+            {
+               return err;
+            }
             this->_rel_res = 0.0;
             this->_iter = 0;
             this->_rel_res_vector.Setup(1, true);
@@ -588,7 +598,7 @@ namespace pargemslr
 
             v.Axpy(mone, w);
             v.Norm2(normr);
-            if (normr <= tolr || this->AnyRankFailed( err, normr, np, comm))
+            if (normr <= tolr || this->ReduceError( err, np, comm))
             {
                break;
             }
