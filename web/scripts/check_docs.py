@@ -13,9 +13,10 @@ of the repository. A comment in front of a code block says what to do with it:
     <!-- output: 1e-8 -->  the same, and the residuals must not be larger than 1e-8
     <!-- api: header -->   the declarations must be in this header
 
-In an output a line "..." stands for any number of lines. Integers may differ by
-one or 5%, other numbers by a factor of 3, because they depend on the compiler
-and the BLAS. A zero, such as an error code, must be a zero.
+In an output a line "..." stands for any number of lines. Iterations and the
+sizes in the table of the levels may differ by one or 5%, real numbers by 5% and
+those below 0.01 by a factor of 3, because they depend on the compiler and the
+BLAS. All other integers must be the same.
 """
 
 import argparse
@@ -34,6 +35,9 @@ SHARED = ["README.md", "BUILDING.md", "docs/usage.md", "docs/options.md", "docs/
 FENCE = re.compile(r"^(?P<indent> *)(?P<fence>`{3,})(?P<info>[^`]*)$")
 MARKER = re.compile(r"^<!-- (run|file|output|api)(?:: (.*?))? -->$")
 NUMBER = re.compile(r"[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?")
+INTEGER = re.compile(r"[-+]?\d+")
+# iterations, and the columns of the table of the levels
+COUNT = re.compile(r"iterations:? +(\d+)|(\d+) iterations|\| +(\d+)(?= \|)", re.I)
 RESIDUAL = re.compile(rf"(?:residual|rel res):? +({NUMBER.pattern})")
 
 failures = []
@@ -67,17 +71,34 @@ def blocks(page):
 
 
 def close(expected, got):
-    if re.fullmatch(r"[-+]?\d+", expected) and re.fullmatch(r"[-+]?\d+", got):
-        a, b = int(expected), int(got)
-        return a == b or (a * b != 0 and abs(a - b) <= max(1, 0.05 * abs(a)))
+    """Real numbers: within 5%, small ones such as residuals within a factor of 3."""
     a, b = float(expected), float(got)
-    return a == b or (a * b > 0 and 1 / 3 <= a / b <= 3)
+    if abs(a) < 0.01:
+        return a == b or (a * b > 0 and 1 / 3 <= a / b <= 3)
+    return abs(a - b) <= 0.05 * abs(a)
+
+
+def close_count(expected, got):
+    a, b = int(expected), int(got)
+    return a == b or (a * b != 0 and abs(a - b) <= max(1, 0.05 * a))
 
 
 def same_line(expected, got, tol):
-    words = [NUMBER.sub("#", " ".join(line.split())) for line in (expected, got)]
-    return (words[0] == words[1] and all(map(close, NUMBER.findall(expected), NUMBER.findall(got)))
-            and all(float(residual) <= tol for residual in RESIDUAL.findall(got)))
+    """The same text and other integers, close real numbers and counts, residuals up to tol."""
+    if NUMBER.sub("#", " ".join(expected.split())) != NUMBER.sub("#", " ".join(got.split())):
+        return False
+    counts = {match.start(group) for match in COUNT.finditer(expected)
+              for group in (1, 2, 3) if match[group]}
+    for a, b in zip(NUMBER.finditer(expected), NUMBER.findall(got)):
+        if a.start() in counts:
+            same = INTEGER.fullmatch(b) and close_count(a[0], b)
+        elif INTEGER.fullmatch(a[0]) or INTEGER.fullmatch(b):
+            same = a[0] == b
+        else:
+            same = close(a[0], b)
+        if not same:
+            return False
+    return all(float(residual) <= tol for residual in RESIDUAL.findall(got))
 
 
 def missing_line(expected, got, tol):
@@ -97,6 +118,31 @@ def missing_line(expected, got, tol):
             return line
         position, skip = position + 1, False
     return None
+
+
+def run(code, **options):
+    return subprocess.run(["bash", "-e", "-o", "pipefail", "-c", code], text=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **options)
+
+
+def check_checker():
+    """Wrong outputs and failed programs must not pass."""
+    line = "error 0, 5 iterations, relative residual 8.05e-09"
+    cases = [
+        (line, "error 0, 6 iterations, relative residual 9.80e-09", True),
+        (line, "error 1, 5 iterations, relative residual 8.05e-09", False),
+        (line, "error 0, 9 iterations, relative residual 8.05e-09", False),
+        (line, "error 0, 5 iterations, relative residual 2.10e-08", False),
+        ("solution00000.sol00001", "solution00000.sol00002", False),
+        ("8 ranks, 40 iterations, fill 6.0", "8 ranks, 41 iterations, fill 6.1", True),
+        ("8 ranks, 40 iterations, fill 6.0", "7 ranks, 40 iterations, fill 6.0", False),
+        ("8 ranks, 40 iterations, fill 6.0", "8 ranks, 40 iterations, fill 9.0", False),
+    ]
+    for expected, got, same in cases:
+        if (missing_line(expected, got, 1e-8) is None) != same:
+            fail("check_docs.py", f"'{got}' for '{expected}'")
+    if run("(echo 'Number of iterations: 6'; exit 17) | grep iterations").returncode != 17:
+        fail("check_docs.py", "a program that fails in a pipe")
 
 
 def run_examples(pages, features):
@@ -126,9 +172,7 @@ def run_examples(pages, features):
                     if argument not in (None, "parent") and argument not in features:
                         continue
                     ran += 1
-                    result = subprocess.run(["bash", "-e", "-c", code], text=True, env=env,
-                                            cwd=parent if argument == "parent" else copy,
-                                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                    result = run(code, env=env, cwd=parent if argument == "parent" else copy)
                     output = result.stdout
                     if result.returncode:
                         fail(where, f"exit code {result.returncode}\n{output[-3000:]}")
@@ -268,6 +312,7 @@ def main():
     args = parser.parse_args()
     pages = [page.resolve() for page in args.pages] or [ROOT / name for name in SHARED] + sorted(
         (ROOT / "web/src").rglob("*.md"))
+    check_checker()
     check_declarations(pages)
     check_names(pages)
     if not args.pages:
