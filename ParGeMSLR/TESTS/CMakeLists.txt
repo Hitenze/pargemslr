@@ -326,10 +326,12 @@ if(BUILD_TESTING)
     endif()
   endforeach()
 
-  # the other builds need the paths of more libraries, absolute install directories ignore the prefix
+  # the other builds need the paths of more libraries, absolute install directories and .. leave the prefix
   if(NOT (PARGEMSLR_ENABLE_MKL OR PARGEMSLR_ENABLE_CUDA OR PARGEMSLR_ENABLE_PARMETIS OR
           PARGEMSLR_ENABLE_HYPRE OR PARGEMSLR_ENABLE_PETSC OR
-          IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}" OR IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}"))
+          IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}" OR IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}" OR
+          "/${CMAKE_INSTALL_LIBDIR}/" MATCHES "/[.][.]/" OR
+          "/${CMAKE_INSTALL_INCLUDEDIR}/" MATCHES "/[.][.]/"))
     add_test(NAME installed_package
       COMMAND
         "${CMAKE_CURRENT_SOURCE_DIR}/check_installed_package.sh"

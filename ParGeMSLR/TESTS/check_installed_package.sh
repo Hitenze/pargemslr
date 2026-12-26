@@ -18,7 +18,9 @@ source="$(cd "$(dirname "$0")" && pwd)/installed"
 workdir="$(mktemp -d "${TMPDIR:-/tmp}/pargemslr-installed.XXXXXX")"
 trap 'rm -rf "${workdir}"' EXIT
 
-"${cmake}" --install "${build}" --config "${config}" --prefix "${workdir}/prefix"
+# installing by component leaves the install_manifest.txt of an earlier installation alone
+env -u DESTDIR "${cmake}" --install "${build}" --config "${config}" --prefix "${workdir}/prefix" \
+  --component Unspecified
 package="$(find "${workdir}/prefix" -name ParGeMSLRConfig.cmake)"
 "${cmake}" -S "${source}" -B "${workdir}/build" "${options[@]}" \
   -DCMAKE_BUILD_TYPE="${config}" -DParGeMSLR_DIR="$(dirname "${package}")"
